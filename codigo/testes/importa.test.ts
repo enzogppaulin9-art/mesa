@@ -1,0 +1,50 @@
+import { expect, test } from 'vitest'
+import type { Coluna, Linha } from '../src/dados/esquema'
+import { lerCsv } from '../src/planilha/csv'
+import { abaDeTabela, anexar, combinar, detectar, gravaveis, montar } from '../src/planilha/importa'
+
+const ler = (t: string) => detectar([abaDeTabela('Teste', lerCsv(t))])
+const CONTAS = 'Data;Tipo;Valor;Saldo;Pago\n01/12/2026;Mercado;-150,00;-150,00;sim\n03/12/2026;Salário;2.000,00;1.850,00;sim\n05/12/2026;Mercado;-900,00;950,00;não\n'
+
+test('acha os tipos das colunas e o saldo digitado', () => {
+  const t = ler(CONTAS + '08/12/2026;Mercado;-120,50;829,50;sim\n').tabelas[0]!
+  expect(t.colunas.map(k => k.tipo)).toEqual(['data', 'escolha', 'moeda', 'formula', 'caixa'])
+  expect(t.colunas[3]!.saldo?.fora).toEqual([])
+})
+test('um saldo errado no meio é apontado pela linha', () => {
+  let s = 0
+  const L = Array.from({ length: 12 }, (_, i) => `${i + 1},00;${(s += i + 1 + (i === 6 ? 40 : 0)).toFixed(2).replace('.', ',')}`)
+  const k = ler('Valor;Saldo\n' + L.join('\n')).tabelas[0]!.colunas[1]!
+  expect(k.saldo?.fora.map(f => [f.linha, f.tinha, f.daria])).toEqual([[7, 47, 7]])
+})
+test('código com zero na frente continua texto', () => {
+  expect(ler('Código;Nome\n0012;a\n0450;b\n').tabelas[0]!.colunas[0]!.tipo).toBe('texto')
+})
+test('o que é gravado passa inteiro e aponta para a planilha certa', () => {
+  const l = ler(CONTAS)
+  const p = montar(l, '2026-12-30')
+  expect(p.conferencia.diferentes).toEqual([])
+  expect(p.conferencia.perdidos).toEqual([])
+  const g = gravaveis(l, p, 'Contas', 0)
+  expect(g.M.filter(m => m.tabela === 'linhas')).toHaveLength(3)
+  expect(g.M.some(m => m.tabela === 'paginas' && m.id === g.abrir)).toBe(true)
+  expect(g.M.some(m => m.tabela === 'visoes')).toBe(true)
+})
+test('trazer linhas para uma planilha pronta: casa as colunas, pula as iguais e cria a opção que falta', () => {
+  const B: Coluna[] = [
+    { id: 'd', nome: 'data', tipo: 'data' },
+    { id: 't', nome: 'Tipo', tipo: 'escolha', opcoes: [{ id: 'm', nome: 'mercado', cor: 0 }] },
+    { id: 'v', nome: 'Valor', tipo: 'moeda' },
+  ]
+  const l = ler(CONTAS + '05/12/2026;Mercado;-900,00;50,00;não\n')
+  const t = l.tabelas[0]!
+  const mapa = combinar(t, B)
+  expect(Object.values(mapa).slice(0, 3)).toEqual(['d', 't', 'v'])
+  for (const k of t.colunas.slice(3)) mapa[k.id] = ''
+  const jaTem = [{ id: '1', base: 'b', ordem: 0, criado: 0, mod: 0, v: { d: '2026-12-05', t: 'm', v: -90000 } }] as Linha[]
+  const r = anexar(l, t, B, mapa, jaTem, true)
+  // Duas compras iguais no arquivo e uma na planilha: entra a que falta
+  expect([r.linhas.length, r.iguais]).toEqual([3, 1])
+  expect(r.colunas.find(c => c.id === 't')!.opcoes!.map(o => o.nome)).toEqual(['mercado', 'Salário'])
+  expect(B[1]!.opcoes).toHaveLength(1)
+})

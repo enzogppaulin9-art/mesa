@@ -1,5 +1,5 @@
 import { ArrowDown, ArrowDownAZ, ArrowLeft, ArrowRight, ArrowUpAZ, EyeOff, Plus, Trash2, X } from 'lucide-react'
-import { useMemo, useRef, useState } from 'react'
+import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { aviso, fazer } from '../../app/avisos'
 import type { Base, Coluna, Conta, Formato, Tipo, Visao } from '../../dados/esquema'
 import { gravar, mudar } from '../../dados/gravar'
@@ -266,6 +266,14 @@ const EXEMPLOS: [string, string][] = [
 export function EditarFormula({ a, c, f, muda, total }: { a: Aberta; c: Coluna; f: string; muda: (s: string) => void; total?: boolean }) {
   const r = useRef<HTMLTextAreaElement>(null)
   const [pos, poePos] = useState(f.length)
+  // Depois de pôr uma sugestão, o cursor continua logo depois dela
+  const mira = useRef<number | null>(null)
+  useLayoutEffect(() => {
+    if (mira.current === null) return
+    r.current?.focus()
+    r.current?.setSelectionRange(mira.current, mira.current)
+    mira.current = null
+  }, [f])
   const b = a.p.base
   const paginas = usePaginas()
   const bases = useBases()
@@ -291,12 +299,9 @@ export function EditarFormula({ a, c, f, muda, total }: { a: Aberta; c: Coluna; 
   const poeTexto = (s: string, corta = 0) => {
     const novo = f.slice(0, pos - corta) + s + f.slice(pos)
     const p = pos - corta + s.length
+    mira.current = p
     muda(novo)
     poePos(p)
-    requestAnimationFrame(() => {
-      r.current?.focus()
-      r.current?.setSelectionRange(p, p)
-    })
   }
   const previa = useMemo(() => {
     if (!f.replace('=', '').trim()) return null
@@ -342,7 +347,7 @@ export function EditarFormula({ a, c, f, muda, total }: { a: Aberta; c: Coluna; 
       {sugere.length > 0 && (
         <div role="group" aria-label="Sugestões" className="mt-1.5 flex gap-1.5 overflow-x-auto pb-1">
           {sugere.slice(0, 14).map(s => (
-            <button key={s.t} type="button" onClick={() => poeTexto(s.poe, s.corta)} className="min-h-10 flex-none rounded-lg bg-suave px-3 text-[15px] hover:bg-forte">
+            <button key={s.t} type="button" onPointerDown={e => e.preventDefault()} onClick={() => poeTexto(s.poe, s.corta)} className="min-h-10 flex-none rounded-lg bg-suave px-3 text-[15px] hover:bg-forte">
               {s.t}
             </button>
           ))}

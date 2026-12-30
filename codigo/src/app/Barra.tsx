@@ -107,6 +107,8 @@ export function Abas({ tela }: { tela: Tela }) {
   const n = useContas()
   return (
     <>
+      {/* Dentro de uma página ou planilha o botão cobriria o que se escreve */}
+      {tela !== 'p' && tela !== 'importar' && (
       <button
         type="button"
         aria-label="Capturar"
@@ -115,6 +117,7 @@ export function Abas({ tela }: { tela: Tela }) {
       >
         <Plus size={28} aria-hidden />
       </button>
+      )}
       <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-linha bg-papel pb-[env(safe-area-inset-bottom)] md:hidden in-data-teclado:hidden">
         {ABAS.map(([k, nome, I]) => (
           <a key={k} href={'#/' + k} aria-current={tela === k ? 'page' : undefined} aria-label={n[k] ? `${nome}, ${n[k]} ${DIZ[k]}` : nome} className={`relative grid h-16 content-center justify-items-center gap-0.5 text-[13.5px] ${tela === k || (k === 'paginas' && (tela === 'p' || tela === 'importar')) ? 'font-bold text-tinta' : 'text-ink2'}`}>

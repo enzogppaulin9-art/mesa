@@ -163,6 +163,7 @@ function tipar(a: Aba, t: Tab, k: ColImp) {
   const todos = (f: (c: Cel) => boolean) => V.every(f)
   if (todos(c => typeof c.v === 'boolean')) return void (k.tipo = 'caixa')
   if (todos(c => (typeof c.v === 'number' ? c.fmt === 'data' && c.v > 366 : lerData(String(c.v)) !== null))) return void (k.tipo = 'data')
+  if (todos(c => typeof c.v === 'boolean' || /^(sim|s|não|nao|n|true|false|verdadeiro|falso|x|✓|✔)$/i.test(String(c.v).trim()))) return void (k.tipo = 'caixa')
   // Código com zero na frente não é número
   const num = (c: Cel) => typeof c.v === 'number' || (typeof c.v === 'string' && !/^\s*0\d/.test(c.v) && c.v.trim().length < 16 && lerNumero(c.v.replace(/^\s*-\s*R\$/, 'R$')) !== null)
   if (todos(num) && fmt !== 'data') {
@@ -171,7 +172,9 @@ function tipar(a: Aba, t: Tab, k: ColImp) {
     return
   }
   if (todos(c => /^https?:\/\/\S+$/i.test(String(c.v)))) return void (k.tipo = 'link')
-  if (V.length >= 8 && unicos.length <= 15 && unicos.length <= V.length / 3 && unicos.every(u => u.length <= 40)) {
+  // Poucos valores que se repetem viram escolha; com nome de situação ou tipo, basta uma repetição
+  const classe = /^(status|situa|estado|categoria|tipo|classe|forma|prioridade)/i.test(k.nome.trim())
+  if (unicos.length <= 15 && unicos.every(u => u.length <= 40) && (V.length >= 8 ? unicos.length <= V.length / 3 : classe && unicos.length < V.length)) {
     k.tipo = 'escolha'
     k.opcoes = unicos
   }

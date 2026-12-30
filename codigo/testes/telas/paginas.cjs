@@ -1,0 +1,42 @@
+// Páginas: escrever, blocos, [[ligações]], citações, subpáginas, anexos, etiquetas, modelo, lixeira, busca, Markdown e sem internet
+const { ok, abrir } = require('./base.cjs'), fs = require('fs'), os = require('os'), path = require('path'), F = __dirname + '/../../.fotos/'
+const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAoAAAAKCAYAAACNMs+9AAAAFUlEQVR42mNk+M9Qz0AEYBxVSF+FAAhKDveksOjmAAAAAElFTkSuQmCC', 'base64')
+;(async () => {
+  const cel = process.argv[2] === 'cel', t = await abrir({ semCaderno: true, pc: !cel }), p = await t.nova('/mesa/#/paginas'), S = cel ? 'cel' : 'pc'
+  const ed = '.editor .bn-editor', pausa = n => p.waitForTimeout(n), foto = n => p.screenshot({ path: `${F}t-${n}-${S}.png` })
+  const guardado = () => p.evaluate(async () => { const r = indexedDB.open('mesa'); await new Promise(k => (r.onsuccess = k)); return new Promise(k => { const q = r.result.transaction('paginas').objectStore('paginas').getAll(); q.onsuccess = () => k(q.result) }) })
+  const nova = async nome => { await p.evaluate(() => { location.hash = '#/paginas' }); await p.click('main >> button:has-text("Nova")'); await p.click('dialog >> button:has-text("Texto, listas")'); await p.waitForSelector(ed); await p.fill('[aria-label="Nome da página"]', nome); await p.keyboard.press('Enter'); await pausa(150) }
+  await nova('Harmonia'); ok(await p.evaluate(() => !!document.activeElement.closest('.editor')), 'Enter no nome leva ao texto')
+  await p.keyboard.type('Campo harmônico maior.'); await nova('Estudos')
+  await p.keyboard.type('# Plano da semana'); await p.keyboard.press('Enter'); await p.keyboard.type('Rever [[Harm'); await p.waitForSelector('.bn-suggestion-menu >> text=Harmonia'); await foto('liga'); await p.keyboard.press('Enter'); await pausa(120); await p.keyboard.type('todo dia'); await p.keyboard.press('Enter')
+  await p.keyboard.type('[] tocar escalas'); await p.keyboard.press('Enter'); await p.keyboard.type('ouvir gravação'); await p.keyboard.press('Enter'); await p.keyboard.press('Enter')
+  await p.keyboard.type('/dest'); await p.waitForSelector('.bn-suggestion-menu >> text=Destaque'); await p.keyboard.press('Enter'); await pausa(100); await p.keyboard.type('Dormir cedo'); await p.keyboard.press('Enter'); await pausa(80)
+  await p.keyboard.type('/'); await p.waitForSelector('.bn-suggestion-menu'); await pausa(150); await foto('blocos'); const nomes = (await p.locator('.bn-suggestion-menu').innerText()).replace(/\n+/g, '|'); ok(!/[A-Z][a-z]+ (block|list|heading)|Heading|Bullet|Paragraph|Emoji/.test(nomes), 'menu de blocos em português', nomes.slice(0, 600)); await p.keyboard.type('codigo'); await p.keyboard.press('Enter'); await pausa(120); await p.keyboard.type('const x = 1'); await pausa(700)
+  let P = await guardado(); const E = () => P.find(x => x.nome === 'Estudos'), H = () => P.find(x => x.nome === 'Harmonia')
+  ok(E().liga?.[0] === H().id, 'a ligação fica guardada', E().liga); ok(/Plano da semana/.test(E().texto) && /const x/.test(E().texto), 'o texto inteiro fica guardado', E().texto); ok(E().blocos.some(b => b.type === 'aviso') && E().blocos.filter(b => b.type === 'checkListItem').length === 2, 'destaque e caixinhas', E().blocos.map(b => b.type))
+  // Anexos
+  await p.locator(ed + ' >> text=Dormir cedo').click(); await p.keyboard.press('End'); await p.keyboard.press('Enter'); await pausa(80); await p.keyboard.type('/imagem'); await pausa(200); await p.keyboard.press('Enter'); await pausa(300)
+  const I = path.join(os.tmpdir(), 'figura-teste.png'); fs.writeFileSync(I, PNG); if (!(await p.locator('.bn-panel input[type=file]').count())) await p.click('.editor >> text=/imagem/i').catch(() => {}); await p.setInputFiles('.bn-panel input[type=file]', I).catch(e => ok(false, 'painel de imagem', e.message.slice(0, 120))); await pausa(900)
+  ok(await p.evaluate(() => { const i = document.querySelector('.editor img'); return !!i && i.naturalWidth === 10 }), 'a imagem do aparelho aparece'); await foto('pagina')
+  // Fechar e abrir: tudo volta
+  await p.reload(); await p.waitForSelector(ed); await pausa(500); ok(await p.locator('.editor img').count() === 1 && /Plano da semana/.test(await p.locator(ed).innerText()), 'recarregar mantém texto e imagem')
+  // Citada em, e o nome novo aparece no link
+  await p.locator('.editor a:has-text("Harmonia")').click(); await p.waitForSelector('text=Citada em'); ok(await p.locator('main >> a:has-text("Estudos")').count(), 'citada em Estudos'); ok(/Campo harmônico/.test(await p.locator(ed).innerText()), 'texto da outra página')
+  await p.fill('[aria-label="Nome da página"]', 'Harmonia funcional'); await p.keyboard.press('Enter'); await pausa(300); await p.locator('main >> a:has-text("Estudos")').first().click(); await p.waitForSelector('.editor a:has-text("Harmonia funcional")').then(() => ok(true, 'o link acompanha o nome novo'), () => ok(false, 'o link acompanha o nome novo'))
+  // Subpágina, etiqueta, favorita
+  await p.click('[aria-label="Mais opções"]'); await p.click('text=Nova página dentro desta'); await p.click('dialog >> button:has-text("Texto, listas")'); await pausa(300); await p.fill('[aria-label="Nome da página"]', 'Semana 1'); await p.keyboard.press('Enter'); await pausa(300)
+  await p.click('text=Etiqueta'); await p.fill('[aria-label="Nova etiqueta"]', '#Música'); await p.keyboard.press('Enter'); await pausa(200); await p.keyboard.press('Escape'); await p.waitForSelector('dialog', { state: 'detached' }); await p.click('[aria-label="Pôr nas favoritas"]'); await pausa(250)
+  P = await guardado(); const W = P.find(x => x.nome === 'Semana 1'); ok(W?.pai === E().id && W.tags?.length === 1 && W.fav, 'subpágina com etiqueta e favorita', W && [W.pai, W.tags, W.fav]); ok(await p.locator('[aria-label=Caminho] >> text=Estudos').count(), 'caminho no alto'); await foto('sub')
+  await p.locator('main >> a:has-text("#")').first().click(); await p.waitForSelector('h1:has-text("#")'); ok(await p.locator('main >> a:has-text("Semana 1")').count(), 'página da etiqueta')
+  await p.evaluate(() => { location.hash = '#/paginas' }); await p.waitForSelector('text=Favoritas'); await foto('lista')
+  // Lixeira: some com as de dentro e volta
+  await p.evaluate(i => { location.hash = '#/p/' + i }, E().id); await p.waitForSelector(ed); await p.click('[aria-label="Mais opções"]'); await p.click('dialog >> button:text-is("Excluir")'); await pausa(400); P = await guardado(); ok(P.find(x => x.nome === 'Estudos').lixo && P.find(x => x.nome === 'Semana 1').lixo, 'excluir leva a de dentro junto'); await p.click('text=Desfazer'); await pausa(300); P = await guardado(); ok(!P.some(x => x.lixo), 'desfazer traz as duas')
+  // Busca
+  await p.keyboard.press('Control+k'); await p.fill('[role=combobox]', 'campo harmonico'); await p.waitForSelector('[role=option]:has-text("Harmonia funcional")').then(() => ok(true, 'busca acha pelo texto, sem acento'), () => ok(false, 'busca acha pelo texto')); await foto('busca'); await p.keyboard.press('Escape')
+  // Markdown
+  const M = path.join(os.tmpdir(), 'Resumo teste.md'); fs.writeFileSync(M, '---\ntags: [prova, bio]\n---\n# Resumo de fisio\n\nVer [[Harmonia funcional]] e **negrito**.\n\n- [ ] item\n- [x] feito\n\n| a | b |\n|---|---|\n| 1 | 2 |\n'); await p.evaluate(() => { location.hash = '#/importar' }); await p.setInputFiles('input[type=file]', M); await p.waitForSelector(ed); await pausa(400); P = await guardado(); const R = P.find(x => x.nome === 'Resumo de fisio'); ok(R && R.tags.length === 2 && R.liga?.[0] === H()?.id || R?.liga?.length === 1, 'Markdown: nome, etiquetas e ligação', R && [R.tags, R.liga]); ok(R.blocos.some(b => b.type === 'table') && R.blocos.filter(b => b.type === 'checkListItem').length === 2, 'Markdown: tabela e caixinhas', R.blocos.map(b => b.type)); await foto('md')
+  // Sem internet, depois de guardado no aparelho
+  await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForFunction(() => navigator.serviceWorker.controller, null, { timeout: 15000 }).catch(() => {}); await pausa(500); await t.semRede(); await p.reload(); await p.waitForSelector(ed, { timeout: 9000 }).then(() => ok(true, 'sem internet, a página abre e edita'), e => ok(false, 'sem internet', e.message.slice(0, 100)))
+  const sobra = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(sobra <= 0, 'nada sobra para o lado', sobra)
+  await t.fim()
+})().catch(e => { console.log('QUEBROU', e.stack.slice(0, 900)); process.exit(1) })

@@ -19,26 +19,20 @@ Leia isto antes de mexer. Não há dados pessoais aqui, porque o repositório é
 ## Fase 1: pronta e no ar
 Hoje, Tarefas, Entrada, captura, busca, backup, lixeira, temas e o Caderno por dentro.
 
-## Fase 2: aprovada, em construção
-**Tela cheia.** Pedido do dono: o app abre em tela cheia. No Android, com `display: fullscreen`, há relatos de que a janela não encolhe quando o teclado abre e ele cobre o campo. Fazer: `display_override: ["fullscreen","standalone"]` e levantar diálogos, editor e a moldura do Caderno pela altura do teclado (VirtualKeyboard API; senão, `innerHeight - visualViewport.height`). Só dá para confirmar em aparelho de verdade; se o teclado cobrir, voltar para `standalone`.
+## Fase 2: pronta
+**Tela cheia.** `display_override: ["fullscreen","standalone"]`. No Android em tela cheia a janela não encolhe com o teclado: `src/app/teclado.ts` mede a altura (VirtualKeyboard, ou a diferença do `visualViewport`) e grava em `--teclado`; diálogos, editor, menus e a moldura do Caderno sobem junto. Aparelho que não informa a altura: em Ajustes, a pessoa liga "Reservar espaço para ele". Só o aparelho de verdade confirma; se der problema, trocar para `standalone`.
 
-**Banco, versão 2.** Tabelas novas, todas com id, criado, mod, lixo e r:
-- `paginas`: nome, pai, ordem, fav, tags, modelo, blocos (JSON do editor), texto (para a busca), liga (ids das páginas citadas), base (quando a página é uma planilha).
-- `bases`: nome, colunas [{id, nome, tipo, opções, fórmula, relação, resumo}], sistema.
-- `linhas`: base, ordem, v (valores por id de coluna). O relógio `r` é por coluna.
-- `visoes`: base, nome, tipo (tabela, quadro, calendário, galeria, gráfico), filtro em árvore E/OU, ordem com várias colunas, ocultas, agrupar por.
-- `anexos`: nome, tipo, bytes, blob. Aviso de espaço usado.
-`Copia` passa a ter `versao: 2` e continua lendo a 1. O .zip ganha páginas em Markdown, bases em CSV e a pasta de anexos.
+**Banco, versão 2.** `paginas`, `bases`, `linhas` (relógio por célula), `visoes`, `anexos`, `arquivos` (o blob). A página de uma planilha e a base têm o mesmo id. O .zip do backup leva páginas em .md, planilhas em .csv, anexos e `mesa.json`.
 
-**Páginas.** Árvore sem limite na barra lateral, favoritos, tags, modelos. Editor em blocos (BlockNote 0.59, versão fixada, carregado só quando uma página abre): títulos, listas, checklists, avisos, recolhíveis, código, tabela simples, imagem e PDF, menu `/` em português e ligação `[[página]]` com a lista de quem cita. Páginas e linhas entram na busca.
+**Páginas** (`src/modulos/paginas`): árvore sem limite, favoritas, etiquetas, modelos, lixeira com as páginas de dentro. Editor BlockNote 0.59 (versão fixada), carregado à parte; as listas de emoji ficam de fora no `vite.config.ts`. As cores dele são as variáveis `--bn-*` em `estilo.css`. `[[` liga páginas e a citada mostra quem a cita.
 
-**Planilhas.** Colunas: texto, número, R$, data, caixa, escolha, várias escolhas, link, relação, fórmula, resumo de relação. Grade virtualizada (TanStack Virtual) com teclado e colar em bloco. As primeiras 200 linhas aparecem antes do resto.
+**Planilhas** (`src/modulos/planilhas`): colunas com tipo, grade virtualizada própria (linhas de 44 px), visões tabela, quadro, calendário, galeria e gráfico, filtros E/OU, várias ordens, total, desfazer com Ctrl+Z. "Mostrar as linhas do dia no Hoje" grava `bases.hoje`.
 
-**Fórmulas próprias** (`src/motor/formula.ts`, sem biblioteca), por coluna, com nome de coluna e referência a outra base. Precisa de: + - * / ^ & comparações, SUM AVG MIN MAX COUNT COUNTA COUNTIF COUNTIFS SUMIF SUMIFS AVERAGEIF IF IFS IFERROR AND OR NOT CHOOSE ROUND ABS TODAY WEEKDAY DATE DAY MONTH YEAR TEXT, SUMPRODUCT(MAX(...)) como máximo com condição, e soma acumulada para saldo. Nomes em português também valem (SOMA, SE, CONT.SES). Erro mostra o motivo, nunca trava; ciclo é avisado.
+**Fórmulas** (`src/motor/formula.ts` e `base.ts`): próprias, por coluna, guardadas com o id da coluna (`[[id]]` ou `[[planilha.id]]`), nomes em português na tela. Inclui SOMASES, CONT.SES, PROCX, ACUMULADO e resumo de relação.
 
-**Importar e exportar** .xlsx e .csv com escolha de aba, mapeamento de colunas e prévia. Foto automática antes, para desfazer. Reconhecer: fórmula que se repete pela coluna vira fórmula da coluna, inclusive com referência a outra aba; linha mesclada de título do dia não vira linha; lista de validação vira escolha; várias tabelas pequenas na mesma aba viram tabelas separadas, com aviso do que não coube. Conferir cada resultado contra o valor que a planilha original mostrava.
+**Importar** (`src/planilha/importa.ts`): acha as tabelas de cada aba, títulos no meio viram grupos, linha de total vira total, lista de validação vira escolha, fórmula repetida vira fórmula da coluna, saldo digitado vira ACUMULADO. A tela compara cada conta com o valor do arquivo antes de guardar.
 
-**Ordem:** 1) tela cheia; 2) banco, cópia e lixeira; 3) fórmulas e filtros com testes; 4) grade e visões; 5) importar e exportar; 6) páginas e editor; 7) busca, backup, testes de tela, peso com 10 mil linhas; 8) pôr no ar e conferir.
+**Testes de tela desta fase:** `planilha pc|cel`, `paginas pc|cel`, `fase2 velha|dia|backup|peso` (`velha` precisa de `MESA_ANTIGA` com a versão anterior montada), `ver2 mini|tab|deitado|cel`, `cheia` e `cheia reserva`, `comprido`, `robo N paginas`.
 
 ## Fases seguintes, só com aprovação
 3. Treino e corrida, músicas, dinheiro, foco, atendimentos (desligados até ativar). Em músicas, o nível (Bronze a Diamante) e a base harmônica (BH1 a BH4) são duas escalas separadas.

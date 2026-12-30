@@ -216,8 +216,8 @@ export function Ajustes() {
 
 function Restaurar({ l, aplicar, aoFechar }: { l: Lida & { nome: string }; aplicar: (c: Copia, m: 'juntar' | 'trocar') => void; aoFechar: () => void }) {
   const [modo, poe] = useState<'juntar' | 'trocar'>('juntar')
-  const aqui = useLiveQuery(async () => [await bd.tarefas.count(), await bd.entrada.count()] as const, [])
-  const { tarefas, entrada } = l.copia.dados
+  const aqui = useLiveQuery(async () => Promise.all([bd.tarefas.count(), bd.entrada.count(), bd.paginas.count(), bd.linhas.count()]), [])
+  const { tarefas, entrada, paginas, linhas } = l.copia.dados
   return (
     <Dialogo titulo="Restaurar" aoFechar={aoFechar}>
       <p className="wrap-anywhere">
@@ -236,6 +236,8 @@ function Restaurar({ l, aplicar, aoFechar }: { l: Lida & { nome: string }; aplic
           {[
             ['Tarefas', tarefas.length, aqui?.[0]],
             ['Entrada', entrada.length, aqui?.[1]],
+            ['Páginas e planilhas', paginas.length, aqui?.[2]],
+            ['Linhas de planilhas', linhas.length, aqui?.[3]],
           ].map(([n, a, b]) => (
             <tr key={n} className="border-b border-linha">
               <th className="py-1.5 font-normal">{n}</th>

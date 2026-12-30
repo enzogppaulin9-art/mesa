@@ -317,18 +317,18 @@ export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColu
         onScroll={e => poeTopo(e.currentTarget.scrollTop)}
         onKeyDown={tecla}
         onCopy={e => {
-          if (e.target !== e.currentTarget || !faixa) return
+          if (noCampo(e.target) || !faixa) return
           e.preventDefault()
           e.clipboardData.setData('text/plain', copiar())
         }}
         onCut={e => {
-          if (e.target !== e.currentTarget || !faixa) return
+          if (noCampo(e.target) || !faixa) return
           e.preventDefault()
           e.clipboardData.setData('text/plain', copiar())
           limpar()
         }}
         onPaste={e => {
-          if (e.target !== e.currentTarget) return
+          if (noCampo(e.target)) return
           e.preventDefault()
           colar(e.clipboardData.getData('text/plain'))
         }}
@@ -337,7 +337,7 @@ export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColu
       >
         <div style={{ width: total, height: (itens.length + 1) * ALT + ALT * (Object.keys(totais).length ? 2 : 1) }} className="relative">
           <div role="row" aria-rowindex={1} className="sticky top-0 z-20 flex border-b border-linha bg-suave" style={{ height: ALT }}>
-            <span className="sticky left-0 z-10 flex-none bg-suave" style={{ width: CALHA }} />
+            <span className="sticky left-0 z-20 flex-none bg-suave" style={{ width: CALHA }} />
             {C.map((c, k) => {
               const o = ordem.get(c.id)
               return (
@@ -402,7 +402,7 @@ export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColu
           </div>
           {Object.keys(totais).length > 0 && (
             <div role="row" className="sticky z-20 flex border-t border-linha bg-suave font-semibold" style={{ bottom: 0, height: ALT, marginTop: (itens.length + 1) * ALT }}>
-              <span className="sticky left-0 z-10 flex-none bg-suave" style={{ width: CALHA }} />
+              <span className="sticky left-0 z-20 flex-none bg-suave" style={{ width: CALHA }} />
               {C.map((c, k) => (
                 <button key={c.id} type="button" role="gridcell" aria-label={`Total de ${c.nome}: ${verTotal(c) || 'nenhum'}. Mudar`} onClick={() => abrirTotal(c.id)} className={`flex flex-none items-center bg-suave px-3 hover:bg-forte ${k ? '' : 'md:sticky md:left-12'} ${k ? 'justify-end text-right' : ''}`} style={{ width: larguras[k] }}>
                   <span className="truncate tabular-nums">{verTotal(c)}</span>
@@ -433,6 +433,8 @@ interface PropsLinha {
   id: string
   h: React.RefObject<Agir>
 }
+// Copiar e colar saem do texto sob o cursor, não da tabela: só não vale dentro de um campo aberto
+const noCampo = (t: EventTarget) => t instanceof Element && !!t.closest('input, textarea, select, [contenteditable=true]')
 interface Agir {
   muda: (s: string) => void
   fecha: (guarda: boolean, dl?: number, dc?: number) => void

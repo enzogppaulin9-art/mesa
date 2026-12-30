@@ -81,7 +81,7 @@ export function Bloco({ titulo, acao, children, className = '' }: { titulo: stri
   return (
     <section className={`mb-8 ${className}`}>
       <header className="mb-1 flex min-h-11 items-center justify-between gap-3">
-        <h2 className="text-xl font-bold">{titulo}</h2>
+        <h2 className="min-w-0 text-xl font-bold wrap-anywhere">{titulo}</h2>
         {acao}
       </header>
       {children}

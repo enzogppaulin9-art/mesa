@@ -60,6 +60,8 @@ describe('lixeira de páginas', () => {
   it('restaurar uma página cuja página de cima foi apagada põe ela no começo', async () => {
     await gravar([pag('a', 'A'), pag('b', 'B', 'a')])
     await excluirPagina('b')
+    // Ninguém exclui duas no mesmo milésimo: iguais, seriam uma exclusão só
+    await new Promise(k => setTimeout(k, 3))
     await excluirPagina('a')
     await restaurarDoLixo((await noLixo()).find(x => x.nome === 'B')!)
     expect((await bd.paginas.get('b'))!.pai).toBeUndefined()

@@ -67,7 +67,7 @@ export function Paginas({ arg }: { arg: string }) {
           </p>
         </div>
       ) : (
-        <div className="grid items-start gap-x-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <div>
             {fav.length > 0 && (
               <Bloco titulo="Favoritas">
@@ -89,7 +89,7 @@ export function Paginas({ arg }: { arg: string }) {
           </div>
           <div>
             <Bloco titulo="Mudadas há pouco">
-              <ul>{[...boas].sort((a, b) => b.mod - a.mod).slice(0, 6).map(p => item(p, momento(p.mod)))}</ul>
+              <ul>{[...boas].sort((a, b) => b.mod - a.mod).slice(0, 6).map(p => item(p, [onde(p), momento(p.mod)].filter(Boolean).join(', ')))}</ul>
             </Bloco>
             {T.length > 0 && (
               <Bloco titulo="Etiquetas">

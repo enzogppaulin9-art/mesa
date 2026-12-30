@@ -1,6 +1,6 @@
 # Mesa
 
-Aplicativo de organização pessoal que funciona sem internet. Tarefas, captura rápida, busca e backup, com o Caderno, o app de estudos que mora ao lado, aberto dentro dele.
+Aplicativo de organização pessoal que funciona sem internet. Tarefas, páginas, planilhas com fórmulas, captura rápida, busca e backup, com o Caderno, o app de estudos que mora ao lado, aberto dentro dele.
 
 Este repositório tem só o aplicativo, vazio. O que cada pessoa escreve fica no navegador dela e nunca é enviado para cá.
 
@@ -12,7 +12,7 @@ Este repositório tem só o aplicativo, vazio. O que cada pessoa escreve fica no
 ```
 cd codigo
 npm install
-npm test          # regras: datas, dinheiro, captura, repetição, busca, backup
+npm test          # regras: datas, dinheiro, captura, repetição, busca, fórmulas, filtros, importação, backup
 npm run dev
 npm run build     # monta em codigo/dist, que vai para a raiz
 ```
@@ -23,6 +23,7 @@ Os testes de tela ficam em `codigo/testes/telas` e usam o Playwright. Eles esper
 
 - `src/dados`: banco no aparelho. Toda escrita passa por `gravar.ts`, que confere os dados, permite desfazer e registra o que falta enviar.
 - `src/motor`: regras puras, sem tela (entender a frase digitada, repetição, busca).
+- `src/planilha`: ler e escrever .xlsx e .csv, e entender o que há em cada aba.
 - `src/elo`: a ligação com o Caderno. A Mesa só lê o resumo que ele deixa; nunca escreve no banco dele.
 - `src/modulos`: as telas.
 - `src/app`: a casca (navegação, tema, instalação, atualização).

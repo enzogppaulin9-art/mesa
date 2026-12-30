@@ -38,10 +38,16 @@ export default function Planilha({ p, P }: { p: Ficha; P: Todas }) {
   const busca = useDeferredValue(q ?? '')
   // Veio da busca geral: já abre a linha achada
   useEffect(() => {
-    const id = sessionStorage.getItem('linha')
-    if (!id || !a || a.vindo) return
-    sessionStorage.removeItem('linha')
-    if (a.motor.posicao(p.id, id) !== undefined) abre({ t: 'linha', id })
+    const vai = () => {
+      const id = sessionStorage.getItem('linha')
+      if (!id || !a || a.vindo) return
+      sessionStorage.removeItem('linha')
+      if (a.motor.posicao(p.id, id) !== undefined) abre({ t: 'linha', id })
+    }
+    vai()
+    // Já estava nesta planilha quando a busca achou a linha
+    addEventListener('mesa-linha', vai)
+    return () => removeEventListener('mesa-linha', vai)
   }, [a])
   // Planilha sem visão (as visões foram apagadas): mostra a tabela mesmo assim
   const visao = useMemo<Visao | undefined>(() => V?.find(v => v.id === qual) ?? V?.[0] ?? (V ? { id: '', criado: 0, mod: 0, base: p.id, nome: 'Tabela', jeito: 'tabela', ordem: 0 } : undefined), [V, qual])
@@ -68,7 +74,7 @@ export default function Planilha({ p, P }: { p: Ficha; P: Todas }) {
     }
   }
   const comum = { a, visao, L, colunas, abrirLinha: (id: string) => abre({ t: 'linha', id }), criar }
-  const bot = 'min-h-11 px-3! text-[15px]'
+  const bot = 'min-h-11 px-3! max-md:px-2.5! text-[15px]'
   return (
     <>
       <Topo
@@ -115,7 +121,7 @@ export default function Planilha({ p, P }: { p: Ficha; P: Todas }) {
             <Plus size={19} aria-hidden />
           </SoIcone>
         </div>
-        <div className="flex flex-1 flex-wrap items-center gap-1.5 md:justify-end">
+        <div className="flex flex-1 basis-full flex-wrap items-center gap-1.5 md:basis-0 md:justify-end">
           {q === null ? (
             <SoIcone rotulo="Procurar nesta planilha" onClick={() => poeQ('')}>
               <Search size={20} aria-hidden />
@@ -129,17 +135,17 @@ export default function Planilha({ p, P }: { p: Ficha; P: Todas }) {
             </span>
           )}
           <Botao className={`${bot} ${nRegras ? 'bg-forte! text-tinta!' : ''}`} onClick={() => abre({ t: 'filtro' })}>
-            <Filter size={17} aria-hidden /> Filtrar{nRegras ? ` (${nRegras})` : ''}
+            <Filter size={17} aria-hidden className="max-md:hidden" /> Filtrar{nRegras ? ` (${nRegras})` : ''}
           </Botao>
           <Botao className={`${bot} ${visao.ordens?.length ? 'bg-forte! text-tinta!' : ''}`} onClick={() => abre({ t: 'ordem' })}>
-            <ArrowDownUp size={17} aria-hidden /> Ordenar
+            <ArrowDownUp size={17} aria-hidden className="max-md:hidden" /> Ordenar
           </Botao>
           <Botao className={bot} onClick={() => abre({ t: 'opcoes' })}>
-            <Columns3 size={17} aria-hidden /> Opções
+            <Columns3 size={17} aria-hidden className="max-md:hidden" /> Opções
           </Botao>
           {visao.jeito !== 'tabela' && (
-            <Botao jeito="cheio" className={bot} onClick={() => criar()}>
-              <Plus size={18} aria-hidden /> Linha
+            <Botao jeito="cheio" className={bot} aria-label="Nova linha" onClick={() => criar()}>
+              <Plus size={18} aria-hidden /> <span className="max-md:hidden">Linha</span>
             </Botao>
           )}
         </div>

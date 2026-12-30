@@ -72,10 +72,19 @@ function mostrarCampo() {
   let r = a.getBoundingClientRect()
   if (a.isContentEditable) {
     const s = getSelection()
-    const g = s?.rangeCount ? s.getRangeAt(0).getBoundingClientRect() : null
-    if (g?.height) r = g
+    if (!s?.rangeCount || !s.focusNode) return
+    // Linha vazia não tem medida: vale a do bloco onde está o cursor
+    const no = s.focusNode instanceof Element ? (s.focusNode.childNodes[s.focusOffset] ?? s.focusNode) : s.focusNode
+    const g = s.getRangeAt(0).getBoundingClientRect()
+    r = g.height ? g : (no instanceof Element ? no : no.parentElement!).getBoundingClientRect()
+    if (r.height > innerHeight / 2) return
   }
-  if (r.bottom > innerHeight - altura - 8 || r.top < 0) a.scrollIntoView({ block: 'center' })
+  // No editor de páginas, os comandos ficam em uma barra em cima do teclado
+  const fim = innerHeight - altura - (a.isContentEditable ? 64 : 8)
+  if (r.bottom > fim || r.top < 0) {
+    if (a.isContentEditable) scrollBy({ top: r.top - fim / 2 })
+    else a.scrollIntoView({ block: 'center' })
+  }
 }
 
 export function ligarTeclado() {
@@ -93,7 +102,16 @@ export function ligarTeclado() {
   }
   addEventListener('focusin', depois)
   addEventListener('focusout', depois)
+  // Escrever até o fim da tela: a linha nova também precisa ficar à vista
+  let quadro = 0
+  document.addEventListener('selectionchange', () => {
+    if (!altura) return
+    cancelAnimationFrame(quadro)
+    quadro = requestAnimationFrame(mostrarCampo)
+  })
   // O foco que entra no Caderno não avisa a janela de fora
   addEventListener('blur', depois)
 }
+/** Quanto da janela o teclado cobre agora */
+export const alturaTeclado = () => altura
 export const emTelaCheia = () => cheia.matches && toque.matches

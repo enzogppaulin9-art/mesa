@@ -4,10 +4,12 @@ import { pt } from '@blocknote/core/locales'
 import { BlockNoteView } from '@blocknote/mantine'
 import '@blocknote/mantine/style.css'
 import { createReactBlockSpec, createReactInlineContentSpec, getDefaultReactSlashMenuItems, SuggestionMenuController, useCreateBlockNote, type DefaultReactSuggestionItem } from '@blocknote/react'
+import { autoPlacement, offset, shift, size } from '@floating-ui/react'
 import { AlertTriangle, Bold, FilePlus2, Heading2, IndentDecrease, IndentIncrease, Info, Lightbulb, Link2, List, ListChecks, Megaphone, Paperclip, Plus, Target, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { aviso } from '../../app/avisos'
 import { ir } from '../../app/rota'
+import { alturaTeclado } from '../../app/teclado'
 import { useTemaVisto } from '../../app/tema'
 import { enderecoDe, ErroAnexo, GRANDE, guardarAnexo, PREFIXO, tamanho } from '../../dados/arquivos'
 import { bd } from '../../dados/banco'
@@ -98,7 +100,7 @@ const textos: typeof pt = {
     file: menu(s.file, 'Arquivo ou PDF', 'Fica guardado na Mesa'),
     divider: menu(s.divider, 'Linha divisória', 'Separa duas partes'),
   },
-  placeholders: { ...pt.placeholders, default: 'Escreva, ou digite / para ver os blocos', toggleListItem: 'Texto que abre e fecha' },
+  placeholders: { ...pt.placeholders, default: 'Escreva, ou digite / para ver os blocos', toggleListItem: 'Texto que abre e fecha', bulletListItem: 'Item', numberedListItem: 'Item', checkListItem: 'Item' },
   toggle_blocks: { ...pt.toggle_blocks, add_block_button: 'Vazio. Toque para escrever aqui dentro.' },
   file_panel: {
     ...pt.file_panel,
@@ -107,11 +109,29 @@ const textos: typeof pt = {
   },
 }
 const ESPERA = 500
+// Os menus / e [[ cabem entre o alto da tela e a barra de escrita, mesmo com o teclado por cima da página
+const folga = () => ({ padding: { top: 10, left: 10, right: 10, bottom: 10 + (alturaTeclado() ? alturaTeclado() + 50 : 0) } })
+const POSICAO = {
+  useFloatingOptions: {
+    middleware: [
+      offset(10),
+      autoPlacement(() => ({ allowedPlacements: ['bottom-start', 'top-start'], ...folga() })),
+      shift(folga),
+      size(() => ({
+        ...folga(),
+        apply: ({ elements: { floating }, availableHeight: h, availableWidth: l }) => {
+          floating.style.maxHeight = `${Math.max(120, Math.min(h, 420))}px`
+          floating.style.maxWidth = `${Math.max(0, l)}px`
+        },
+      })),
+    ],
+  },
+}
 const estreito = matchMedia('(max-width: 767px)')
 const toque = matchMedia('(pointer: coarse)')
 
 /** O texto da página. Grava sozinho meio segundo depois de cada mudança e ao sair */
-export default function Editor({ id, inicial, marca }: { id: string; inicial: Bloco[] | undefined; marca?: string }) {
+export default function Editor({ id, inicial, marca, curta }: { id: string; inicial: Bloco[] | undefined; marca?: string; curta?: boolean }) {
   const tema = useTemaVisto()
   const editor = useCreateBlockNote(
     {
@@ -219,6 +239,7 @@ export default function Editor({ id, inicial, marca }: { id: string; inicial: Bl
   return (
     <div
       className="editor"
+      data-curta={curta || undefined}
       onClickCapture={async e => {
         // Tocar no nome de um PDF abre o arquivo
         const alvo = (e.target as HTMLElement).closest?.('.bn-file-name-with-icon')
@@ -246,8 +267,8 @@ export default function Editor({ id, inicial, marca }: { id: string; inicial: Bl
           pendente.current = window.setTimeout(() => guardar.current(), ESPERA)
         }}
       >
-        <SuggestionMenuController triggerCharacter="/" getItems={itens} />
-        <SuggestionMenuController triggerCharacter="[[" getItems={paginas} />
+        <SuggestionMenuController triggerCharacter="/" getItems={itens} floatingUIOptions={POSICAO} />
+        <SuggestionMenuController triggerCharacter="[[" getItems={paginas} floatingUIOptions={POSICAO} />
       </BlockNoteView>
       {toque.matches && <Ferramentas editor={editor} />}
     </div>
@@ -292,7 +313,7 @@ function Ferramentas({ editor }: { editor: MeuEditor }) {
   return (
     <div role="toolbar" aria-label="Escrita" className="fixed inset-x-0 bottom-(--teclado) z-20 flex gap-0.5 overflow-x-auto border-t border-linha bg-papel px-1 pb-[env(safe-area-inset-bottom)] in-data-teclado:pb-0">
       {B.map(([nome, I, faz]) => (
-        <button key={nome} type="button" aria-label={nome} title={nome} onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => faz()} className="grid h-12 min-w-11 flex-1 place-items-center rounded-lg text-ink active:bg-forte">
+        <button key={nome} type="button" aria-label={nome} title={nome} onPointerDown={e => e.preventDefault()} onMouseDown={e => e.preventDefault()} onClick={() => faz()} className="grid h-16 min-w-11 flex-1 in-data-teclado:h-12 place-items-center rounded-lg text-ink active:bg-forte">
           <I size={21} aria-hidden />
         </button>
       ))}

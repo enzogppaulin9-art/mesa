@@ -8,7 +8,7 @@ import { fazer } from '../../app/avisos'
 import { Bloco as Parte, Botao } from '../../ui/ui'
 import { abre, caminho, filhas, nomeDe } from './arvore'
 import { IconePagina } from './Arvore'
-import { paraMarkdown, type Bloco } from './markdown'
+import { paraMarkdown, soTexto, type Bloco } from './markdown'
 import { ItemMenu, Topo } from './Topo'
 import { baixar } from '../planilhas/exportar'
 
@@ -75,7 +75,7 @@ function Texto({ p, P }: Props) {
           </ItemMenu>
         )}
       />
-      {c && <Editor id={p.id} inicial={c.blocos} marca={c.marca} />}
+      {c && <Editor id={p.id} inicial={c.blocos} marca={c.marca} curta={!!filhas(P).get(p.id)?.length && !soTexto((c.blocos ?? []) as Bloco[]).trim()} />}
     </div>
   )
 }

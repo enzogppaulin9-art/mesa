@@ -153,7 +153,7 @@ function Conferir({ x, pai, volta }: { x: Planilhas; pai?: string; volta: () => 
         <span className="mb-1 block text-[15px] font-semibold">Nome</span>
         <input className="campo" value={nome} maxLength={200} onChange={e => poeNome(e.target.value)} />
       </label>
-      <ul className="mt-5 grid gap-3">
+      <ul className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-3">
         {T.map(t => {
           const p = pronto.planilhas.find(p => p.id === t.id)
           return (
@@ -296,7 +296,7 @@ function JuntarEm({ x, a, volta }: { x: Planilhas; a: Aberta; volta: () => void 
   }
   return (
     <div className="max-w-3xl">
-      <p className="mb-4">
+      <p className="mb-4 wrap-anywhere">
         As linhas entram no fim de <b>{nomeDe(a.p)}</b>. O que já está lá não muda.
       </p>
       {T.length > 1 && (

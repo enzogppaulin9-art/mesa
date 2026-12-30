@@ -108,7 +108,7 @@ export function Buscar({ aoFechar, abreTarefa, capturar }: { aoFechar: () => voi
         const T = b.C.map(c => [c.id, diz(c)] as const).filter(x => x[1])
         if (!T.length) continue
         const nome = T.find(x => x[0] === b.t)?.[1] ?? T[0]![1]
-        V.push({ id: l.id, titulo: nome.slice(0, 140), texto: T.map(x => x[1]).join(' · '), sub: `Linha de ${p.nome || 'Sem nome'}`, icone: <Rows3 {...IC} />, faz: () => (sessionStorage.setItem('linha', l.id), ir(abre(l.base))), peso: -1 })
+        V.push({ id: l.id, titulo: nome.slice(0, 140), texto: T.map(x => x[1]).join(' · '), sub: `Linha de ${p.nome || 'Sem nome'}`, icone: <Rows3 {...IC} />, faz: () => (sessionStorage.setItem('linha', l.id), ir(abre(l.base)), dispatchEvent(new Event('mesa-linha'))), peso: -1 })
       }
       let letras = 0
       for (let a = 0, k = 0; k < V.length && vale; ) {

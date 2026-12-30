@@ -59,7 +59,6 @@
   input, textarea, select { font-size: 16px }
   ::placeholder { color: var(--ink2); opacity: 1 }
   dialog { margin: auto; color: inherit }
-  [data-teclado] body { padding-bottom: var(--teclado) }
   [data-teclado] dialog { margin-bottom: var(--teclado) }
   dialog::backdrop { background: rgb(12 14 40 / 0.5) }
 }
@@ -68,13 +67,23 @@
   .campo:focus { outline: 3px solid var(--tinta); outline-offset: -1px; border-color: transparent }
   textarea.campo { min-height: 84px; resize: vertical; display: block }
 }
+/* Com o teclado por cima, a tela ganha espaço no fim para rolar até o campo */
+[data-teclado] main { padding-bottom: calc(var(--teclado) + 120px) }
 /* O editor de páginas usa as cores e a letra da Mesa */
-.editor .bn-root { --bn-font-family: var(--font-sans); --bn-colors-editor-text: var(--ink); --bn-colors-editor-background: transparent; --bn-colors-side-menu: var(--ink2); --bn-colors-border: var(--linha); --bn-colors-menu-text: var(--ink); --bn-colors-menu-background: var(--papel); --bn-colors-hovered-text: var(--ink); --bn-colors-hovered-background: var(--suave); --bn-colors-selected-text: var(--ink); --bn-colors-selected-background: var(--forte); --bn-border-radius: 10px }
-.editor .bn-editor { padding-inline: 0; font-family: var(--font-sans); min-height: 38vh; padding-bottom: 80px }
-.editor .bn-editor :is(h1, h2, h3) { font-family: var(--font-tit) }
-.editor .bn-block-content { font-size: 17px; line-height: 1.6 }
-.editor .bn-block-content[data-content-type='heading'] { line-height: 1.2 }
-.editor .bn-file-name-with-icon { cursor: pointer }
+.editor .bn-root.bn-root { --bn-font-family-default: var(--font-sans); --bn-text-color-primary: var(--ink); --bn-background-color-editor: transparent; --bn-text-color-menu: var(--ink); --bn-background-color-menu: var(--papel); --bn-text-color-tooltip: var(--ink); --bn-background-color-tooltip: var(--forte); --bn-text-color-hovered: var(--ink); --bn-background-color-hovered: var(--suave); --bn-text-color-selected: var(--tinta); --bn-background-color-selected: var(--forte); --bn-text-color-muted: var(--ink2); --bn-text-color-secondary: var(--ink2); --bn-text-color-placeholder: var(--ink2); --bn-border-color: var(--linha); --bn-border-color-strong: var(--ink2); --bn-focus-ring-color: var(--tinta); --bn-accent-color: var(--tinta); --bn-text-color-blue: var(--tinta); --bn-background-color-muted: var(--suave); --bn-radius-small: 8px; --bn-radius-medium: 10px; --bn-radius-large: 12px }
+.editor .bn-editor.bn-editor { padding-inline: 0; font-family: var(--font-sans); font-size: 17px; line-height: 1.6; min-height: 38vh; padding-bottom: 80px }
+/* Página vazia que só guarda outras: a lista delas aparece logo */
+.editor[data-curta] .bn-editor.bn-editor { min-height: 0; padding-bottom: 12px }
+.editor .bn-suggestion-menu, .editor .bn-suggestion-menu * { font-family: var(--font-sans) }
+.editor .bn-block-content[data-content-type='heading'] { --level: 27px; font-family: var(--font-tit); line-height: 1.2; margin-top: 10px }
+.editor .bn-block-content[data-content-type='heading'][data-level='2'] { --level: 22px }
+.editor .bn-block-content[data-content-type='heading'][data-level='3'] { --level: 18.5px }
+.editor .bn-block-content[data-content-type='checkListItem'] > div { height: 27px }
+.editor .bn-block-content[data-content-type='checkListItem'] > div > input { width: 20px; height: 20px; margin: 3.5px 10px 3.5px 0; accent-color: var(--azul) }
+.editor .bn-block-content[data-content-type='codeBlock'] { background: var(--suave); color: var(--ink); border-radius: 10px }
+.editor a { color: var(--tinta) }
+@media (max-width: 767px) { .editor .bn-mt-suggestion-menu-item-title { font-size: 16px } .editor .bn-mt-suggestion-menu-item-subtitle { font-size: 13px } }
+@media (pointer: coarse) { .editor .bn-suggestion-menu .mantine-Badge-root { display: none } }
 @media (max-width: 767px) { .editor [data-content-type='table'] .tableWrapper { overflow-x: auto } }
 @media (prefers-reduced-motion: no-preference) {
   dialog[open] { animation: sobe 0.16s ease-out }
