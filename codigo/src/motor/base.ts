@@ -163,7 +163,7 @@ export class Motor {
 const solto = (x: Valor): Um => (Array.isArray(x) ? x.join(', ') : x)
 
 // Nas planilhas dos módulos, o que dá nome à linha nem sempre é um texto
-const TITULOS: Record<string, string> = { 'm-treinos': 'tipo', 'm-series': 'ex', 'm-praticas': 'musica', 'm-focos': 'sobre', 'm-atendimentos': 'cliente' }
+const TITULOS: Record<string, string> = { 'm-treinos': 'tipo', 'm-series': 'ex', 'm-praticas': 'musica', 'm-focos': 'sobre', 'm-atendimentos': 'cliente', 'm-marcas': 'habito', 'm-folgas': 'motivo', 'm-progresso': 'meta', 'm-semanas': 'data' }
 export const colTitulo = (b: Base) => (TITULOS[b.id] ? b.colunas.find(c => c.id === TITULOS[b.id]) : undefined) ?? b.colunas.find(c => c.tipo === 'texto') ?? b.colunas[0]!
 
 /** Planilhas que esta precisa ter à mão para calcular */

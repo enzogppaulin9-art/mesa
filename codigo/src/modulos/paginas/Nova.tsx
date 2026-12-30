@@ -3,7 +3,7 @@ import { FileText, LayoutTemplate, Table2, Upload } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { aviso } from '../../app/avisos'
 import { abrirNova } from '../../app/janelas'
-import { ir } from '../../app/rota'
+import { daqui, ir } from '../../app/rota'
 import { bd } from '../../dados/banco'
 import { lojaPaginas } from '../../dados/vivo'
 import { Dialogo } from '../../ui/ui'
@@ -18,10 +18,11 @@ export const novaAqui = (pai?: string) => abrirNova(pai)
 export function Nova({ pai, aoFechar }: { pai?: string; aoFechar: () => void }) {
   const M = useLiveQuery(async () => (await bd.paginas.toArray()).filter(p => p.modelo && !p.lixo).map(({ id, nome }) => ({ id, nome })), [])
   const vai = async (p: Promise<string>) => {
+    const leva = daqui()
     try {
       const id = await p
       aoFechar()
-      ir(abre(id))
+      leva(abre(id))
     } catch (e) {
       console.error(e)
       aviso('Não consegui criar. Tente de novo.')

@@ -2,7 +2,7 @@ import { ArrowDown, ArrowUp, Copy, CornerUpRight, Ellipsis, LayoutTemplate, Plus
 import { NOMES_MODULO } from '../nucleo/telas'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { aviso, fazer } from '../../app/avisos'
-import { ir } from '../../app/rota'
+import { daqui, ir } from '../../app/rota'
 import { mudar } from '../../dados/gravar'
 import { excluirPagina } from '../../dados/lixeira'
 import type { Ficha } from '../../dados/vivo'
@@ -86,8 +86,9 @@ export function Topo({ p, P, mais }: { p: Ficha; P: Todas; mais?: (fechar: () =>
               icone={<Copy size={20} aria-hidden />}
               faz={async () => {
                 poeMenu(false)
+                const leva = daqui()
                 try {
-                  ir(abre(await copiar(p.id, { nome: p.modelo ? p.nome : `${nomeDe(p)} (cópia)`.slice(0, 200), pai: p.modelo ? undefined : p.pai })))
+                  leva(abre(await copiar(p.id, { nome: p.modelo ? p.nome : `${nomeDe(p)} (cópia)`.slice(0, 200), pai: p.modelo ? undefined : p.pai })))
                 } catch (e) {
                   console.error(e)
                   aviso('Não consegui copiar. Tente de novo.')

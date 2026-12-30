@@ -8,8 +8,8 @@ import { proxima } from '../../motor/repete'
 export function concluir(t: Tarefa, hoje: Dia) {
   const M: Mudanca[] = [{ tabela: 'tarefas', id: t.id, campos: { estado: 'feita', feitaEm: Date.now(), repete: undefined } }]
   if (t.repete) {
-    const { titulo, detalhe, hora, repete, mat } = t
-    M.push({ tabela: 'tarefas', id: novoId(), campos: { titulo, detalhe, hora, repete, mat, estado: 'aberta', vence: proxima(repete!, t.vence ?? hoje, hoje) } })
+    const { titulo, detalhe, hora, repete, mat, meta } = t
+    M.push({ tabela: 'tarefas', id: novoId(), campos: { titulo, detalhe, hora, repete, mat, meta, estado: 'aberta', vence: proxima(repete!, t.vence ?? hoje, hoje) } })
   }
   return gravar(M)
 }

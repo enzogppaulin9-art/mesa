@@ -28,8 +28,9 @@ export interface PropsTracado {
   deZero?: boolean
   /** Nas barras deitadas, tocar em uma delas */
   aoTocar?: (p: PontoG) => void
+  altura?: number
 }
-export function Tracado({ P, forma, titulo, fala, curto = fala, rotulo = q => q.nome, colunas, deZero = true, aoTocar }: PropsTracado) {
+export function Tracado({ P, forma, titulo, fala, curto = fala, rotulo = q => q.nome, colunas, deZero = true, aoTocar, altura = 300 }: PropsTracado) {
   const r = useRef<HTMLDivElement>(null)
   const [W, poeW] = useState(640)
   const [em, poeEm] = useState<number | null>(null)
@@ -52,7 +53,7 @@ export function Tracado({ P, forma, titulo, fala, curto = fala, rotulo = q => q.
         <Deitado P={P} lo={min} hi={max} W={W} fala={fala} aoTocar={aoTocar} />
       ) : (
         (() => {
-          const H = 300
+          const H = altura
           const esq = 12 + Math.max(...[lo, hi].map(v => curto(v).length)) * 8
           const topo = 22
           const base = H - 30
@@ -99,7 +100,7 @@ export function Tracado({ P, forma, titulo, fala, curto = fala, rotulo = q => q.
                 {forma === 'linha' ? (
                   <>
                     <path d={P.map((q, i) => `${i ? 'L' : 'M'}${X(i)},${Y(q.v)}`).join('')} fill="none" stroke="var(--m0)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-                    {P.map((q, i) => (i === em || P.length <= 31 ? <circle key={q.k} cx={X(i)} cy={Y(q.v)} r={i === em ? 6 : 4} fill="var(--m0)" stroke="var(--papel)" strokeWidth={2} /> : null))}
+                    {P.map((q, i) => (i === em || i === P.length - 1 || P.length <= 14 ? <circle key={q.k} cx={X(i)} cy={Y(q.v)} r={i === em ? 6 : 4} fill="var(--m0)" stroke="var(--papel)" strokeWidth={2} /> : null))}
                     <text x={Math.min(W - 6, X(P.length - 1))} y={Math.max(16, Y(P.at(-1)!.v) - 12)} textAnchor="end" fontSize={15} fontWeight={700} fill="var(--ink)">
                       {fala(P.at(-1)!.v)}
                     </text>

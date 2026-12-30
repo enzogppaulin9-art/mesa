@@ -8,7 +8,8 @@ import { SEMENTES } from './sementes'
 /** Cria as planilhas do módulo na primeira vez que ele é usado e acrescenta colunas que surgiram depois */
 const prontas = new Map<Modulo, Promise<void>>()
 export function garantir(m: Modulo): Promise<void> {
-  const p = prontas.get(m) ?? montar(m).catch(e => (prontas.delete(m), Promise.reject(e)))
+  // Hábito aponta para meta: as duas planilhas precisam existir
+  const p = prontas.get(m) ?? (m === 'habitos' ? garantir('metas').then(() => montar(m)) : montar(m)).catch(e => (prontas.delete(m), Promise.reject(e)))
   prontas.set(m, p)
   return p
 }

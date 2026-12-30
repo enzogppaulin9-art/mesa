@@ -40,6 +40,8 @@ export const diasEntre = (de: Dia, ate: Dia) => {
   return Math.round((u(ate) - u(de)) / 864e5)
 }
 export const diaDaSemana = (iso: Dia) => dataDe(iso).getDay()
+/** A segunda-feira da semana deste dia */
+export const segunda = (iso: Dia): Dia => somaDias(iso, -((diaDaSemana(iso) + 6) % 7))
 
 const fmt = (o: Intl.DateTimeFormatOptions) => {
   const f = new Intl.DateTimeFormat('pt-BR', o)

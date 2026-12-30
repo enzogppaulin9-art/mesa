@@ -20,6 +20,9 @@ import { ordem } from '../tarefas/acoes'
 import { Editar, type Rascunho } from '../tarefas/Editar'
 import { Linha } from '../tarefas/Linha'
 import { useMarcados, type Marcado } from '../atendimentos/usar'
+import { HabitosDeHoje } from '../habitos/DeHoje'
+import { MetasDeHoje } from '../metas/DeHoje'
+import { ConviteDaSemana } from '../semana/DeHoje'
 import { TreinoDeHoje } from '../treino/DeHoje'
 import { DasPlanilhas } from './DasPlanilhas'
 
@@ -58,6 +61,7 @@ export function Hoje() {
       ) : (
         <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
           <div>
+            <ConviteDaSemana />
             {cad && cad.mats.length > 0 && <Faculdade r={cad} hoje={hoje} criar={abre} />}
             {linhas.length > 0 && (
               <Bloco titulo="Agenda">
@@ -95,6 +99,7 @@ export function Hoje() {
               </Bloco>
             )}
             <TreinoDeHoje />
+            <HabitosDeHoje />
             <DasPlanilhas />
             {atraso.length > 0 && (
               <Bloco
@@ -137,6 +142,7 @@ export function Hoje() {
                 <p>{quantos(nova, 'item espera', 'itens esperam')} um lugar.</p>
               </Bloco>
             )}
+            <MetasDeHoje />
             <Proximos T={T} cad={cad} hoje={hoje} abre={abre} marcados={marcados} />
           </div>
         </div>

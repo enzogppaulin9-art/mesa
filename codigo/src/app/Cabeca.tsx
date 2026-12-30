@@ -9,7 +9,7 @@ export function Cabeca({ titulo, sobre, children }: { titulo: string; sobre?: st
   return (
     <header className="mb-5 flex flex-wrap items-center gap-x-3 gap-y-2">
       <div className="min-w-0 flex-1">
-        <h1 className="text-[clamp(27px,3.4vw,38px)] font-extrabold">{titulo}</h1>
+        <h1 className="text-[clamp(27px,3.4vw,38px)] font-extrabold wrap-anywhere">{titulo}</h1>
         {sobre && <p className="mt-1 text-ink2">{sobre}</p>}
       </div>
       <div className="flex items-center gap-1 self-start">

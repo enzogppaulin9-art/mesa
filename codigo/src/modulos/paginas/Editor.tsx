@@ -8,7 +8,7 @@ import { autoPlacement, offset, shift, size } from '@floating-ui/react'
 import { AlertTriangle, Bold, FilePlus2, Heading2, IndentDecrease, IndentIncrease, Info, Lightbulb, Link2, List, ListChecks, Megaphone, Paperclip, Plus, Target, Undo2 } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { aviso } from '../../app/avisos'
-import { ir } from '../../app/rota'
+import { daqui, ir } from '../../app/rota'
 import { alturaTeclado } from '../../app/teclado'
 import { useTemaVisto } from '../../app/tema'
 import { enderecoDe, ErroAnexo, GRANDE, guardarAnexo, PREFIXO, tamanho } from '../../dados/arquivos'
@@ -212,13 +212,14 @@ export default function Editor({ id, inicial, marca, curta }: { id: string; inic
     editor.insertInlineContent([{ type: 'pagina', props: { id: p.id, nome: p.nome } }, ' '])
   }
   const criarELigar = async (nome: string, pai?: string) => {
+    const leva = daqui()
     try {
       const n = await novaPagina({ nome, pai })
       poeLink({ id: n, nome })
       if (!nome) {
         pendente.current ||= 1
         await guardar.current()
-        ir(abre(n))
+        leva(abre(n))
       }
     } catch (e) {
       console.error(e)

@@ -4,7 +4,7 @@ import type { Modulo } from '../../dados/esquema'
 import { NOMES_MODULO, useModulos } from '../nucleo/telas'
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useHoje } from '../../app/aparelho'
-import { ir } from '../../app/rota'
+import { daqui, ir } from '../../app/rota'
 import { poeTema, temaVisto } from '../../app/tema'
 import { bd } from '../../dados/banco'
 import { colTitulo, texto } from '../../motor/base'
@@ -27,11 +27,13 @@ interface Item extends Achavel {
 const IC = { size: 19, 'aria-hidden': true, className: 'flex-none text-ink2' } as const
 
 /** Ctrl+K: acha tarefas, entradas, matérias, notas do Caderno e telas; e guarda o que foi digitado */
-const PALAVRAS: Record<Modulo, string> = { treino: 'exercícios corrida calistenia academia', musicas: 'repertório violão guitarra cifra', dinheiro: 'gastos despesas receitas finanças', foco: 'pomodoro cronômetro estudar', atendimentos: 'clientes agenda serviços horários' }
+const PALAVRAS: Record<Modulo, string> = { treino: 'exercícios corrida calistenia academia', musicas: 'repertório violão guitarra cifra', dinheiro: 'gastos despesas receitas finanças', foco: 'pomodoro cronômetro estudar', habitos: 'rotina sequência constância', metas: 'objetivos alvo ano trimestre mês', semana: 'revisão semanal gráficos números estatísticas', atendimentos: 'clientes agenda serviços horários' }
 // Linhas que são só registro, sem um nome que alguém procuraria
-const SEM_LINHA = new Set(['m-treinos', 'm-series', 'm-corridas', 'm-praticas', 'm-focos', 'm-atendimentos'])
-const DIZ_LINHA: Record<string, string> = { 'm-musicas': 'Música', 'm-dinheiro': 'Dinheiro', 'm-clientes': 'Cliente', 'm-servicos': 'Serviço', 'm-exercicios': 'Exercício' }
-const NO_MODULO: Record<string, string> = { 'm-musicas': 'musicas/', 'm-dinheiro': 'dinheiro/', 'm-clientes': 'atendimentos/' }
+const SEM_LINHA = new Set(['m-treinos', 'm-series', 'm-corridas', 'm-praticas', 'm-focos', 'm-atendimentos', 'm-marcas', 'm-folgas', 'm-progresso', 'm-semanas'])
+const DIZ_LINHA: Record<string, string> = { 'm-musicas': 'Música', 'm-dinheiro': 'Dinheiro', 'm-clientes': 'Cliente', 'm-servicos': 'Serviço', 'm-exercicios': 'Exercício', 'm-habitos': 'Hábito', 'm-metas': 'Meta' }
+const NO_MODULO: Record<string, string> = { 'm-musicas': 'musicas/', 'm-dinheiro': 'dinheiro/', 'm-clientes': 'atendimentos/', 'm-habitos': 'habitos/', 'm-metas': 'metas/' }
+// Colunas que só servem para as contas da Mesa
+const SO_CONTA = new Set(['detalhe', 'medida', 'alcance', 'estado', 'jeito', 'auto', 'dias'])
 
 export function Buscar({ aoFechar, abreTarefa, capturar }: { aoFechar: () => void; abreTarefa: (t: Tarefa) => void; capturar: (texto: string) => void }) {
   const hoje = useHoje()
@@ -57,6 +59,8 @@ export function Buscar({ aoFechar, abreTarefa, capturar }: { aoFechar: () => voi
       ['Entrada', 'entrada', 'caixa de entrada inbox'],
       ...modulos.map((m): [string, string, string] => [NOMES_MODULO[m], m, PALAVRAS[m]]),
       ...(modulos.length ? ([['Evolução do treino', 'treino/evolucao', 'gráficos marcas ritmo progresso']] as [string, string, string][]) : []),
+      ['Nova meta', 'metas/nova', 'criar objetivo'],
+      ['Novo hábito', 'habitos/novo', 'criar rotina'],
       ['Faculdade', 'faculdade', 'caderno'],
       ['Páginas', 'paginas', 'notas documentos árvore'],
       ['Importar planilha ou texto', 'importar', 'excel google planilhas csv markdown'],
@@ -113,13 +117,15 @@ export function Buscar({ aoFechar, abreTarefa, capturar }: { aoFechar: () => voi
         const b = base.get(l.base)
         const p = pag.get(l.base)
         if (l.lixo || !b || !p || p.modelo || SEM_LINHA.has(l.base)) continue
+        if (l.base === 'm-metas' && (l.v.medida === 'sobra' || l.v.medida === 'gasto') && fechado('dinheiro')) continue
+        const conta = l.base === 'm-metas' || l.base === 'm-habitos'
         const diz = (c: (typeof b.C)[number]) => {
           const x = l.v[c.id]
           if (x === undefined || typeof x === 'boolean' || (typeof x === 'string' && x.startsWith('='))) return ''
           if (c.op.size) return (Array.isArray(x) ? x : [String(x)]).map(i => c.op.get(i) ?? '').join(' ')
           return c.tipo === 'moeda' ? reais(x as number) : c.tipo === 'data' ? String(x).split('-').reverse().join('/') : Array.isArray(x) ? '' : texto(x as string)
         }
-        const T = b.C.map(c => [c.id, diz(c)] as const).filter(x => x[1])
+        const T = b.C.filter(c => !conta || !SO_CONTA.has(c.id)).map(c => [c.id, diz(c)] as const).filter(x => x[1])
         if (!T.length) continue
         const nome = T.find(x => x[0] === b.t)?.[1] ?? T[0]![1]
         V.push({ id: l.id, titulo: nome.slice(0, 140), texto: T.map(x => x[1]).join(' · '), sub: DIZ_LINHA[l.base] ?? `Linha de ${p.nome || 'Sem nome'}`, icone: <Rows3 {...IC} />, faz: NO_MODULO[l.base] ? vai(NO_MODULO[l.base] + l.id) : () => (sessionStorage.setItem('linha', l.id), ir(abre(l.base)), dispatchEvent(new Event('mesa-linha'))), peso: -1 })
@@ -152,7 +158,7 @@ export function Buscar({ aoFechar, abreTarefa, capturar }: { aoFechar: () => voi
       icone: <Plus {...IC} />,
       faz: () => (p.tipo === 'despesa' && !p.centavos ? capturar(t) : void guardar(p, t)),
     }
-    const pagina: Item = { id: 'pagina', titulo: `Criar página “${t.slice(0, 60)}”`, icone: <FileText {...IC} />, faz: () => void novaPagina({ nome: t.slice(0, 200) }).then(id => ir(abre(id))) }
+    const pagina: Item = { id: 'pagina', titulo: `Criar página “${t.slice(0, 60)}”`, icone: <FileText {...IC} />, faz: () => { const leva = daqui(); void novaPagina({ nome: t.slice(0, 200) }).then(id => leva(abre(id))) } }
     // Com resultados, guardar fica no fim; sem nenhum, é o que sobra a fazer
     return [...A, novo, ...(t.length <= 80 ? [pagina] : [])]
   }, [devagar, ind, cad, hoje])

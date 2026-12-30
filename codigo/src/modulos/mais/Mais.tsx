@@ -5,7 +5,7 @@ import { Cabeca } from '../../app/Cabeca'
 import { bd } from '../../dados/banco'
 import { ICONE_MODULO, NOMES_MODULO, useModulos } from '../nucleo/telas'
 
-const DIZ = { treino: 'Semana, treinos e corrida', musicas: 'Repertório e sorteio do que tocar', dinheiro: 'Entradas e saídas do mês', foco: 'Cronômetro e horas por matéria', atendimentos: 'Agenda, clientes e serviços' }
+const DIZ = { treino: 'Semana, treinos e corrida', musicas: 'Repertório e sorteio do que tocar', dinheiro: 'Entradas e saídas do mês', foco: 'Cronômetro e horas por matéria', habitos: 'Sequência, descanso e constância', metas: 'Do ano até a semana', semana: 'Revisão em cinco passos e gráficos', atendimentos: 'Agenda, clientes e serviços' }
 
 /** No celular, o que não cabe na barra de baixo */
 export function Mais() {

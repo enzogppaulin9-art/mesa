@@ -11,7 +11,7 @@ import { motorDe } from './vivo'
 
 /* Backup: um .zip que abre em qualquer computador. mesa.json serve para restaurar; o resto é para ler fora daqui. */
 type Dados = { [T in Tabela]: Registro[T][] }
-const VERSAO = 3
+const VERSAO = 4
 export interface Copia {
   app: 'mesa'
   versao: number

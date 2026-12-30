@@ -32,6 +32,8 @@ export const Tarefa = z.object({
   repete: Repete.optional(),
   /** Matéria do Caderno. Ele continua dono do nome e da cor */
   mat: z.string().max(60).optional(),
+  /** Meta que esta tarefa ajuda a cumprir */
+  meta: z.string().max(60).optional(),
 })
 export type Tarefa = z.infer<typeof Tarefa>
 
@@ -50,7 +52,7 @@ export type Entrada = z.infer<typeof Entrada>
 
 const idSolto = z.string().regex(/^[\w-]{1,60}$/)
 
-export const MODULOS = ['treino', 'musicas', 'dinheiro', 'foco', 'atendimentos'] as const
+export const MODULOS = ['treino', 'musicas', 'dinheiro', 'foco', 'habitos', 'metas', 'semana', 'atendimentos'] as const
 export type Modulo = (typeof MODULOS)[number]
 /** Uma página da árvore. Quando é planilha, a tabela `bases` tem um registro com o mesmo id */
 export const Pagina = z.object({

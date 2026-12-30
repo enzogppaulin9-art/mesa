@@ -25,6 +25,8 @@ export interface Resumo {
   pend: number
   notas: number
   ligado: boolean
+  /** Respostas e minutos de revisão por dia, no último ano. Só nas versões do Caderno de 30/12/2026 em diante */
+  estudo?: Record<Dia, [number, number]>
 }
 export interface NotaCaderno {
   id: string

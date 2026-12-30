@@ -30,6 +30,9 @@ const cedo = {
   Musicas: () => import('../modulos/musicas/Musicas'),
   Dinheiro: () => import('../modulos/dinheiro/Dinheiro'),
   Foco: () => import('../modulos/foco/Foco'),
+  Habitos: () => import('../modulos/habitos/Habitos'),
+  Metas: () => import('../modulos/metas/Metas'),
+  Semana: () => import('../modulos/semana/Semana'),
   Atendimentos: () => import('../modulos/atendimentos/Atendimentos'),
 }
 const TelaModulo: Record<Modulo, LazyExoticComponent<ComponentType<{ arg: string }>>> = {
@@ -37,6 +40,9 @@ const TelaModulo: Record<Modulo, LazyExoticComponent<ComponentType<{ arg: string
   musicas: lazy(() => cedo.Musicas().then(m => ({ default: m.Musicas }))),
   dinheiro: lazy(() => cedo.Dinheiro().then(m => ({ default: m.Dinheiro }))),
   foco: lazy(() => cedo.Foco().then(m => ({ default: m.Foco }))),
+  habitos: lazy(() => cedo.Habitos().then(m => ({ default: m.Habitos }))),
+  metas: lazy(() => cedo.Metas().then(m => ({ default: m.Metas }))),
+  semana: lazy(() => cedo.Semana().then(m => ({ default: m.Semana }))),
   atendimentos: lazy(() => cedo.Atendimentos().then(m => ({ default: m.Atendimentos }))),
 }
 const NOMES: Record<Tela, string> = { hoje: 'Hoje', tarefas: 'Tarefas', entrada: 'Entrada', faculdade: 'Faculdade', paginas: 'Páginas', mais: 'Mais', p: 'Página', importar: 'Importar', receber: 'Receber', ajustes: 'Ajustes', lixeira: 'Lixeira', ...NOMES_MODULO }
@@ -48,7 +54,7 @@ export function App() {
   const [tarefa, abreTarefa] = useState<Tarefa | null>(null)
   const principal = useRef<HTMLElement>(null)
   // Cada página conta como uma tela: trocar de uma para outra volta ao alto
-  const onde = tela === 'p' || tela === 'treino' ? tela + '/' + arg : tela
+  const onde = ['p', 'treino', 'habitos', 'metas', 'semana'].includes(tela) ? tela + '/' + arg : tela
   const antes = useRef(onde)
   const fac = tela === 'faculdade'
   const modulo = MODULOS.find(m => m === tela)

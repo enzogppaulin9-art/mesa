@@ -8,7 +8,7 @@ import { somaDias } from '../../dados/datas'
 import type { Tarefa } from '../../dados/esquema'
 import { useCaderno } from '../../elo/caderno'
 import { quantos } from '../../motor/texto'
-import { Botao, Lista, Nada } from '../../ui/ui'
+import { Botao, Lista, Nada, Seta } from '../../ui/ui'
 import { ordem } from './acoes'
 import { Editar, type Rascunho } from './Editar'
 import { Linha } from './Linha'
@@ -61,7 +61,7 @@ export function Tarefas() {
         {!A.length && <Nada>{F.length ? 'Nada em aberto.' : 'Escreva algo como “entregar relatório sexta 14h” no botão de captura, e a tarefa já nasce com dia e hora.'}</Nada>}
         {F.length > 0 && (
           <details className="mt-8 border-t border-linha pt-3">
-            <summary className="flex min-h-11 items-center font-semibold">{quantos(F.length, 'tarefa concluída', 'tarefas concluídas')}</summary>
+            <summary className="flex min-h-11 items-center font-semibold">{quantos(F.length, 'tarefa concluída', 'tarefas concluídas')}<Seta /></summary>
             <Lista L={F} passo={20} item={t => <Linha key={t.id} t={t} hoje={hoje} mats={mats} abre={abre} />} />
           </details>
         )}

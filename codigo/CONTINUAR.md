@@ -50,6 +50,15 @@ Cada módulo é um grupo de planilhas prontas, com ids fixos (`m-...`), mais uma
 - Troca de versão: `testes/telas/troca.cjs`. No serviço (`sw.js`), `client.url` é o endereço de quando a página abriu, não o atual; por isso a página é que decide se está livre (`livre()` em `aparelho.ts`) e manda `ja`.
 - Não feito de propósito: as horas de foco por matéria aparecem só na Mesa; mostrar no Caderno pede mudança nele.
 
+## Fase 4: pronta e no ar
+Três módulos a mais, no mesmo molde da fase 3: `habitos`, `metas` e `semana`. Sem versão nova do banco; o backup passou para `VERSAO = 4`.
+- Hábitos (`habitos/contas.ts`): todo dia, dias certos ou N vezes por semana, com quantidade opcional. `auto` marca sozinho a partir de treino, corrida, foco, música ou Caderno; o que se marca à mão fica em `m-marcas` com id `hb-<hábito>-<aaaammdd>`. Descanso planejado (`m-folgas`) e pausa tiram o dia da conta: não somam nem quebram a sequência. O dia de hoje ainda não feito não quebra.
+- Metas (`metas/medidas.ts`): cascata pela coluna `mae` (ano, trimestre, mês, semana). `medida` diz de onde vem o valor; `detalhe` é um JSON com os filtros. Nada é copiado: o andamento é calculado na hora. Só as medidas que são uma fotografia (músicas, média ou parte de planilha) guardam um ponto por dia em `m-progresso`, para ter história. `repete` recomeça a cada período; essa não se conclui, só fica "batida". Parada = mais de 14 dias sem andar. `palpite()` tira medida, alvo e prazo do nome escrito.
+- Semana (`semana/contas.ts`): segunda a domingo. Revisão em 5 passos no endereço `#/semana/rever-<segunda>/<passo>`, guardada sozinha em `m-semanas` (`sem-<aaaammdd>`); prioridades viram tarefas `sem-<aaaammdd>-<n>`. O convite aparece no Hoje de sábado a terça. Os gráficos são tirados dos registros dos módulos.
+- Dinheiro atrás do PIN some também das metas, da busca, da revisão e dos gráficos. Por isso `m-semanas` não guarda valores em dinheiro.
+- O Caderno passou a mandar `estudo: {dia: [respostas, minutos]}` no resumo (`js/elo.js`), dos últimos 400 dias. Versão mais antiga dele não manda, e a Mesa segue sem isso.
+- `useFolhas` (`nucleo/ganchos.ts`) lê várias planilhas de uma vez; planilha que ainda não existe vale como vazia.
+- Testes: `testes/metas.test.ts`, `testes/semana.test.ts`, `fase4.cjs <habitos|metas|semana|pin|elo> [pc]`, `ver4.cjs <mini|cel|tab|pc>`. No celular simulado, conteúdo largo demais aumenta o `innerWidth`; para medir sobra, comparar com `screen.width`.
+
 ## Fases seguintes, só com aprovação
-4. Metas, hábitos, gráficos e revisão da semana.
 5. Sincronização entre aparelhos, com tela de conflitos.

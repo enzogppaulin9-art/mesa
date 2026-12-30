@@ -4,6 +4,7 @@ import { diaDaSemana, somaDias, type Dia } from '../../dados/datas'
 import type { Repete, Tarefa } from '../../dados/esquema'
 import { criar, excluir, mudar } from '../../dados/gravar'
 import { useCaderno } from '../../elo/caderno'
+import { useMetasAtivas } from '../nucleo/ganchos'
 import { SEMANA, primeira, repeteFalado } from '../../motor/repete'
 import { Botao, Dialogo, Rotulo } from '../../ui/ui'
 
@@ -91,7 +92,26 @@ export function CamposTarefa({ v, muda, hoje }: { v: Rascunho; muda: (m: Rascunh
           </select>
         </Rotulo>
       )}
+      <DaMeta v={v} muda={muda} />
     </div>
+  )
+}
+
+/** A meta a que a tarefa pertence. Só aparece para quem tem metas */
+function DaMeta({ v, muda }: { v: Rascunho; muda: (m: Rascunho) => void }) {
+  const metas = useMetasAtivas(v.meta)
+  if (!metas?.length) return null
+  return (
+    <Rotulo t="Meta">
+      <select className="campo" value={v.meta ?? ''} onChange={e => muda({ meta: e.target.value || undefined })}>
+        <option value="">Nenhuma</option>
+        {metas.map(m => (
+          <option key={m.id} value={m.id}>
+            {m.nome}
+          </option>
+        ))}
+      </select>
+    </Rotulo>
   )
 }
 
@@ -101,7 +121,7 @@ export function Editar({ t, hoje, aoFechar }: { t: Rascunho; hoje: Dia; aoFechar
   const salva = async () => {
     const titulo = v.titulo?.trim()
     if (!titulo) return
-    const campos = { titulo, detalhe: v.detalhe?.trim() || undefined, vence: v.vence, hora: v.vence ? v.hora : undefined, repete: v.vence ? v.repete : undefined, mat: v.mat }
+    const campos = { titulo, detalhe: v.detalhe?.trim() || undefined, vence: v.vence, hora: v.vence ? v.hora : undefined, repete: v.vence ? v.repete : undefined, mat: v.mat, meta: v.meta }
     if (await fazer(t.id ? mudar('tarefas', t.id, campos) : criar('tarefas', { ...campos, estado: 'aberta' }), t.id ? undefined : 'Tarefa criada.')) aoFechar()
   }
   return (

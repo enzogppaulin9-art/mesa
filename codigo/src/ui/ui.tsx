@@ -1,4 +1,4 @@
-import { X } from 'lucide-react'
+import { ChevronDown, X } from 'lucide-react'
 import { useEffect, useId, useRef, useState, type ButtonHTMLAttributes, type ReactNode } from 'react'
 
 type Jeito = 'cheio' | 'leve' | 'pes' | 'texto' | 'risco'
@@ -23,6 +23,9 @@ export function SoIcone({ rotulo, className = '', ...p }: ButtonHTMLAttributes<H
 }
 
 /** Uma escolha entre poucas opções, lado a lado */
+/** A seta de um summary: diz que ali abre mais coisa */
+export const Seta = () => <ChevronDown size={20} aria-hidden className="ml-1.5 flex-none text-ink2 transition-transform in-open:rotate-180" />
+
 export function Escolha<T extends string>({ rotulo, valor, opcoes, muda, className = '' }: { rotulo: string; valor: T; opcoes: [T, string][]; muda: (v: T) => void; className?: string }) {
   const nome = useId()
   return (

@@ -46,7 +46,7 @@ export function Lateral({ tela, pagina }: { tela: Tela; pagina?: string }) {
   const cad = useCaderno()
   const rev = cad ? revisoes(cad, hoje).mat : {}
   const item = (h: string, nome: string, icone: ReactNode, conta?: number, aqui = false) => (
-    <a key={h} href={'#/' + h} aria-current={aqui ? 'page' : undefined} className={`flex min-h-11 items-center gap-3 rounded-xl px-3 ${aqui ? 'bg-papel font-bold text-tinta' : 'hover:bg-forte'}`}>
+    <a key={h} href={'#/' + h} aria-current={aqui ? 'page' : undefined} className={`flex min-h-11 pointer-fine:min-h-9 items-center gap-3 rounded-xl px-3 ${aqui ? 'bg-papel font-bold text-tinta' : 'hover:bg-forte'}`}>
       {icone}
       <span className="min-w-0 flex-1 truncate">{nome}</span>
       {!!conta && <span className="text-[14px] font-bold tabular-nums">{conta}</span>}
@@ -58,11 +58,11 @@ export function Lateral({ tela, pagina }: { tela: Tela; pagina?: string }) {
         <Marca size={32} />
         Mesa
       </a>
-      <button type="button" onClick={() => abrirCaptura()} className="flex min-h-11 items-center gap-3 rounded-xl bg-azul px-3 font-semibold text-white hover:brightness-110">
+      <button type="button" onClick={() => abrirCaptura()} className="flex min-h-11 pointer-fine:min-h-10 items-center gap-3 rounded-xl bg-azul px-3 font-semibold text-white hover:brightness-110">
         <Plus size={20} aria-hidden />
         Capturar
       </button>
-      <button type="button" onClick={() => abrirBusca()} className="mb-2 flex min-h-11 items-center gap-3 rounded-xl px-3 hover:bg-forte">
+      <button type="button" onClick={() => abrirBusca()} className="mb-2 flex min-h-11 pointer-fine:min-h-9 items-center gap-3 rounded-xl px-3 hover:bg-forte">
         <Search size={20} aria-hidden />
         <span className="flex-1 text-left">Buscar</span>
         <kbd className="font-sans text-[14px] text-ink2">Ctrl K</kbd>

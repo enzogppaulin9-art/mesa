@@ -12,7 +12,7 @@ import { ErroCopia, copiaDaFoto, lerCopia, restaurar, type Copia, type Lida } fr
 import { momento } from '../../dados/datas'
 import { useCaderno } from '../../elo/caderno'
 import { quantos } from '../../motor/texto'
-import { Botao, Dialogo, Escolha } from '../../ui/ui'
+import { Botao, Dialogo, Escolha, Seta } from '../../ui/ui'
 import { useAjuste } from '../nucleo/ganchos'
 import { poeAjuste } from '../nucleo/modulo'
 import { salvarBackup } from './backup'
@@ -124,7 +124,7 @@ export function Ajustes() {
           </div>
           {!!fotos?.length && (
             <details className="mt-4">
-              <summary className="flex min-h-11 items-center font-semibold">Voltar a um dia anterior</summary>
+              <summary className="flex min-h-11 items-center font-semibold">Voltar a um dia anterior<Seta /></summary>
               <p className="text-ink2">A Mesa guarda sozinha uma cópia por dia, dos últimos 7 dias de uso, neste aparelho.</p>
               <ul className="mt-2">
                 {fotos.map(f => (

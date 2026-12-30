@@ -8,7 +8,7 @@ import { centavosDe, reais } from '../../dados/dinheiro'
 import type { Linha } from '../../dados/esquema'
 import { excluir, gravar } from '../../dados/gravar'
 import { plano, quantos } from '../../motor/texto'
-import { Botao, Dialogo, Escolha, Lista, Nada, Rotulo } from '../../ui/ui'
+import { Botao, Dialogo, Escolha, Lista, Nada, Rotulo, Seta } from '../../ui/ui'
 import { useLinhas, useModulo, useOpcoes } from '../nucleo/ganchos'
 import { celulas, novaLinhaDe, numeroDe, textoDe } from '../nucleo/modulo'
 import { Fichas, Numeros, Planilhas } from '../nucleo/pecas'
@@ -82,7 +82,7 @@ export function Atendimentos({ arg }: { arg: string }) {
             {!dias.length && <Nada>{A.length ? 'Nenhum horário marcado de hoje em diante.' : 'Marque o primeiro horário. O nome do cliente digitado ali já vira uma ficha.'}</Nada>}
             {x.passados.length > 0 && (
               <details className="mt-6">
-                <summary className="flex min-h-11 items-center font-semibold">Anteriores ({x.passados.length})</summary>
+                <summary className="flex min-h-11 items-center font-semibold">Anteriores ({x.passados.length})<Seta /></summary>
                 <Lista L={x.passados} passo={20} item={linha} />
               </details>
             )}
