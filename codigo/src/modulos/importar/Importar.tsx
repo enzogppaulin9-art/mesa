@@ -1,13 +1,14 @@
-import { CircleCheck, FileUp, TriangleAlert } from 'lucide-react'
+import { CircleCheck, ClipboardPaste, FileUp, TriangleAlert } from 'lucide-react'
 import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
 import { useHoje } from '../../app/aparelho'
 import { aviso, fazer } from '../../app/avisos'
 import { Cabeca } from '../../app/Cabeca'
 import { ir, trocar } from '../../app/rota'
-import { fotografar } from '../../dados/copia'
+import { ErroCopia, fotografar } from '../../dados/copia'
 import type { Coluna, Tipo } from '../../dados/esquema'
 import { gravar, type Mudanca } from '../../dados/gravar'
 import { novoId } from '../../dados/relogio'
+import { deixar, lerRecado, pareceCopia } from '../../dados/recado'
 import { useMotor, type Aberta } from '../../dados/useMotor'
 import { lojaPaginas, usePaginas } from '../../dados/vivo'
 import { mostrar, Motor } from '../../motor/base'
@@ -20,7 +21,6 @@ import { abre, nomeDe, ordemNova } from '../paginas/arvore'
 import { NOMES_TIPO } from '../planilhas/acoes'
 import { trazerMarkdown } from './markdown'
 
-const ACEITA = '.xlsx,.xlsm,.csv,.tsv,.md,.markdown,.txt,text/csv,text/markdown,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const MAX = 60 * 1024 * 1024
 interface Planilhas {
   arquivo: string
@@ -51,6 +51,12 @@ export function Importar({ arg }: { arg: string }) {
       if (/\.(xls|ods)$/i.test(f.name)) throw new ErroPlanilha('Este formato é antigo. Abra o arquivo no Google Planilhas e baixe como .xlsx.')
       if (f.size > MAX) throw new ErroPlanilha('Este arquivo passa de 60 MB. Divida em partes menores.')
       const b = new Uint8Array(await f.arrayBuffer())
+      // Um backup da Mesa também entra por aqui
+      const copia = para ? null : pareceCopia(b)
+      if (copia) {
+        deixar(copia)
+        return trocar('receber')
+      }
       const nome = f.name.replace(/\.\w+$/, '').trim() || 'Planilha'
       const abas = b[0] === 0x50 && b[1] === 0x4b ? lerXlsx(b) : [abaDeTabela(nome.slice(0, 80), lerCsv(textoDe(b)))]
       const lido = detectar(abas)
@@ -63,6 +69,15 @@ export function Importar({ arg }: { arg: string }) {
       poeLendo(false)
     }
   }
+  const colar = (s: string) => {
+    try {
+      deixar(lerRecado(s))
+      trocar('receber')
+    } catch (e) {
+      poeErro(e instanceof ErroCopia ? e.message : 'Não consegui ler o que foi colado.')
+    }
+  }
+  const [aMao, poeAMao] = useState(false)
   // Arquivo que chegou pelo "Compartilhar" do celular
   useEffect(() => {
     if (arg !== 'recebido') return
@@ -93,12 +108,42 @@ export function Importar({ arg }: { arg: string }) {
             <FileUp size={30} aria-hidden className="text-tinta" />
             <span className="text-lg font-bold">{lendo ? 'Lendo o arquivo…' : 'Escolher arquivo'}</span>
             <span className="text-ink2">{para ? '.xlsx ou .csv' : '.xlsx, .csv ou .md'}</span>
-            <input type="file" className="sr-only" accept={ACEITA} multiple={!para} disabled={lendo} onChange={e => (abrir([...(e.target.files ?? [])]), (e.target.value = ''))} />
+            <input type="file" className="sr-only" multiple={!para} disabled={lendo} onChange={e => (abrir([...(e.target.files ?? [])]), (e.target.value = ''))} />
           </label>
           {erro && (
             <p role="alert" className="mt-4 font-semibold text-alerta">
               {erro}
             </p>
+          )}
+          {!para && (
+            <>
+              <h2 className="mt-7 mb-1 text-xl font-bold">Do Claude</h2>
+              <p>Copiou algo que o Claude preparou para a Mesa? Traga por aqui.</p>
+              {aMao ? (
+                <textarea
+                  autoFocus
+                  rows={3}
+                  value=""
+                  aria-label="Cole aqui"
+                  placeholder="Segure o dedo aqui e toque em Colar"
+                  className="mt-3 w-full rounded-xl border border-ink2 bg-fundo p-3"
+                  onChange={e => colar(e.target.value)}
+                />
+              ) : (
+                <Botao
+                  className="mt-3"
+                  onClick={async () => {
+                    poeErro('')
+                    const s = await navigator.clipboard?.readText?.().catch(() => null)
+                    // Sem permissão para ler o que foi copiado, a pessoa cola com o dedo
+                    if (!s) return poeAMao(true)
+                    colar(s)
+                  }}
+                >
+                  <ClipboardPaste size={18} aria-hidden /> Colar
+                </Botao>
+              )}
+            </>
           )}
           <h2 className="mt-7 mb-1 text-xl font-bold">Do Google Planilhas</h2>
           <p>

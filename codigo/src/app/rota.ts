@@ -1,8 +1,9 @@
 import { useSyncExternalStore } from 'react'
 
 /* Endereços: #/hoje, #/tarefas, #/entrada, #/faculdade, #/faculdade/<endereço do Caderno>, #/ajustes, #/lixeira,
-   #/paginas, #/paginas/tag-<etiqueta>, #/p/<página>, #/importar, #/importar/para-<planilha>, #/importar/em-<página> */
-export const TELAS = ['hoje', 'tarefas', 'entrada', 'faculdade', 'paginas', 'ajustes', 'lixeira', 'p', 'importar'] as const
+   #/paginas, #/paginas/tag-<etiqueta>, #/p/<página>, #/importar, #/importar/para-<planilha>, #/importar/em-<página>,
+   #/receber/<texto> (dados que chegam por um link; ver dados/recado.ts) */
+export const TELAS = ['hoje', 'tarefas', 'entrada', 'faculdade', 'paginas', 'ajustes', 'lixeira', 'p', 'importar', 'receber'] as const
 export type Tela = (typeof TELAS)[number]
 
 const ouve = (f: () => void) => {

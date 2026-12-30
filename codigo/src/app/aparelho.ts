@@ -32,8 +32,13 @@ setInterval(tique, 30000)
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) return
   tique()
+  // Voltou ao app com uma versão nova já baixada: entra agora, se não houver nada pela metade
+  if (e.nova && livre()) return entrarNova()
   procurar().catch(() => {})
 })
+
+/** Nada aberto que uma troca de versão pudesse interromper */
+const livre = () => !document.querySelector('dialog[open], [data-ocupado]') && !document.activeElement?.closest('input, textarea, select, [contenteditable]') && !location.hash.startsWith('#/faculdade')
 
 addEventListener('beforeinstallprompt', ev => {
   ev.preventDefault()
@@ -65,6 +70,8 @@ export async function registrar() {
   vista = Date.now()
   const olha = () => reg?.waiting && w.controller && poe({ nova: true })
   olha()
+  // O app acabou de abrir e a versão nova já estava esperando: o Android quase nunca fecha o app de vez
+  if (e.nova) return entrarNova()
   reg.addEventListener('updatefound', () => reg?.installing?.addEventListener('statechange', olha))
 }
 /** Procura versão nova, no máximo a cada 5 minutos quando ninguém pediu */

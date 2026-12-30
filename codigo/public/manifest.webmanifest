@@ -38,7 +38,9 @@
             "text/csv",
             ".md",
             "text/markdown",
-            "text/plain"
+            "text/plain",
+            ".zip",
+            "application/zip"
           ]
         }
       ]

@@ -62,7 +62,7 @@ export function Paginas({ arg }: { arg: string }) {
               <LayoutTemplate size={18} aria-hidden /> Começar de um modelo
             </Botao>
             <Botao onClick={() => ir('importar')}>
-              <Upload size={18} aria-hidden /> Trazer uma planilha
+              <Upload size={18} aria-hidden /> Importar
             </Botao>
           </p>
         </div>
@@ -83,7 +83,14 @@ export function Paginas({ arg }: { arg: string }) {
                 </ul>
               </Bloco>
             )}
-            <Bloco titulo="Todas">
+            <Bloco
+              titulo="Todas"
+              acao={
+                <Botao onClick={() => ir('importar')}>
+                  <Upload size={18} aria-hidden /> Importar
+                </Botao>
+              }
+            >
               <Arvore P={P} alta />
             </Bloco>
           </div>
@@ -105,9 +112,6 @@ export function Paginas({ arg }: { arg: string }) {
               </Bloco>
             )}
             <Bloco titulo="Modelos">{modelos.length ? <ul>{modelos.map(p => item(p))}</ul> : <Nada>Em qualquer página, abra as opções e toque em Guardar como modelo.</Nada>}</Bloco>
-            <Botao onClick={() => ir('importar')}>
-              <Upload size={18} aria-hidden /> Importar planilha ou texto
-            </Botao>
           </div>
         </div>
       )}

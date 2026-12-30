@@ -98,7 +98,6 @@ export function Ajustes() {
               Restaurar de um arquivo
               <input
                 type="file"
-                accept=".zip,.json,application/zip,application/json"
                 className="absolute inset-0 cursor-pointer opacity-0"
                 onChange={e => {
                   abrirArquivo(e.target.files?.[0])

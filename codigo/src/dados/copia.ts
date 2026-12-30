@@ -106,7 +106,7 @@ export function lerCopia(b: Uint8Array): Lida {
   return { ...conferir(texto), temCaderno, arquivos }
 }
 
-function conferir(texto: string): { copia: Copia; ruins: number } {
+export function conferir(texto: string): { copia: Copia; ruins: number } {
   let j: Partial<Copia>
   try {
     j = JSON.parse(texto.replace(/^\ufeff/, ''))

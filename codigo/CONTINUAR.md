@@ -34,6 +34,8 @@ Hoje, Tarefas, Entrada, captura, busca, backup, lixeira, temas e o Caderno por d
 
 **Testes de tela desta fase:** `planilha pc|cel`, `paginas pc|cel`, `fase2 velha|dia|backup|peso` (`velha` precisa de `MESA_ANTIGA` com a versão anterior montada), `ver2 mini|tab|deitado|cel`, `cheia` e `cheia reserva`, `comprido`, `robo N paginas`.
 
+**Receber dados sem arquivo.** `#/receber/MESA1.<json do backup comprimido, em base64url>` abre a tela Receber, que mostra o que chegou e junta (`src/dados/recado.ts`). O mesmo texto entra por Páginas, Importar, Colar. Se quem abre o link ainda está na versão antiga, o `sw.js` novo entra na hora e a página recarrega sozinha. Versão nova já baixada entra ao abrir o app ou ao voltar para ele, se não houver diálogo aberto nem texto pela metade. Testes: `receber link` (com `MESA_ANTIGA`) e `receber colar`.
+
 ## Fases seguintes, só com aprovação
 3. Treino e corrida, músicas, dinheiro, foco, atendimentos (desligados até ativar). Em músicas, o nível (Bronze a Diamante) e a base harmônica (BH1 a BH4) são duas escalas separadas.
 4. Metas, hábitos, gráficos e revisão da semana.

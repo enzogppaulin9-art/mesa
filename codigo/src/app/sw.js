@@ -5,7 +5,14 @@ const NOME = 'mesa-__VERSAO__'
 const ARQS = ['__LISTA__']
 
 self.addEventListener('install', e => {
-  e.waitUntil(caches.open(NOME).then(c => c.addAll(ARQS.map(a => new Request(a, { cache: 'reload' })))))
+  e.waitUntil(
+    caches
+      .open(NOME)
+      .then(c => c.addAll(ARQS.map(a => new Request(a, { cache: 'reload' }))))
+      .then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
+      // Um link com dados aberto por uma versão antiga, que não sabe receber: esta entra na hora e a página recarrega sozinha
+      .then(L => L.some(c => c.url.includes('#/receber')) && self.skipWaiting()),
+  )
 })
 self.addEventListener('activate', e => {
   e.waitUntil(

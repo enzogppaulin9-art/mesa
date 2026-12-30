@@ -19,7 +19,8 @@ import { abrirBusca, abrirCaptura, ligaJanelas, type Janela } from './janelas'
 import { TELAS, ir, trocar, useRota } from './rota'
 
 const Importar = lazy(() => import('../modulos/importar/Importar').then(m => ({ default: m.Importar })))
-const NOMES = { hoje: 'Hoje', tarefas: 'Tarefas', entrada: 'Entrada', faculdade: 'Faculdade', paginas: 'Páginas', p: 'Página', importar: 'Importar', ajustes: 'Ajustes', lixeira: 'Lixeira' }
+const Receber = lazy(() => import('../modulos/receber/Receber').then(m => ({ default: m.Receber })))
+const NOMES = { hoje: 'Hoje', tarefas: 'Tarefas', entrada: 'Entrada', faculdade: 'Faculdade', paginas: 'Páginas', p: 'Página', importar: 'Importar', receber: 'Receber', ajustes: 'Ajustes', lixeira: 'Lixeira' }
 
 export function App() {
   const { tela, arg } = useRota()
@@ -91,6 +92,11 @@ export function App() {
           {tela === 'importar' && (
             <Suspense fallback={null}>
               <Importar key={arg} arg={arg} />
+            </Suspense>
+          )}
+          {tela === 'receber' && (
+            <Suspense fallback={null}>
+              <Receber arg={arg} />
             </Suspense>
           )}
           {tela === 'ajustes' && <Ajustes />}

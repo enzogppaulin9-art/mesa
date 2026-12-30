@@ -108,7 +108,7 @@ export function Abas({ tela }: { tela: Tela }) {
   return (
     <>
       {/* Dentro de uma página ou planilha o botão cobriria o que se escreve */}
-      {tela !== 'p' && tela !== 'importar' && (
+      {tela !== 'p' && tela !== 'importar' && tela !== 'receber' && (
       <button
         type="button"
         aria-label="Capturar"
