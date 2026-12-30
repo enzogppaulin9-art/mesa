@@ -4,6 +4,8 @@ Aplicativo de organização pessoal que funciona sem internet. Tarefas, páginas
 
 Este repositório tem só o aplicativo, vazio. O que cada pessoa escreve fica no navegador dela e nunca é enviado para cá.
 
+A sincronização entre aparelhos é opcional e desligada de fábrica. Ela usa um projeto Supabase da própria pessoa (`codigo/servidor/mesa.sql`), que só guarda textos cifrados: a chave existe apenas nos aparelhos.
+
 - Na raiz: o aplicativo pronto, servido pelo GitHub Pages.
 - Em `codigo/`: o código-fonte (React, TypeScript, Dexie, Tailwind).
 
@@ -12,7 +14,7 @@ Este repositório tem só o aplicativo, vazio. O que cada pessoa escreve fica no
 ```
 cd codigo
 npm install
-npm test          # regras: datas, dinheiro, captura, repetição, busca, fórmulas, filtros, importação, backup
+npm test          # regras: datas, dinheiro, captura, repetição, busca, fórmulas, filtros, importação, backup, sincronização, PIN
 npm run dev
 npm run build     # monta em codigo/dist, que vai para a raiz
 ```

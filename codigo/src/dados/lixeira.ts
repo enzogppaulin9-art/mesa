@@ -5,12 +5,13 @@ import { TABELAS, type Base, type Pagina, type Registro, type Tabela } from './e
 import { gravar, type Desfazer, type Mudanca } from './gravar'
 
 export const DIAS_LIXO = 30
-type Visiveis = Exclude<Tabela, 'bases' | 'anexos' | 'ajustes'>
+const SEM_TELA = ['bases', 'anexos', 'ajustes', 'conflitos', 'pedidos'] as const
+type Visiveis = Exclude<Tabela, (typeof SEM_TELA)[number]>
 export type NoLixo = { [T in Visiveis]: { tabela: T; o: Registro[T]; nome: string; que: string } }[Visiveis]
 
 /** O que aparece na lixeira. Subpáginas que saíram junto com a de cima entram na conta dela */
 export async function noLixo(): Promise<NoLixo[]> {
-  const L = (await Promise.all(TABELAS.filter(t => t !== 'bases' && t !== 'anexos' && t !== 'ajustes').map(async t => (await bd.table(t).where('lixo').above(0).toArray()).map(o => ({ tabela: t, o, nome: '', que: '' }) as NoLixo)))).flat()
+  const L = (await Promise.all(TABELAS.filter(t => !(SEM_TELA as readonly string[]).includes(t)).map(async t => (await bd.table(t).where('lixo').above(0).toArray()).map(o => ({ tabela: t, o, nome: '', que: '' }) as NoLixo)))).flat()
   const pag = new Map(L.flatMap(x => (x.tabela === 'paginas' ? [[x.o.id, x.o] as const] : [])))
   const topo = (p: Pagina): Pagina => {
     const q = p.pai ? pag.get(p.pai) : undefined

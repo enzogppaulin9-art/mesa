@@ -11,6 +11,10 @@ import { Planilhas } from '../nucleo/pecas'
 import { faixas, idSemana, MEDIDORES, semanaDaVez, somar, type Dados, type Faixa } from './contas'
 import { nomeDaVez } from './nomes'
 import { Rever } from './Rever'
+import { fazer } from '../../app/avisos'
+import { useSinc } from '../../sync/estado'
+import { Online, Texto } from '../claude/Pedidos'
+import { pedirSemana, usePedidos, visto } from '../claude/pedidos'
 import { useDados } from './usar'
 
 export function Semana({ arg }: { arg: string }) {
@@ -47,6 +51,7 @@ function Inicio({ x }: { x: Dados }) {
           )}
         </p>
       </section>
+      <Comentario x={x} seg={seg} />
       <Graficos x={x} />
       <div className="max-w-3xl">
         <Bloco titulo="Semanas revistas">
@@ -76,6 +81,39 @@ function Inicio({ x }: { x: Dados }) {
         <Planilhas m="semana" />
       </div>
     </>
+  )
+}
+
+/** O que o Claude achou da semana. Dinheiro e atendimentos não vão no pedido */
+function Comentario({ x, seg }: { x: Dados; seg: string }) {
+  const { ligada } = useSinc()
+  const L = usePedidos()
+  const p = L?.find(p => p.tipo === 'semana' && p.alvo === seg)
+  if (!L || (!ligada && !p)) return null
+  const pede = () => fazer(pedirSemana(x, seg), 'Pedido guardado.')
+  return (
+    <section className="mb-9 max-w-3xl">
+      <h2 className="mb-2 text-xl font-bold">Comentário do Claude</h2>
+      {p?.estado === 'pronto' || p?.estado === 'visto' ? (
+        <>
+          <Texto s={p.resposta ?? ''} />
+          <p className="mt-3 flex flex-wrap gap-2">
+            {p.estado === 'pronto' && <Botao onClick={() => fazer(visto(p))}>Já li</Botao>}
+            {ligada && <Botao onClick={pede}>Pedir outro</Botao>}
+          </p>
+        </>
+      ) : p?.estado === 'espera' ? (
+        <>
+          <p className="mb-3">Pedido feito. Ele responde quando o caderno online for aberto.</p>
+          <Online />
+        </>
+      ) : (
+        <>
+          <p className="mb-3">{p?.resposta || 'Ele lê os números da semana, as metas, as tarefas atrasadas e a sua reflexão. Dinheiro e atendimentos não vão.'}</p>
+          <Botao onClick={pede}>Pedir um comentário</Botao>
+        </>
+      )}
+    </section>
   )
 }
 

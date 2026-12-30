@@ -10,10 +10,14 @@ import { Hoje } from '../modulos/hoje/Hoje'
 import { Lixeira } from '../modulos/lixeira/Lixeira'
 import { Mais } from '../modulos/mais/Mais'
 import { NOMES_MODULO } from '../modulos/nucleo/telas'
+import { AvisoPin } from '../modulos/nucleo/AvisoPin'
 import { Trancado } from '../modulos/nucleo/Trancado'
 import { Nova } from '../modulos/paginas/Nova'
 import { adiantarEditor, Pagina } from '../modulos/paginas/Pagina'
 import { Paginas } from '../modulos/paginas/Paginas'
+import { Pedidos } from '../modulos/claude/Pedidos'
+import { Conflitos } from '../modulos/sinc/Conflitos'
+import { Ligar } from '../modulos/sinc/Ligar'
 import { Editar } from '../modulos/tarefas/Editar'
 import { Tarefas } from '../modulos/tarefas/Tarefas'
 import { useHoje } from './aparelho'
@@ -21,7 +25,7 @@ import { Avisos } from './avisos'
 import { Abas, Lateral } from './Barra'
 import { abrirBusca, abrirCaptura, ligaJanelas, type Janela } from './janelas'
 import { TELAS, ir, trocar, useRota, type Tela } from './rota'
-import { useFechado } from './tranca'
+import { PROTEGIDOS, useFechado } from './tranca'
 
 const Importar = lazy(() => import('../modulos/importar/Importar').then(m => ({ default: m.Importar })))
 const Receber = lazy(() => import('../modulos/receber/Receber').then(m => ({ default: m.Receber })))
@@ -45,7 +49,7 @@ const TelaModulo: Record<Modulo, LazyExoticComponent<ComponentType<{ arg: string
   semana: lazy(() => cedo.Semana().then(m => ({ default: m.Semana }))),
   atendimentos: lazy(() => cedo.Atendimentos().then(m => ({ default: m.Atendimentos }))),
 }
-const NOMES: Record<Tela, string> = { hoje: 'Hoje', tarefas: 'Tarefas', entrada: 'Entrada', faculdade: 'Faculdade', paginas: 'Páginas', mais: 'Mais', p: 'Página', importar: 'Importar', receber: 'Receber', ajustes: 'Ajustes', lixeira: 'Lixeira', ...NOMES_MODULO }
+const NOMES: Record<Tela, string> = { hoje: 'Hoje', tarefas: 'Tarefas', entrada: 'Entrada', faculdade: 'Faculdade', paginas: 'Páginas', mais: 'Mais', p: 'Página', importar: 'Importar', receber: 'Receber', conflitos: 'Conflitos', pedidos: 'Pedidos ao Claude', ligar: 'Ligar este aparelho', ajustes: 'Ajustes', lixeira: 'Lixeira', ...NOMES_MODULO }
 
 export function App() {
   const { tela, arg } = useRota()
@@ -137,12 +141,16 @@ export function App() {
               <Trancado nome={NOMES[modulo]} />
             ) : (
               <Suspense fallback={null}>
+                {PROTEGIDOS.includes(modulo) && <AvisoPin />}
                 {(() => {
                   const T = TelaModulo[modulo]
                   return <T key={modulo} arg={arg} />
                 })()}
               </Suspense>
             ))}
+          {tela === 'conflitos' && <Conflitos />}
+          {tela === 'pedidos' && <Pedidos />}
+          {tela === 'ligar' && <Ligar arg={arg} />}
           {tela === 'ajustes' && <Ajustes />}
           {tela === 'lixeira' && <Lixeira />}
         </main>

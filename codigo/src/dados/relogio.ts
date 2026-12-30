@@ -18,6 +18,24 @@ export function aparelho(): string {
   return nome
 }
 
+/** Relógio de um campo. Em linhas de planilha, "*" vale para tudo que não tem o seu */
+export const relogioDe = (o: { r?: Record<string, string> } | undefined, campo: string) => o?.r?.[campo] ?? o?.r?.['*'] ?? ''
+/** O relógio do que já vem pronto com o app: qualquer mudança de verdade é mais nova */
+export const ZERO = '0'
+/** Quem fez a mudança e quando */
+export const donoDe = (m: string) => m.split('-')[2] ?? ''
+export const horaDe = (m: string) => parseInt(m.split('-')[0]!, 36) || 0
+/** Nunca marcar algo como mais velho do que uma mudança que já se viu, mesmo com o relógio do aparelho atrasado */
+export function segue(m: string) {
+  const [a, b] = m.split('-')
+  const t = parseInt(a!, 36) || 0
+  const k = parseInt(b ?? '', 36) || 0
+  if (t > ms || (t === ms && k > n)) {
+    ms = t
+    n = k
+  }
+}
+
 export function marca(agora = Date.now()): string {
   if (agora > ms) {
     ms = agora

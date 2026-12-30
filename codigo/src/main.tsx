@@ -11,6 +11,7 @@ import { fotoDoDia } from './dados/copia'
 import { limparAnexos } from './dados/arquivos'
 import { limparLixo } from './dados/lixeira'
 import { comecarElo } from './elo/caderno'
+import { comecarSinc } from './sync/estado'
 import { comecarFoco } from './modulos/foco/relogio'
 import './estilo.css'
 
@@ -33,7 +34,10 @@ bd.open().then(
         <App />
       </StrictMode>,
     )
-    comecarTranca().catch(console.error)
+    comecarTranca()
+      .catch(console.error)
+      .then(() => comecarSinc())
+      .catch(console.error)
     comecarElo()
     comecarFoco().catch(console.error)
     registrar().catch(() => {})

@@ -6,13 +6,14 @@ import { aviso, fazer } from '../../app/avisos'
 import { Cabeca } from '../../app/Cabeca'
 import { abrirCaptura } from '../../app/janelas'
 import { ir } from '../../app/rota'
-import { bd } from '../../dados/banco'
+import { bd, leConf, poeConf } from '../../dados/banco'
 import { usePaginas } from '../../dados/vivo'
 import { diasSemCopia } from '../../dados/copia'
 import { dataDe, dataFalada, diaRelativo, emDias, hojeISO, horaDe, horaFalada, maiuscula, mesCurto, semanaLonga, somaDias, type Dia } from '../../dados/datas'
 import type { Tarefa } from '../../dados/esquema'
 import { gravar } from '../../dados/gravar'
 import { revisoes, useCaderno, type Resumo } from '../../elo/caderno'
+import { useSinc } from '../../sync/estado'
 import { quantos } from '../../motor/texto'
 import { Bloco, Botao, Lista, Nada, Ponto } from '../../ui/ui'
 import { salvarBackup } from '../ajustes/backup'
@@ -23,10 +24,15 @@ import { useMarcados, type Marcado } from '../atendimentos/usar'
 import { HabitosDeHoje } from '../habitos/DeHoje'
 import { MetasDeHoje } from '../metas/DeHoje'
 import { ConviteDaSemana } from '../semana/DeHoje'
+import { usePedidos } from '../claude/pedidos'
+import { useConflitos } from '../sinc/conflitos'
+import { useLigar, usePonte } from '../sinc/Sincronia'
 import { TreinoDeHoje } from '../treino/DeHoje'
 import { DasPlanilhas } from './DasPlanilhas'
 
 const DIAS_COPIA = 7
+// Com a sincronização, os outros aparelhos já têm tudo
+const DIAS_COPIA_LIGADA = 30
 
 export function Hoje() {
   const { hoje, agora, instala, instalado } = useAparelho()
@@ -248,6 +254,10 @@ function Proximos({ T, cad, hoje, abre, marcados }: { marcados: Marcado[]; T: Ta
 
 function Recados({ copia, instala }: { copia: number | null; instala: boolean }) {
   const [salvando, poe] = useState(false)
+  const s = useSinc()
+  const mats = useCaderno()?.mats ?? []
+  const conflitos = useConflitos(mats)?.length ?? 0
+  const respostas = usePedidos()?.filter(p => p.estado === 'pronto').length ?? 0
   const caixa = 'mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-marca px-4 py-3'
   return (
     <>
@@ -259,7 +269,32 @@ function Recados({ copia, instala }: { copia: number | null; instala: boolean })
           </Botao>
         </div>
       )}
-      {copia !== null && copia >= DIAS_COPIA && (
+      {conflitos > 0 && (
+        <div className={caixa}>
+          <span>{conflitos === 1 ? 'Um item mudou em dois aparelhos ao mesmo tempo.' : `${conflitos} itens mudaram em dois aparelhos ao mesmo tempo.`}</span>
+          <Botao jeito="pes" onClick={() => ir('conflitos')}>
+            Conferir
+          </Botao>
+        </div>
+      )}
+      {respostas > 0 && (
+        <div className={caixa}>
+          <span>{respostas === 1 ? 'O Claude respondeu a um pedido seu.' : `O Claude respondeu a ${respostas} pedidos seus.`}</span>
+          <Botao jeito="pes" onClick={() => ir('pedidos')}>
+            Ver
+          </Botao>
+        </div>
+      )}
+      {s.pronta && !s.ligada && <ConviteDeLigar caixa={caixa} />}
+      {s.ligada && (s.erro === 'chave' || s.erro === 'pausado') && (
+        <div className={caixa}>
+          <span>{s.erro === 'chave' ? 'Este aparelho parou de sincronizar.' : 'O servidor da sincronização está dormindo.'}</span>
+          <Botao jeito="pes" onClick={() => ir('ajustes')}>
+            Ver em Ajustes
+          </Botao>
+        </div>
+      )}
+      {copia !== null && copia >= (s.ligada ? DIAS_COPIA_LIGADA : DIAS_COPIA) && (
         <div className={caixa}>
           <span>Faz {quantos(copia, 'dia', 'dias')} sem backup.</span>
           <Botao
@@ -276,6 +311,28 @@ function Recados({ copia, instala }: { copia: number | null; instala: boolean })
         </div>
       )}
     </>
+  )
+}
+
+/** Uma vez só, em quem já tem o Caderno ligado: a Mesa pode usar o mesmo caminho */
+function ConviteDeLigar({ caixa }: { caixa: string }) {
+  const p = usePonte()
+  const { ligando, liga, pergunta } = useLigar()
+  const nao = useLiveQuery(async () => !!(await leConf<boolean>('sem-convite')), [])
+  if (!p || nao !== false) return pergunta || null
+  return (
+    <div className={caixa}>
+      <span className="flex-[1_1_260px]">O seu Caderno já sincroniza neste aparelho. Quer que a Mesa também fique igual no celular e no tablet?</span>
+      <span className="flex flex-wrap gap-2">
+        <Botao jeito="pes" disabled={ligando} onClick={() => liga(p)}>
+          {ligando ? 'Ligando…' : 'Ligar'}
+        </Botao>
+        <Botao jeito="texto" className="px-2!" onClick={() => fazer(poeConf('sem-convite', true), 'Certo. Fica em Ajustes, se mudar de ideia.')}>
+          Agora não
+        </Botao>
+      </span>
+      {pergunta}
+    </div>
   )
 }
 

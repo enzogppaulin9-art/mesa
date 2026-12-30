@@ -111,7 +111,7 @@ export const Base = z.object({
 })
 export type Base = z.infer<typeof Base>
 
-export const Valor = z.union([z.string().max(100000), z.number(), z.boolean(), z.array(z.string().max(60)).max(2000)])
+export const Valor = z.union([z.string().max(200000), z.number(), z.boolean(), z.array(z.string().max(60)).max(2000)])
 export type Valor = z.infer<typeof Valor>
 export const Linha = z.object({ ...registro, base: idSolto, ordem: z.number(), v: z.record(z.string(), Valor) })
 export type Linha = z.infer<typeof Linha>
@@ -148,7 +148,34 @@ export type Anexo = z.infer<typeof Anexo>
 export const Ajuste = z.object({ ...registro, v: z.unknown() })
 export type Ajuste = z.infer<typeof Ajuste>
 
-export const ESQUEMAS = { tarefas: Tarefa, entrada: Entrada, paginas: Pagina, bases: Base, linhas: Linha, visoes: Visao, anexos: Anexo, ajustes: Ajuste }
-export type Registro = { tarefas: Tarefa; entrada: Entrada; paginas: Pagina; bases: Base; linhas: Linha; visoes: Visao; anexos: Anexo; ajustes: Ajuste }
+/** O mesmo campo mudou em dois aparelhos antes de eles se falarem. Fica o mais novo, e o outro espera aqui */
+export const Conflito = z.object({
+  ...registro,
+  tipo: z.enum(['campo', 'voltou', 'trecho']),
+  tabela: z.string().max(20),
+  alvo: idSolto,
+  campo: z.string().max(130).optional(),
+  ficou: z.unknown().optional(),
+  outro: z.unknown().optional(),
+  /** Relógio do que não ficou: quando e em qual aparelho */
+  de: z.string().max(60),
+})
+export type Conflito = z.infer<typeof Conflito>
+
+export const PEDIDOS = ['entrada', 'semana', 'planilha'] as const
+/** Um pedido ao Claude. Quem responde é o caderno online, quando é aberto */
+export const Pedido = z.object({
+  ...registro,
+  tipo: z.enum(PEDIDOS),
+  pede: z.string().max(200000),
+  estado: z.enum(['espera', 'pronto', 'erro', 'visto']),
+  resposta: z.string().max(200000).optional(),
+  /** A que se refere: a segunda-feira da semana */
+  alvo: z.string().max(60).optional(),
+})
+export type Pedido = z.infer<typeof Pedido>
+
+export const ESQUEMAS = { tarefas: Tarefa, entrada: Entrada, paginas: Pagina, bases: Base, linhas: Linha, visoes: Visao, anexos: Anexo, ajustes: Ajuste, conflitos: Conflito, pedidos: Pedido }
+export type Registro = { tarefas: Tarefa; entrada: Entrada; paginas: Pagina; bases: Base; linhas: Linha; visoes: Visao; anexos: Anexo; ajustes: Ajuste; conflitos: Conflito; pedidos: Pedido }
 export type Tabela = keyof Registro
 export const TABELAS = Object.keys(ESQUEMAS) as Tabela[]

@@ -1,5 +1,6 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Ajuste, Anexo, Base, Entrada, Linha, Pagina, Tabela, Tarefa, Visao } from './esquema'
+import { cofre } from './cofre'
+import type { Ajuste, Anexo, Base, Conflito, Entrada, Linha, Pagina, Pedido, Tabela, Tarefa, Visao } from './esquema'
 
 /** Uma mudança que ainda não foi para outro aparelho. Várias mudanças no mesmo registro viram uma só */
 export interface NaFila {
@@ -9,6 +10,13 @@ export interface NaFila {
   op: 'por' | 'tirar'
   campos: string[]
   em: number
+  /** O relógio que cada campo tinha no servidor. Vazio até a sincronização ser ligada */
+  de?: Record<string, string>
+  /** Como estavam, no servidor, os campos que se juntam por dentro (ver sync/junta.ts) */
+  velho?: Record<string, unknown>
+  /** Só em 'tirar': a última versão que se viu e a hora em que saiu */
+  vista?: string
+  marca?: string
 }
 /** Cópia inteira dos dados: uma por dia e uma antes de cada restauração */
 export interface Foto {
@@ -37,13 +45,16 @@ class Banco extends Dexie {
   visoes!: EntityTable<Visao, 'id'>
   anexos!: EntityTable<Anexo, 'id'>
   ajustes!: EntityTable<Ajuste, 'id'>
+  conflitos!: EntityTable<Conflito, 'id'>
+  pedidos!: EntityTable<Pedido, 'id'>
   arquivos!: EntityTable<Arquivo, 'id'>
   fila!: EntityTable<NaFila, 'n'>
   fotos!: EntityTable<Foto, 'id'>
   conf!: EntityTable<Conf, 'id'>
 
   constructor() {
-    super('mesa')
+    // Sem o cache do Dexie: ele guardaria linhas trancadas depois de o PIN abrir (dados/cofre.ts)
+    super('mesa', { cache: 'disabled' })
     // Cada mudança de formato entra como uma versão nova, com upgrade(), e nunca muda uma antiga
     this.version(1).stores({
       tarefas: 'id, estado, vence, mat, lixo',
@@ -63,6 +74,9 @@ class Banco extends Dexie {
     })
     // Fase 3: os módulos são planilhas; só os ajustes deles ganham uma tabela
     this.version(3).stores({ ajustes: 'id, lixo' })
+    // Fase 5: o que mudou em dois aparelhos ao mesmo tempo e os pedidos ao Claude
+    this.version(4).stores({ conflitos: 'id, lixo', pedidos: 'id, lixo' })
+    this.use(cofre)
   }
 }
 

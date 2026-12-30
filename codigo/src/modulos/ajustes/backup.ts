@@ -1,13 +1,14 @@
-import { copiaFeita, montarCopia, nomeCopia } from '../../dados/copia'
+import { comSenha, copiaFeita, montarCopia, nomeCopia } from '../../dados/copia'
 import { copiaDoCaderno } from '../../elo/Moldura'
 
 /** Monta o .zip, entrega ao navegador e devolve o que dizer à pessoa */
-export async function salvarBackup(): Promise<string> {
+export async function salvarBackup(senha?: string): Promise<string> {
   try {
     const cad = await copiaDoCaderno()
-    const zip = await montarCopia(cad.zip ? new Uint8Array(await cad.zip.arrayBuffer()) : null)
+    let zip = await montarCopia(cad.zip ? new Uint8Array(await cad.zip.arrayBuffer()) : null)
+    if (senha) zip = await comSenha(zip, senha)
     const u = URL.createObjectURL(zip)
-    const a = Object.assign(document.createElement('a'), { href: u, download: nomeCopia() })
+    const a = Object.assign(document.createElement('a'), { href: u, download: senha ? nomeCopia().replace(/\.zip$/, ' com senha.zip') : nomeCopia() })
     document.body.append(a)
     a.click()
     a.remove()

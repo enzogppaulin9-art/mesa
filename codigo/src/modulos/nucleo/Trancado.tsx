@@ -11,6 +11,7 @@ export function Trancado({ nome }: { nome: string }) {
   const [erro, poeErro] = useState('')
   const [codigo, poeCodigo] = useState(false)
   const [vendo, poeVendo] = useState(false)
+  const [letras, poeLetras] = useState(false)
   if (!pronta) return null
   return (
     <form
@@ -35,7 +36,7 @@ export function Trancado({ nome }: { nome: string }) {
             autoFocus
             className="campo text-center text-xl!"
             type={codigo ? 'text' : 'password'}
-            inputMode={codigo ? 'text' : 'numeric'}
+            inputMode={codigo || letras ? 'text' : 'numeric'}
             autoComplete="off"
             autoCapitalize={codigo ? 'characters' : 'off'}
             maxLength={40}
@@ -50,6 +51,11 @@ export function Trancado({ nome }: { nome: string }) {
       <Botao type="submit" jeito="cheio" className="w-full" disabled={!pin || vendo}>
         {codigo ? 'Desligar o PIN' : 'Abrir'}
       </Botao>
+      {!codigo && (
+        <Botao jeito="texto" onClick={() => poeLetras(l => !l)}>
+          {letras ? 'Teclado de números' : 'Meu PIN tem letras'}
+        </Botao>
+      )}
       <Botao jeito="texto" onClick={() => (poeCodigo(c => !c), poePin(''), poeErro(''))}>
         {codigo ? 'Usar o PIN' : 'Esqueci o PIN'}
       </Botao>

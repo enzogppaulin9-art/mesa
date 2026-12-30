@@ -13,7 +13,10 @@ import { alturaTeclado } from '../../app/teclado'
 import { useTemaVisto } from '../../app/tema'
 import { enderecoDe, ErroAnexo, GRANDE, guardarAnexo, PREFIXO, tamanho } from '../../dados/arquivos'
 import { bd } from '../../dados/banco'
-import { gravar } from '../../dados/gravar'
+import { aoGravar, gravar } from '../../dados/gravar'
+import { novoId } from '../../dados/relogio'
+import { igual, juntarTexto } from '../../sync/junta'
+import { antesDeJuntar } from '../../sync/volta'
 import { lojaPaginas, usePaginas } from '../../dados/vivo'
 import { plano } from '../../motor/texto'
 import { abre, caminho, nomeDe, novaPagina } from './arvore'
@@ -156,16 +159,37 @@ export default function Editor({ id, inicial, marca, curta }: { id: string; inic
   )
   const pendente = useRef(0)
   const versao = useRef(marca)
+  // O texto como estava na última vez que o editor e o banco eram iguais
+  const base = useRef<unknown>(inicial ?? [])
+  const trazendo = useRef(false)
+  const poeTexto = (B: Bloco[]) => {
+    const onde = cursor(editor)
+    trazendo.current = true
+    editor.replaceBlocks(editor.document, limpos(B.length ? B : [{ type: 'paragraph' } as Bloco]) as never)
+    trazendo.current = false
+    onde()
+  }
   const guardar = useRef(async () => {})
+  const salvando = useRef(false)
+  const tecla = useRef(0)
   guardar.current = async () => {
     if (!pendente.current) return
     clearTimeout(pendente.current)
     pendente.current = 0
-    const B = JSON.parse(JSON.stringify(editor.document)) as Bloco[]
+    let B = JSON.parse(JSON.stringify(editor.document)) as Bloco[]
     const nome = (i: string) => lojaPaginas.dados?.get(i)?.nome
+    salvando.current = true
     try {
+      // Outra janela ou outro aparelho mudou a página enquanto a pessoa escrevia: ficam as duas coisas
+      const p = await bd.paginas.get(id)
+      if (p && p.r?.blocos !== versao.current) {
+        const J = juntarTexto(base.current, B, p.blocos ?? [], novoId) as Bloco[]
+        if (!igual(J, B)) poeTexto(J)
+        B = J
+      }
       await gravar([{ tabela: 'paginas', id, campos: { blocos: B, texto: soTexto(B, nome), liga: ligacoes(B) } }])
       versao.current = (await bd.paginas.get(id))?.r?.blocos
+      base.current = B
     } catch (e) {
       console.error(e)
       aviso('Não consegui guardar o texto. Veja se há espaço no aparelho.', 'Tentar de novo', () => {
@@ -173,6 +197,7 @@ export default function Editor({ id, inicial, marca, curta }: { id: string; inic
         return guardar.current()
       })
     }
+    salvando.current = false
   }
   useEffect(() => {
     const sai = () => void guardar.current()
@@ -183,22 +208,36 @@ export default function Editor({ id, inicial, marca, curta }: { id: string; inic
       const p = await bd.paginas.get(id)
       if (p && !pendente.current && p.r?.blocos !== versao.current) {
         versao.current = p.r?.blocos
-        trazendo.current = true
-        editor.replaceBlocks(editor.document, limpos((p.blocos ?? [{ type: 'paragraph' }]) as Bloco[]) as never)
-        trazendo.current = false
+        base.current = p.blocos ?? []
+        poeTexto((p.blocos ?? []) as Bloco[])
       }
     }
+    // Vai chegar uma mudança de outro aparelho: guarda o que foi digitado e, se for nesta página, espera a pessoa parar
+    const espera = async (P: string[]) => {
+      for (let i = 0; P.includes(id) && Date.now() - tecla.current < 2500 && i < 60; i++) await new Promise(r => setTimeout(r, 500))
+      await guardar.current()
+    }
+    antesDeJuntar.add(espera)
+    const chega = aoGravar(A => !salvando.current && A.some(a => a.tabela === 'paginas' && a.id === id && a.novo) && void volta())
+    const anexo = async (e: Event) => {
+      const url = PREFIXO + (e as CustomEvent<string>).detail
+      const src = await enderecoDe(url)
+      for (const b of editor.domElement?.querySelectorAll<HTMLElement>('[data-url]') ?? []) if (b.dataset.url === url) b.querySelector('img')?.setAttribute('src', src)
+    }
+    addEventListener('mesa-anexo', anexo)
     document.addEventListener('visibilitychange', volta)
     addEventListener('pagehide', sai)
     addEventListener('focus', volta)
     return () => {
+      antesDeJuntar.delete(espera)
+      chega()
+      removeEventListener('mesa-anexo', anexo)
       document.removeEventListener('visibilitychange', volta)
       removeEventListener('pagehide', sai)
       removeEventListener('focus', volta)
       sai()
     }
   }, [id, editor])
-  const trazendo = useRef(false)
 
   const itens = async (q: string) => {
     const L: DefaultReactSuggestionItem[] = getDefaultReactSlashMenuItems(editor).filter(i => !['heading_4', 'heading_5', 'heading_6', 'toggle_heading', 'toggle_heading_2', 'toggle_heading_3', 'page_break', 'emoji'].includes((i as { key?: string }).key ?? ''))
@@ -264,6 +303,7 @@ export default function Editor({ id, inicial, marca, curta }: { id: string; inic
         sideMenu={!estreito.matches && !toque.matches}
         onChange={() => {
           if (trazendo.current) return
+          tecla.current = Date.now()
           clearTimeout(pendente.current)
           pendente.current = window.setTimeout(() => guardar.current(), ESPERA)
         }}
@@ -274,6 +314,19 @@ export default function Editor({ id, inicial, marca, curta }: { id: string; inic
       {toque.matches && <Ferramentas editor={editor} />}
     </div>
   )
+}
+/** Guarda em que letra o cursor está e devolve como voltar para lá */
+function cursor(editor: MeuEditor): () => void {
+  if (!editor.isFocused()) return () => {}
+  const b = editor.getTextCursorPosition().block.id
+  const t = editor._tiptapEditor
+  const n = t.state.selection.$anchor.parentOffset
+  return () => {
+    if (!editor.getBlock(b)) return
+    editor.setTextCursorPosition(b, 'start')
+    const { anchor, $anchor } = t.state.selection
+    t.commands.setTextSelection(anchor + Math.min(n, $anchor.parent.content.size))
+  }
 }
 /** Tira o que esta versão não sabe mostrar, para a página abrir mesmo assim */
 function limpos(L: Bloco[]): Bloco[] {

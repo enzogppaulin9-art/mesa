@@ -1,6 +1,7 @@
-import { bd } from './banco'
+import { bd, type NaFila } from './banco'
 import { ESQUEMAS, type Linha, type Registro, type Tabela, type Valor } from './esquema'
-import { marca, novoId } from './relogio'
+import { porDentro, ultimoRelogio, type Reg } from '../sync/junta'
+import { marca, novoId, relogioDe, segue, ZERO } from './relogio'
 
 /* A única porta de escrita do app. Confere os dados, grava, marca o relógio de cada campo mudado
    e põe na fila de envio, tudo em uma transação: ou entra inteiro, ou não entra nada. */
@@ -24,26 +25,35 @@ export const aoGravar = (f: (a: Aviso) => unknown) => {
   return () => void ouvintes.delete(f)
 }
 
-export async function gravar(M: Mudanca[], desfazendo = false): Promise<Desfazer> {
+export const avisar = (A: Aviso) => {
+  if (!A.length) return
+  ouvintes.forEach(f => f(A))
+  protege()
+}
+/** Ligada, a fila também guarda como o servidor conhece cada campo, para juntar depois */
+export const sinc = { ligada: false }
+
+/** desfazendo: não recria o que já saiu de vez. semente: dados que vêm com o app, que não vencem mudança nenhuma */
+export async function gravar(M: Mudanca[], { desfazendo = false, semente = false } = {}): Promise<Desfazer> {
   const volta: Mudanca[] = []
   const avisos: Aviso = []
   const tabelas = [...new Set(M.map(m => m.tabela))]
   if (M.length)
     await bd.transaction('rw', [...tabelas.map(t => bd.table(t)), bd.fila], async () => {
       const agora = Date.now()
-      const agoraMarca = marca(agora)
+      let agoraMarca = marca(agora)
       for (const tabela of tabelas) {
         const t = bd.table(tabela)
         const daqui = M.filter(m => m.tabela === tabela)
         const ids = [...new Set(daqui.map(m => m.id))]
         const vivos = new Map<string, Solto | undefined>((await t.bulkGet(ids)).map((o, i) => [ids[i]!, o]))
-        const tocados = new Map<string, { op: 'por' | 'tirar'; campos: Set<string> }>()
+        const tocados = new Map<string, { op: 'por' | 'tirar'; campos: Set<string>; de: Record<string, string>; velho: Solto; vista?: string }>()
         for (const { id, campos } of daqui) {
           const velho = vivos.get(id)
           if (campos === null) {
             if (!velho) continue
             vivos.set(id, undefined)
-            tocados.set(id, { op: 'tirar', campos: new Set() })
+            tocados.set(id, { op: 'tirar', campos: new Set(), de: {}, velho: {}, vista: ultimoRelogio(velho as Reg) })
             const { id: _, mod: __, r: ___, ...resto } = velho
             volta.push({ tabela, id, campos: resto } as Mudanca)
             continue
@@ -72,15 +82,27 @@ export async function gravar(M: Mudanca[], desfazendo = false): Promise<Desfazer
             antes[k] = velho?.[k]
           }
           if (velho && !K.length) continue
+          const visto = velho as Reg | undefined
+          // Outro aparelho pode estar com a hora adiantada: a mudança de agora precisa ser a mais nova
+          for (const k of K) if (relogioDe(visto, k) >= agoraMarca) segue(relogioDe(visto, k)), (agoraMarca = marca(agora))
+          const m = semente && !velho ? ZERO : agoraMarca
           // Linha nova: uma marca só vale para todas as células, para a planilha não dobrar de tamanho
-          const r = { ...(velho?.r as Record<string, string> | undefined) }
-          if (!velho && tabela === 'linhas') r['*'] = agoraMarca
-          else for (const k of K) r[k] = agoraMarca
+          const r = { ...visto?.r }
+          if (!velho && tabela === 'linhas') r['*'] = m
+          else for (const k of K) r[k] = m
           const novo: Solto = { criado: agora, ...velho, ...c, id, mod: agora, r }
           for (const k of Object.keys(novo)) if (novo[k] === undefined) delete novo[k]
           vivos.set(id, ESQUEMAS[tabela].parse(novo))
           const ja = tocados.get(id)
-          tocados.set(id, { op: 'por', campos: new Set([...(ja?.op === 'por' ? ja.campos : []), ...K]) })
+          const t = ja?.op === 'por' ? ja : { op: 'por' as const, campos: new Set<string>(), de: {}, velho: {} }
+          for (const k of K) {
+            if (t.campos.has(k)) continue
+            t.campos.add(k)
+            if (!sinc.ligada) continue
+            t.de[k] = relogioDe(visto, k)
+            if (porDentro(tabela, k) && velho?.[k] !== undefined) t.velho[k] = velho[k]
+          }
+          tocados.set(id, t)
           volta.push({ tabela, id, campos: velho ? antes : null } as Mudanca)
         }
         const L = [...tocados.keys()]
@@ -91,19 +113,19 @@ export async function gravar(M: Mudanca[], desfazendo = false): Promise<Desfazer
         const naFila = new Map((await bd.fila.where('[tabela+id]').anyOf(L.map(id => [tabela, id])).toArray()).map(f => [f.id, f]))
         await bd.fila.bulkDelete([...naFila.values()].map(f => f.n))
         await bd.fila.bulkAdd(
-          L.map(id => {
-            const { op, campos } = tocados.get(id)!
-            return { tabela, id, op, campos: op === 'tirar' ? [] : [...new Set([...(naFila.get(id)?.campos ?? []), ...campos])], em: agora }
+          L.map((id): Omit<NaFila, 'n'> => {
+            const { op, campos, de, velho, vista } = tocados.get(id)!
+            if (op === 'tirar') return { tabela, id, op, campos: [], em: agora, vista, marca: agoraMarca }
+            const f = naFila.get(id)
+            const antes = f?.op === 'por' ? f : undefined
+            return { tabela, id, op, campos: [...new Set([...(antes?.campos ?? []), ...campos])], em: agora, ...(sinc.ligada && { de: { ...de, ...antes?.de }, velho: { ...velho, ...antes?.velho } }) }
           }),
         )
         for (const id of L) avisos.push({ tabela, id, novo: vivos.get(id) })
       }
     })
-  if (avisos.length) {
-    ouvintes.forEach(f => f(avisos))
-    protege()
-  }
-  return () => gravar([...volta].reverse(), true)
+  avisar(avisos)
+  return () => gravar([...volta].reverse(), { desfazendo: true })
 }
 
 export const criar = <T extends Tabela>(tabela: T, campos: Campos<T>) => gravar([{ tabela, id: novoId(), campos } as unknown as Mudanca])

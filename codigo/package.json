@@ -16,6 +16,7 @@
     "@floating-ui/react": "0.27.20",
     "@fontsource-variable/figtree": "^6.0.1",
     "@fontsource-variable/gabarito": "^6.0.1",
+    "@noble/ciphers": "2.5.0",
     "dexie": "^4.4.7",
     "dexie-react-hooks": "^4.4.0",
     "fflate": "^0.8.4",

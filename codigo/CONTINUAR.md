@@ -60,5 +60,16 @@ Três módulos a mais, no mesmo molde da fase 3: `habitos`, `metas` e `semana`. 
 - `useFolhas` (`nucleo/ganchos.ts`) lê várias planilhas de uma vez; planilha que ainda não existe vale como vazia.
 - Testes: `testes/metas.test.ts`, `testes/semana.test.ts`, `fase4.cjs <habitos|metas|semana|pin|elo> [pc]`, `ver4.cjs <mini|cel|tab|pc>`. No celular simulado, conteúdo largo demais aumenta o `innerWidth`; para medir sobra, comparar com `screen.width`.
 
-## Fases seguintes, só com aprovação
-5. Sincronização entre aparelhos, com tela de conflitos.
+## Fase 5: pronta e no ar
+Celular, tablet e computador iguais, sem conta nova. Banco na versão 4 (`conflitos`, `pedidos`); backup em `VERSAO = 5`.
+- Servidor: `servidor/mesa.sql`, um esquema `mesa` no mesmo projeto Supabase do Caderno. A única porta é `public.mesa(s, f, a)`; pedidos e respostas são texto (`CAD1|...|FIM`). O servidor só vê nomes embaralhados e textos cifrados. Criar a cópia (`liga`) exige a chave do Caderno.
+- Chave: o Caderno deixa em `elo` (`caderno/ponte`) o destino e uma chave própria da Mesa, `sha256('mesa:' + chave dele)`. Aparelhos com o mesmo Caderno chegam à mesma chave; sem o Caderno, pelo link `#/ligar/<código>`. A chave nunca aparece no repositório, em aviso ou em registro.
+- `src/sync/`: `SyncAdapter.ts` (interface), `supabase.ts` (a conversa), `cifra.ts` (AES-GCM, igual ao `Ponte` do Caderno), `junta.ts` (junção pura, sem banco), `aplica.ts` (junção no banco), `volta.ts` (uma volta: ler, juntar, mandar, arquivos), `estado.ts` (quando sincronizar e o que as telas mostram), `sementes.ts`.
+- Junção: por campo, pela marca de tempo `r`; textos de página, colunas, etiquetas e ajustes em 3 vias. Mesmo campo mudado nos dois: vale o mais novo e o outro vai para `conflitos` (`#/conflitos`). Mesmo trecho de página: ficam as duas versões. Excluir contra mudar: volta da lixeira. O que vem pronto com o app tem relógio `0` e não vence nada.
+- Envio só vale sobre a versão que o aparelho já leu; se outro mandou antes, junta e tenta de novo. Arquivos até 5 MB viajam; os maiores ficam no aparelho e no backup.
+- PIN (`app/tranca.ts`, `dados/cofre.ts`): cifra célula por célula as planilhas de Dinheiro e Atendimentos. O PIN só embrulha uma chave sorteada (`ajustes/cofre`), por isso trocar o PIN não regrava nada. A camada no Dexie abre ao ler e fecha ao gravar; `crua(tx)` pula essa camada. PIN criado na fase 4 continua só escondendo, até a pessoa tocar em "Cifrar agora". Sem PIN e sem o código não há como abrir. O código desliga o PIN.
+- Pedidos ao Claude (`modulos/claude`): sem API paga. O pedido viaja cifrado; o caderno online (`PedMesa`, em `js/notas.js` do Caderno) chama o Claude na conta da própria pessoa e devolve. Dinheiro, clientes e atendimentos nunca vão. Nada muda sem a pessoa aceitar.
+- Editor: antes de juntar, guarda o que foi digitado e espera a pessoa parar; a página aberta recebe a mudança sem perder o cursor.
+- Testes: `testes/sync.test.ts` (vários aparelhos sorteando mudanças), `testes/cofre.test.ts`, `testes/telas/sync.cjs <ligar|conflito|pin|pedido>` (precisa de um Postgres local com as funções do Caderno e `servidor/mesa.sql`; ver `testes/telas/servidor.cjs`), `testes/telas/fase5.cjs <velha|senha>` (`MESA_ANTIGA` = montagem da fase 4).
+
+As cinco fases do plano estão prontas.

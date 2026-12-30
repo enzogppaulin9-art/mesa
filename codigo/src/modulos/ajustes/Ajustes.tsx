@@ -8,13 +8,14 @@ import { emTelaCheia, poeReserva, useReserva } from '../../app/teclado'
 import { poeTema, useTema, type Tema } from '../../app/tema'
 import { espacoAnexos, tamanho } from '../../dados/arquivos'
 import { bd, leConf } from '../../dados/banco'
-import { ErroCopia, copiaDaFoto, lerCopia, restaurar, type Copia, type Lida } from '../../dados/copia'
+import { ErroCopia, copiaDaFoto, destrancar, lerCopia, PrecisaSenha, restaurar, type Copia, type Lida } from '../../dados/copia'
 import { momento } from '../../dados/datas'
 import { useCaderno } from '../../elo/caderno'
 import { quantos } from '../../motor/texto'
-import { Botao, Dialogo, Escolha, Seta } from '../../ui/ui'
+import { Botao, Dialogo, Escolha, Rotulo, Seta } from '../../ui/ui'
 import { useAjuste } from '../nucleo/ganchos'
 import { poeAjuste } from '../nucleo/modulo'
+import { Sincronia } from '../sinc/Sincronia'
 import { salvarBackup } from './backup'
 import { Pin } from './Pin'
 
@@ -31,6 +32,8 @@ export function Ajustes() {
   const cad = useCaderno()
   const [ocupado, poeOcupado] = useState('')
   const [lida, poeLida] = useState<(Lida & { nome: string }) | null>(null)
+  const [fechada, poeFechada] = useState<Fechada | null>(null)
+  const [senha, poeSenha] = useState(false)
   const [dizVersao, poeVersao] = useState('')
   const anexos = useLiveQuery(() => espacoAnexos(), [])
   const reserva = useReserva()
@@ -45,11 +48,30 @@ export function Ajustes() {
     )
   }, [])
 
+  const salvar = async (s?: string) => {
+    poeOcupado('salvar')
+    aviso(await salvarBackup(s))
+    poeOcupado('')
+  }
+  const mostrar = async (l: Lida & { nome: string }) => {
+    // Dinheiro e Atendimentos cifrados com um PIN que não é o que está aberto aqui
+    if (await destrancar(l.copia)) return poeLida(l)
+    poeFechada({ diz: 'pin', abre: async s => ((await destrancar(l.copia, s)) ? (poeLida(l), true) : false), pula: () => poeLida(l) })
+  }
   const abrirArquivo = async (f: File | undefined) => {
     if (!f) return
     try {
-      poeLida({ ...lerCopia(new Uint8Array(await f.arrayBuffer())), nome: f.name })
+      await mostrar({ ...lerCopia(new Uint8Array(await f.arrayBuffer())), nome: f.name })
     } catch (e) {
+      if (e instanceof PrecisaSenha)
+        return poeFechada({
+          diz: 'senha',
+          abre: async s => {
+            const z = await e.abrir(s)
+            if (z) await mostrar({ ...lerCopia(z), nome: f.name })
+            return !!z
+          },
+        })
       aviso(e instanceof ErroCopia ? e.message : 'Não consegui ler este arquivo.')
     }
   }
@@ -82,6 +104,10 @@ export function Ajustes() {
           />
         </Parte>
 
+        <Parte titulo="Sincronização">
+          <Sincronia />
+        </Parte>
+
         <Parte titulo="Atendimentos">
           <label className="flex min-h-11 items-center gap-3">
             <input type="checkbox" className="size-6 flex-none accent-(--azul)" checked={!!atende?.ligado} onChange={e => fazer(poeAjuste('atendimentos', { ligado: e.target.checked }))} />
@@ -102,13 +128,12 @@ export function Ajustes() {
             <Botao
               jeito="cheio"
               disabled={!!ocupado}
-              onClick={async () => {
-                poeOcupado('salvar')
-                aviso(await salvarBackup())
-                poeOcupado('')
-              }}
+              onClick={() => salvar()}
             >
               {ocupado === 'salvar' ? 'Preparando…' : 'Salvar backup'}
+            </Botao>
+            <Botao disabled={!!ocupado} onClick={() => poeSenha(true)}>
+              Salvar com senha
             </Botao>
             <label className="relative inline-flex min-h-11 items-center rounded-xl bg-suave px-4 font-semibold hover:bg-forte has-focus-visible:outline-3 has-focus-visible:outline-tinta">
               Restaurar de um arquivo
@@ -139,7 +164,7 @@ export function Ajustes() {
                     <Botao
                       onClick={async () => {
                         const x = await bd.fotos.get(f.id)
-                        if (x) poeLida({ copia: await copiaDaFoto(x), ruins: 0, temCaderno: false, arquivos: new Map(), nome: momento(f.quando) })
+                        if (x) await mostrar({ copia: await copiaDaFoto(x), ruins: 0, temCaderno: false, arquivos: new Map(), nome: momento(f.quando) })
                       }}
                     >
                       Voltar
@@ -224,8 +249,96 @@ export function Ajustes() {
           </dl>
         </section>
       </div>
+      {senha && (
+        <ComSenha
+          aoFechar={() => poeSenha(false)}
+          salvar={s => {
+            poeSenha(false)
+            void salvar(s)
+          }}
+        />
+      )}
+      {fechada && !lida && <Destrancar key={fechada.diz} f={fechada} aoFechar={() => poeFechada(a => (a === fechada ? null : a))} />}
       {lida && <Restaurar l={lida} aplicar={aplicar} aoFechar={() => poeLida(null)} />}
     </>
+  )
+}
+
+interface Fechada {
+  diz: 'pin' | 'senha'
+  abre: (s: string) => Promise<boolean>
+  pula?: () => void
+}
+function Destrancar({ f, aoFechar }: { f: Fechada; aoFechar: () => void }) {
+  const [s, poe] = useState('')
+  const [erro, poeErro] = useState('')
+  const [vendo, poeVendo] = useState(false)
+  return (
+    <Dialogo titulo={f.diz === 'senha' ? 'Backup com senha' : 'Backup com PIN'} aoFechar={aoFechar}>
+      <form
+        className="grid gap-4"
+        onSubmit={async e => {
+          e.preventDefault()
+          if (!s || vendo) return
+          poeVendo(true)
+          try {
+            if (await f.abre(s)) return aoFechar()
+            poeErro(f.diz === 'senha' ? 'A senha não confere.' : 'Não confere. Tente de novo.')
+          } catch (x) {
+            poeErro(x instanceof ErroCopia ? x.message : 'Não consegui ler este arquivo.')
+          }
+          poeVendo(false)
+        }}
+      >
+        {f.diz === 'pin' && <p>Dinheiro e Atendimentos estão cifrados nesta cópia. Digite o PIN que valia quando ela foi feita, ou o código de recuperação daquele PIN.</p>}
+        <Rotulo t={f.diz === 'senha' ? 'Senha deste backup' : 'PIN ou código'}>
+          <input data-foco className="campo" type={f.diz === 'senha' ? 'password' : 'text'} autoComplete="off" maxLength={200} value={s} onChange={e => (poe(e.target.value), poeErro(''))} />
+        </Rotulo>
+        <p role="alert" className="min-h-6 text-alerta">
+          {erro}
+        </p>
+        <footer className="flex flex-wrap justify-end gap-2">
+          {f.pula && <Botao onClick={() => (f.pula!(), aoFechar())}>Restaurar sem eles</Botao>}
+          <Botao type="submit" jeito="cheio" disabled={!s || vendo}>
+            {vendo ? 'Abrindo…' : 'Abrir'}
+          </Botao>
+        </footer>
+      </form>
+    </Dialogo>
+  )
+}
+function ComSenha({ salvar, aoFechar }: { salvar: (s: string) => void; aoFechar: () => void }) {
+  const [a, poeA] = useState('')
+  const [b, poeB] = useState('')
+  const [erro, poeErro] = useState('')
+  return (
+    <Dialogo titulo="Backup com senha" aoFechar={aoFechar}>
+      <form
+        className="grid gap-4"
+        onSubmit={e => {
+          e.preventDefault()
+          if (a.length < 8) return poeErro('Use pelo menos 8 letras ou números.')
+          if (a !== b) return poeErro('As duas não são iguais.')
+          salvar(a)
+        }}
+      >
+        <p>O arquivo inteiro sai cifrado, com o Caderno junto. Sem a senha, ninguém abre, nem você: anote em um lugar seguro.</p>
+        <Rotulo t="Senha">
+          <input data-foco className="campo" type="password" autoComplete="new-password" maxLength={200} value={a} onChange={e => (poeA(e.target.value), poeErro(''))} />
+        </Rotulo>
+        <Rotulo t="Repita a senha">
+          <input className="campo" type="password" autoComplete="new-password" maxLength={200} value={b} onChange={e => (poeB(e.target.value), poeErro(''))} />
+        </Rotulo>
+        <p role="alert" className="min-h-6 text-alerta">
+          {erro}
+        </p>
+        <footer className="flex justify-end">
+          <Botao type="submit" jeito="cheio" disabled={!a || !b}>
+            Salvar backup
+          </Botao>
+        </footer>
+      </form>
+    </Dialogo>
   )
 }
 

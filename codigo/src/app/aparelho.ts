@@ -41,7 +41,7 @@ document.addEventListener('visibilitychange', () => {
 let arquivo = 0
 // Escolher um arquivo esconde o app no Android: a volta não pode recarregar a página e perder a escolha
 addEventListener('click', ev => ev.target instanceof HTMLInputElement && ev.target.type === 'file' && (arquivo = Date.now()), true)
-const livre = () => !/^#\/(faculdade|receber|importar)/.test(location.hash) && Date.now() - arquivo > 3e5 && !document.querySelector('dialog[open], [data-ocupado]') && !document.activeElement?.closest('input, textarea, select, [contenteditable]')
+const livre = () => !/^#\/(faculdade|receber|importar|ligar)/.test(location.hash) && Date.now() - arquivo > 3e5 && !document.querySelector('dialog[open], [data-ocupado]') && !document.activeElement?.closest('input, textarea, select, [contenteditable]')
 
 addEventListener('beforeinstallprompt', ev => {
   ev.preventDefault()

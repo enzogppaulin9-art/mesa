@@ -1,12 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { FileText, LayoutTemplate, Table2, Upload } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { FileText, LayoutTemplate, MessageCircleQuestion, Table2, Upload } from 'lucide-react'
+import { useState, type ReactNode } from 'react'
 import { aviso } from '../../app/avisos'
 import { abrirNova } from '../../app/janelas'
 import { daqui, ir } from '../../app/rota'
 import { bd } from '../../dados/banco'
 import { lojaPaginas } from '../../dados/vivo'
+import { useSinc } from '../../sync/estado'
 import { Dialogo } from '../../ui/ui'
+import { Descrever } from '../claude/Pedidos'
 import { novaPlanilha } from '../planilhas/acoes'
 import { abre, copiar, nomeDe, novaPagina, ordemNova } from './arvore'
 import { PRONTOS } from './modelos'
@@ -17,6 +19,8 @@ export const novaAqui = (pai?: string) => abrirNova(pai)
 /** Página em branco, planilha, arquivo ou modelo: tudo que pode nascer na árvore */
 export function Nova({ pai, aoFechar }: { pai?: string; aoFechar: () => void }) {
   const M = useLiveQuery(async () => (await bd.paginas.toArray()).filter(p => p.modelo && !p.lixo).map(({ id, nome }) => ({ id, nome })), [])
+  const { ligada } = useSinc()
+  const [descreve, poeDescreve] = useState(false)
   const vai = async (p: Promise<string>) => {
     const leva = daqui()
     try {
@@ -41,6 +45,7 @@ export function Nova({ pai, aoFechar }: { pai?: string; aoFechar: () => void }) 
   )
   const ic = { size: 21, 'aria-hidden': true, className: 'flex-none text-tinta' } as const
   const dentro = pai && lojaPaginas.dados?.get(pai)
+  if (descreve) return <Descrever aoFechar={aoFechar} />
   return (
     <Dialogo titulo={dentro ? `Nova em ${nomeDe(dentro).slice(0, 40)}` : 'Nova página'} aoFechar={aoFechar}>
       <ul className="-mx-2">
@@ -50,6 +55,7 @@ export function Nova({ pai, aoFechar }: { pai?: string; aoFechar: () => void }) 
           aoFechar()
           ir('importar' + (pai ? '/em-' + pai : ''))
         })}
+        {ligada && item('c', <MessageCircleQuestion {...ic} />, 'Pedir uma planilha ao Claude', 'Você descreve, e ele monta', () => poeDescreve(true))}
       </ul>
       <h3 className="mt-4 mb-1 font-sans text-[16px] font-bold">Modelos</h3>
       <ul className="-mx-2">

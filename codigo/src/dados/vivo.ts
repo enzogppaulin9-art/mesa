@@ -2,6 +2,7 @@ import Dexie from 'dexie'
 import { useMemo, useSyncExternalStore } from 'react'
 import { Motor, vizinhas, vizinhasDasLinhas, type Planilha } from '../motor/base'
 import { bd } from './banco'
+import { PROTEGIDAS, semFechadas } from './cofre'
 import type { Base, Linha, Pagina, Tabela, Visao } from './esquema'
 import { aoGravar, type Aviso } from './gravar'
 
@@ -90,10 +91,10 @@ export function carregarLinhas(b: string, deNovo = false): Promise<void> {
   const vez = (F.vez = (F.vez ?? 0) + 1)
   const p = (async () => {
     if (!deNovo) {
-      F.linhas = (await faixa(b).limit(200).toArray()).filter(l => !l.lixo)
+      F.linhas = (await faixa(b).limit(200).toArray()).filter(l => !l.lixo).map(semFechadas)
       avisa()
     }
-    const L = (await faixa(b).toArray()).filter(l => !l.lixo)
+    const L = (await faixa(b).toArray()).filter(l => !l.lixo).map(semFechadas)
     if (F.vez !== vez) return
     F.linhas = L.sort(naOrdem)
     F.tudo = true
@@ -121,7 +122,7 @@ function linhasMudaram(A: Aviso) {
       carregarLinhas(b, true)
       continue
     }
-    const novas = new Map(M.map(a => [a.id, a.novo as Linha]))
+    const novas = new Map(M.map(a => [a.id, semFechadas(a.novo as Linha)]))
     const fora = new Set(semBase)
     let ordem = false
     const L: Linha[] = []
@@ -163,6 +164,11 @@ if (canal) {
   }
   // No Node, o canal aberto não deixaria os testes terminarem
   ;(canal as { unref?: () => void }).unref?.()
+}
+
+/** O PIN abriu ou fechou: o que está na memória das planilhas protegidas não vale mais */
+export const trocouCofre = () => {
+  for (const b of folhas.keys()) if (PROTEGIDAS.has(b)) carregarLinhas(b, true)
 }
 
 export const useVersao = () =>

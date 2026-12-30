@@ -4,8 +4,9 @@ import { useSyncExternalStore } from 'react'
    #/paginas, #/paginas/tag-<etiqueta>, #/p/<página>, #/importar, #/importar/para-<planilha>, #/importar/em-<página>,
    #/mais, #/treino, #/treino/fazer-<treino>, #/treino/evolucao, #/musicas, #/dinheiro, #/foco, #/atendimentos,
    #/habitos, #/habitos/<hábito>, #/metas, #/metas/<meta>, #/metas/nova, #/semana, #/semana/rever-<segunda>/<passo>,
+   #/conflitos, #/pedidos, #/ligar/<código> (ligar um aparelho; ver sync/estado.ts),
    #/receber/<texto> (dados que chegam por um link; ver dados/recado.ts) */
-export const TELAS = ['hoje', 'tarefas', 'faculdade', 'paginas', 'mais', 'entrada', 'treino', 'musicas', 'dinheiro', 'foco', 'habitos', 'metas', 'semana', 'atendimentos', 'ajustes', 'lixeira', 'p', 'importar', 'receber'] as const
+export const TELAS = ['hoje', 'tarefas', 'faculdade', 'paginas', 'mais', 'entrada', 'treino', 'musicas', 'dinheiro', 'foco', 'habitos', 'metas', 'semana', 'atendimentos', 'ajustes', 'lixeira', 'p', 'importar', 'receber', 'conflitos', 'pedidos', 'ligar'] as const
 export type Tela = (typeof TELAS)[number]
 
 const ouve = (f: () => void) => {

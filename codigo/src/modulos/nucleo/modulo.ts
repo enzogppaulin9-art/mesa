@@ -3,7 +3,7 @@ import type { Linha, Modulo, Valor } from '../../dados/esquema'
 import { aoGravar, gravar, type Mudanca } from '../../dados/gravar'
 import { novoId } from '../../dados/relogio'
 import { carregarLinhas, folha } from '../../dados/vivo'
-import { SEMENTES } from './sementes'
+import { SEMENTES, type Semente } from './sementes'
 
 /** Cria as planilhas do módulo na primeira vez que ele é usado e acrescenta colunas que surgiram depois */
 const prontas = new Map<Modulo, Promise<void>>()
@@ -16,6 +16,15 @@ export function garantir(m: Modulo): Promise<void> {
 // Restaurar um backup pode ter tirado as planilhas
 aoGravar(A => A.some(a => a.tabela === 'bases' && !a.novo && a.id.startsWith('m-')) && prontas.clear())
 
+/** Tudo que uma planilha pronta tem ao nascer */
+export function daSemente(s: Semente, k: number): Mudanca[] {
+  return [
+    { tabela: 'paginas', id: s.id, campos: { modulo: s.modulo, nome: s.nome, tipo: 'planilha', ordem: 1000 + k } },
+    { tabela: 'bases', id: s.id, campos: { colunas: s.colunas } },
+    ...s.visoes.map((v, i): Mudanca => ({ tabela: 'visoes', id: `${s.id}-v${i}`, campos: { ...v, base: s.id, ordem: i } })),
+    ...(s.linhas ?? []).map((v, i): Mudanca => ({ tabela: 'linhas', id: `${s.id}-${i + 1}`, campos: { base: s.id, ordem: i, v } })),
+  ]
+}
 async function montar(m: Modulo) {
   const M: Mudanca[] = []
   const S = SEMENTES.filter(s => s.modulo === m)
@@ -27,11 +36,9 @@ async function montar(m: Modulo) {
       if (faltam.length) M.push({ tabela: 'bases', id: s.id, campos: { colunas: [...b.colunas, ...faltam] } })
       continue
     }
-    M.push({ tabela: 'bases', id: s.id, campos: { colunas: s.colunas } })
-    s.visoes.forEach((v, i) => M.push({ tabela: 'visoes', id: `${s.id}-v${i}`, campos: { ...v, base: s.id, ordem: i } }))
-    s.linhas?.forEach((v, i) => M.push({ tabela: 'linhas', id: `${s.id}-${i + 1}`, campos: { base: s.id, ordem: i, v } }))
+    M.push(...daSemente(s, k).slice(1))
   }
-  if (M.length) await gravar(M)
+  if (M.length) await gravar(M, { semente: true })
 }
 
 export const linhasDe = async (base: string): Promise<Linha[]> => {

@@ -63,6 +63,29 @@ let notas: Promise<NotaCaderno[]> | null = null
 const ouvintes = new Set<() => void>()
 const canal = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('elo')
 
+/** O Caderno ligado neste aparelho deixa o que a Mesa precisa para usar o mesmo servidor, com uma chave só dela */
+export interface PonteElo {
+  ref: string
+  chave: string
+  /** Prova, para o servidor, que este aparelho já é do dono do Caderno */
+  entra: string
+  seg: string
+  url?: string
+}
+export async function pontePronta(): Promise<PonteElo | null> {
+  try {
+    const p = (await pede((await abre()).transaction('caderno').objectStore('caderno').get('ponte'))) as PonteElo | undefined
+    return p?.seg && p.ref ? p : null
+  } catch {
+    return null
+  }
+}
+const doElo = new Set<() => void>()
+export const ouvirElo = (f: () => void) => {
+  doElo.add(f)
+  return () => void doElo.delete(f)
+}
+
 async function ler() {
   try {
     const b = await abre()
@@ -74,7 +97,7 @@ async function ler() {
   notas = null
   ouvintes.forEach(f => f())
 }
-if (canal) canal.onmessage = e => e.data === 'mudou' && ler()
+if (canal) canal.onmessage = e => e.data === 'mudou' && ler().then(() => doElo.forEach(f => f()))
 
 /** Diz ao Caderno que a Mesa está neste navegador, para ele começar a deixar o resumo */
 export async function comecarElo() {

@@ -17,6 +17,8 @@ import { entende } from '../../motor/entende'
 import { abre as abrePagina, ordemNova } from '../paginas/arvore'
 import { lojaPaginas } from '../../dados/vivo'
 import { ir } from '../../app/rota'
+import { useSinc } from '../../sync/estado'
+import { MAX_ENTRADA, pedirEntrada, usePedidos } from '../claude/pedidos'
 import { Botao, Dialogo, Escolha, Lista, Nada, Rotulo, SoIcone } from '../../ui/ui'
 
 type Filtro = 'tudo' | Item['tipo']
@@ -30,7 +32,10 @@ export function Entrada() {
   // Gastos agora moram em Dinheiro; os de antes ficam aqui até ele trazer, e somem se o PIN estiver fechado
   const fechada = useFechado('dinheiro')
   const L = useLiveQuery(async () => (await bd.entrada.orderBy('criado').reverse().toArray()).filter(e => !e.lixo && !(fechada && e.tipo === 'despesa')), [fechada])
+  const { ligada } = useSinc()
+  const pedido = usePedidos()?.find(p => p.tipo === 'entrada' && (p.estado === 'espera' || p.estado === 'pronto'))
   if (!L) return null
+  const soltas = L.filter(e => e.tipo !== 'despesa')
   const V = L.filter(e => f === 'tudo' || e.tipo === f)
   const mes = L.filter(e => e.tipo === 'despesa' && e.dia?.slice(0, 7) === hoje.slice(0, 7))
   const soma = (r: boolean) => mes.filter(e => !!e.recebido === r).reduce((s, e) => s + (e.centavos ?? 0), 0)
@@ -78,6 +83,18 @@ export function Entrada() {
               ...(L.some(e => e.tipo === 'despesa') ? ([['despesa', 'Gastos']] as [Filtro, string][]) : []),
             ]}
           />
+        )}
+        {ligada && soltas.length > 1 && (
+          <p className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-2">
+            {pedido ? (
+              <Botao onClick={() => ir('pedidos')}>{pedido.estado === 'pronto' ? 'Ver as sugestões do Claude' : 'Pedido feito ao Claude'}</Botao>
+            ) : (
+              <>
+                <Botao onClick={async () => (await fazer(pedirEntrada(soltas, hoje, mats ?? []))) && ir('pedidos')}>Pedir ao Claude para organizar</Botao>
+                <span className="text-[14.5px] text-ink2">{soltas.length > MAX_ENTRADA ? `Vão as ${MAX_ENTRADA} mais novas.` : 'Ele sugere, e você decide.'} Gastos não vão.</span>
+              </>
+            )}
+          </p>
         )}
         {f === 'despesa' && mes.length > 0 && (
           <p className="mb-4">
