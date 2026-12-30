@@ -13,8 +13,8 @@ const { ok, abrir, semear } = require('./base.cjs')
   ok(/Prova 1, Histologia, em 5 dias/.test(h) && /Fisiologia 5, Histologia 2/.test(h), 'prova e conta por matéria', h)
   ok(/14h\s*Histologia/.test(h) && /Sala 3/.test(h), 'aula de hoje na agenda', h)
   ok(/Aula de Fisiologia/.test(h), 'aula de amanhã em Próximos dias', h)
-  await m.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active)
-  await f.waitForFunction(async () => (await navigator.serviceWorker.getRegistration())?.active)
+  await m.evaluate(() => navigator.serviceWorker.ready.then(() => 1))
+  await f.evaluate(() => navigator.serviceWorker.ready.then(() => 1))
   await m.waitForTimeout(400)
 
   // Escrevendo na Mesa enquanto o Caderno termina de carregar: as letras não podem se perder
