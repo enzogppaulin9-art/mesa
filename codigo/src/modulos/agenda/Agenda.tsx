@@ -91,7 +91,7 @@ export function Agenda({ T, cad, marcados, hoje, agora, abre }: Props) {
   const colunas = { gridTemplateColumns: `var(--calha) repeat(${D.length}, minmax(0, 1fr))` }
   const comHoje = D.includes(hoje)
   return (
-    <section aria-label="Agenda" className="agenda mb-7 max-md:-mx-4" data-jeito={jeito}>
+    <section aria-label="Agenda" className="agenda isolate mb-7 max-md:-mx-4" data-jeito={jeito}>
       <header className="flex items-center gap-1 pb-1 max-md:px-2">
         <SoIcone rotulo={jeito === 'dia' ? 'Dia anterior' : 'Semana anterior'} className="max-md:size-10!" onClick={() => anda(-1)}>
           <ChevronLeft size={21} aria-hidden />

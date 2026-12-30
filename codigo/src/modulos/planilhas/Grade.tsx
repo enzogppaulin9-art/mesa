@@ -348,7 +348,7 @@ export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColu
           e.preventDefault()
           colar(e.clipboardData.getData('text/plain'))
         }}
-        className={`relative overflow-auto overscroll-x-contain border-linha focus-visible:outline-offset-[-3px] ${mini ? '' : '-mx-4 border-y md:mx-0 md:rounded-xl md:border'}`}
+        className={`isolate relative overflow-auto overscroll-x-contain border-linha focus-visible:outline-offset-[-3px] ${mini ? '' : '-mx-4 border-y md:mx-0 md:rounded-xl md:border'}`}
         style={{ maxHeight: alt, zoom: mini?.zoom }}
       >
         <div style={{ width: total, minWidth: mini && '100%', height: (itens.length + 1) * ALT + ALT * (Object.keys(totais).length ? 2 : 1) }} className="relative">
