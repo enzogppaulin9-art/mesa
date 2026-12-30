@@ -1,0 +1,71 @@
+@import 'tailwindcss';
+@import '@fontsource-variable/figtree/wght.css';
+@import '@fontsource-variable/gabarito/wght.css';
+
+/* Mesa: tampo branco, tinta azul e o pêssego do Caderno só onde o assunto é o Caderno */
+:root {
+  color-scheme: light dark;
+  --papel: light-dark(#ffffff, #15152b);
+  --suave: light-dark(#f2f4ff, #1f2040);
+  --forte: light-dark(#e3e8ff, #2b2d57);
+  --ink: light-dark(#1a2050, #eeeefb);
+  --ink2: light-dark(#525879, #b3b5d6);
+  --linha: light-dark(#d9def7, #34365e);
+  --azul: light-dark(#2b3fe0, #5a6bff);
+  --tinta: light-dark(#2b3fe0, #a3aeff);
+  --pes: light-dark(#ffc9b5, #55383d);
+  --pes2: light-dark(#ffb89f, #6b474c);
+  --marca: light-dark(#ffe872, #5e5113);
+  --alerta: light-dark(#b3261e, #ff9d92);
+  --m0: light-dark(#3046e0, #7385ff);
+  --m1: light-dark(#0f9d78, #22a884);
+  --m2: light-dark(#ef7d2d, #dc6c26);
+  --m3: light-dark(#c2378f, #d957a8);
+  --m4: light-dark(#2a93d5, #3f9fdc);
+  --m5: light-dark(#d5a100, #b98a08);
+  --m6: light-dark(#8a4fd0, #a27be8);
+  --m7: light-dark(#d8344f, #e5566a);
+}
+:root[data-tema='claro'] { color-scheme: light }
+:root[data-tema='escuro'] { color-scheme: dark }
+
+@theme inline {
+  --color-*: initial;
+  --color-papel: var(--papel);
+  --color-suave: var(--suave);
+  --color-forte: var(--forte);
+  --color-ink: var(--ink);
+  --color-ink2: var(--ink2);
+  --color-linha: var(--linha);
+  --color-azul: var(--azul);
+  --color-tinta: var(--tinta);
+  --color-pes: var(--pes);
+  --color-pes2: var(--pes2);
+  --color-marca: var(--marca);
+  --color-alerta: var(--alerta);
+  --color-white: #fff;
+  --font-sans: 'Figtree Variable', 'Segoe UI', sans-serif;
+  --font-tit: 'Gabarito Variable', 'Trebuchet MS', sans-serif;
+}
+
+@layer base {
+  html, body, #raiz { height: 100% }
+  body { background: var(--papel); color: var(--ink); font: 16px/1.5 var(--font-sans); -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none }
+  h1, h2, h3 { font-family: var(--font-tit); line-height: 1.15; text-wrap: balance }
+  :focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px }
+  main:focus { outline: none }
+  button, label, summary, select, input[type='date'], input[type='time'], input[type='checkbox'] { cursor: pointer }
+  input, textarea, select { font-size: 16px }
+  ::placeholder { color: var(--ink2); opacity: 1 }
+  dialog { margin: auto; color: inherit }
+  dialog::backdrop { background: rgb(12 14 40 / 0.5) }
+}
+@layer components {
+  .campo { width: 100%; min-height: 46px; padding: 9px 13px; border: 1.5px solid var(--linha); border-radius: 11px; background: var(--papel); color: var(--ink) }
+  .campo:focus { outline: 3px solid var(--tinta); outline-offset: -1px; border-color: transparent }
+  textarea.campo { min-height: 84px; resize: vertical; display: block }
+}
+@media (prefers-reduced-motion: no-preference) {
+  dialog[open] { animation: sobe 0.16s ease-out }
+  @keyframes sobe { from { opacity: 0; translate: 0 10px } }
+}
