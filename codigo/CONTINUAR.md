@@ -36,7 +36,7 @@ Hoje, Tarefas, Entrada, captura, busca, backup, lixeira, temas e o Caderno por d
 
 **Receber dados sem arquivo.** `#/receber/MESA1.<json do backup comprimido, em base64url>` abre a tela Receber, que mostra o que chegou e junta (`src/dados/recado.ts`). O mesmo texto entra por Páginas, Importar, Colar. Se quem abre o link ainda está na versão antiga, o `sw.js` novo entra na hora e a página recarrega sozinha. Versão nova já baixada entra ao abrir o app ou ao voltar para ele, se não houver diálogo aberto nem texto pela metade. Testes: `receber link` (com `MESA_ANTIGA`) e `receber colar`.
 
-## Fase 3: pronta
+## Fase 3: pronta e no ar
 Cada módulo é um grupo de planilhas prontas, com ids fixos (`m-...`), mais uma tela própria. Assim filtros, gráficos, exportação e backup já valem para todos.
 - `src/modulos/nucleo`: `sementes.ts` (planilhas, colunas e linhas de partida), `modulo.ts` (cria o que falta, lê as linhas, guarda os ajustes na tabela `ajustes`, que vai no backup). Página com o campo `modulo` não aparece na árvore; coluna de partida não pode ser apagada nem mudar de tipo.
 - Navegação do celular: Hoje, Tarefas, Faculdade, Páginas e Mais (Entrada, módulos, Lixeira, Ajustes).
@@ -47,6 +47,7 @@ Cada módulo é um grupo de planilhas prontas, com ids fixos (`m-...`), mais uma
 - Telas e lógica ficam em arquivos separados: `modulo.ts`, `plano.ts`, `contas.ts`, `lista.ts` e `agenda.ts` não importam React, para os testes de regra rodarem sem navegador; os ganchos estão em `nucleo/ganchos.ts`.
 - Linhas com id fixo evitam repetição: `tr-<dia>-<tipo>` (treino planejado), `co-<treino>` (corrida), `se-<treino>-<exercício>-<n>` (série), `at-<atendimento>` (recebimento em Dinheiro), `de-<entrada>` (gasto antigo que veio da Entrada).
 - Testes de tela: `modulos.cjs <treino|dinheiro|musicas|foco|atende|pin> [pc]`, `modver.cjs <mini|cel|tab|pc>` (um ano de dados, palavras enormes, sem internet) e `robo.cjs <n> modulos`.
+- Troca de versão: `testes/telas/troca.cjs`. No serviço (`sw.js`), `client.url` é o endereço de quando a página abriu, não o atual; por isso a página é que decide se está livre (`livre()` em `aparelho.ts`) e manda `ja`.
 - Não feito de propósito: as horas de foco por matéria aparecem só na Mesa; mostrar no Caderno pede mudança nele.
 
 ## Fases seguintes, só com aprovação
