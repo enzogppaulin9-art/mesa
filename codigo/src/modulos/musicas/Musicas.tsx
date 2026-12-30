@@ -20,7 +20,7 @@ interface Sessao {
   dia: string
   ids: string[]
 }
-const compara = (a: Linha, b: Linha) => textoDe(a.v.titulo).localeCompare(textoDe(b.v.titulo), 'pt-BR')
+const compara = (a: Linha, b: Linha) => textoDe(a.v.titulo).localeCompare(textoDe(b.v.titulo), 'pt-BR', { numeric: true })
 
 export function Musicas({ arg }: { arg: string }) {
   const hoje = useHoje()

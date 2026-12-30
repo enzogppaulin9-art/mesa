@@ -4,14 +4,20 @@
 const NOME = 'mesa-__VERSAO__'
 const ARQS = ['__LISTA__']
 
+// O endereço que o navegador informa é sempre o de quando a página abriu, não o de agora
+const chegando = async () => (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).some(c => c.url.includes('#/receber'))
+async function sabeReceber() {
+  for (const n of await caches.keys()) if (n.startsWith('mesa-') && n !== NOME && (await (await caches.open(n)).keys()).some(r => /\/Receber-/.test(r.url))) return true
+  return false
+}
 self.addEventListener('install', e => {
   e.waitUntil(
     caches
       .open(NOME)
       .then(c => c.addAll(ARQS.map(a => new Request(a, { cache: 'reload' }))))
-      .then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
-      // Um link com dados aberto por uma versão antiga, que não sabe receber: esta entra na hora e a página recarrega sozinha
-      .then(L => L.some(c => c.url.includes('#/receber')) && self.skipWaiting()),
+      // Um link com dados aberto por uma versão antiga, que não sabe receber: esta entra na hora e a página recarrega sozinha.
+      // Se a versão aberta sabe receber, recarregar faria perder o que chegou: aí esta espera a próxima abertura
+      .then(async () => (await chegando()) && !(await sabeReceber()) && self.skipWaiting()),
   )
 })
 self.addEventListener('activate', e => {
@@ -23,7 +29,8 @@ self.addEventListener('activate', e => {
   )
 })
 self.addEventListener('message', e => {
-  if (e.data === 'entrar') self.skipWaiting()
+  // 'entrar' vem das versões até a fase 2, que não conferem se há dados chegando; 'ja' vem das que conferem
+  if (e.data === 'ja' || (e.data === 'entrar' && !e.source?.url?.includes('#/receber'))) self.skipWaiting()
 })
 /* Texto ou arquivo que chega pelo "Compartilhar" do celular: fica guardado aqui e a Mesa abre para receber */
 async function receber(req) {

@@ -1,6 +1,6 @@
 # Mesa
 
-Aplicativo de organização pessoal que funciona sem internet. Tarefas, páginas, planilhas com fórmulas, captura rápida, busca e backup, com o Caderno, o app de estudos que mora ao lado, aberto dentro dele.
+Aplicativo de organização pessoal que funciona sem internet. Tarefas, páginas, planilhas com fórmulas, treino, músicas, dinheiro, foco, atendimentos, captura rápida, busca e backup, com o Caderno, o app de estudos que mora ao lado, aberto dentro dele.
 
 Este repositório tem só o aplicativo, vazio. O que cada pessoa escreve fica no navegador dela e nunca é enviado para cá.
 
@@ -25,5 +25,5 @@ Os testes de tela ficam em `codigo/testes/telas` e usam o Playwright. Eles esper
 - `src/motor`: regras puras, sem tela (entender a frase digitada, repetição, busca).
 - `src/planilha`: ler e escrever .xlsx e .csv, e entender o que há em cada aba.
 - `src/elo`: a ligação com o Caderno. A Mesa só lê o resumo que ele deixa; nunca escreve no banco dele.
-- `src/modulos`: as telas.
+- `src/modulos`: as telas. Treino, músicas, dinheiro, foco e atendimentos são planilhas prontas (`nucleo/sementes.ts`) com uma tela própria por cima.
 - `src/app`: a casca (navegação, tema, instalação, atualização).

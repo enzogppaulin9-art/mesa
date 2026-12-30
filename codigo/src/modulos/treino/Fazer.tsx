@@ -24,6 +24,8 @@ function useTique(sim: boolean) {
     return () => clearInterval(t)
   }, [sim])
 }
+/** Volta para a semana, a não ser que a pessoa já tenha ido para outra tela */
+const volta = () => location.hash.startsWith('#/treino/fazer') && trocar('treino')
 const relogio = (ms: number) => tempo(Math.max(0, Math.floor(ms / 1000)) / 60)
 
 /** Um exercício por vez, com botões grandes. Cada série é guardada na hora */
@@ -38,7 +40,7 @@ export function Fazer({ id, T }: { id: string; T: Linha[] }) {
   }, [X, l && tipoDe(l)])
   const some = !l || estadoDe(l) === 'feito'
   useEffect(() => {
-    if (some) trocar('treino')
+    if (some) volta()
     else if (agora !== undefined && agora?.id !== id) poeConf('treino-agora', { id, ini: Date.now(), aq: [], i: 0 } satisfies Agora)
   }, [some, agora, id])
   if (some || !l || !S || !X || agora?.id !== id) return null
@@ -159,7 +161,7 @@ function Descanso({ d, mais, fecha }: { d: NonNullable<Agora['descanso']>; mais:
 const Titulo = ({ e }: { e: Exercicio }) => (
   <>
     <h1 className="text-[clamp(30px,8vw,42px)] font-extrabold wrap-anywhere">{e.nome}</h1>
-    <p className="mt-1 text-lg">
+    <p className="mt-1 text-lg wrap-anywhere">
       {e.nivel && <b className="font-semibold">{e.nivel}, </b>}
       {alvoFalado(e)}
     </p>
@@ -241,7 +243,7 @@ function Series({ e, L, S, treino, guarda }: { e: Exercicio; L: Serie[]; S: Seri
   return (
     <section>
       <Titulo e={e} />
-      <p className="mt-2 text-ink2">
+      <p className="mt-2 text-ink2 wrap-anywhere">
         {antes ? (
           <>
             Última vez, {dataCurta(antes.data)}: <b className="font-semibold text-ink tabular-nums">{antes.L.map(s => s.valor).join(', ')}{e.seg && ' s'}</b>
@@ -387,7 +389,7 @@ function Fim({ l, a, E, S, aoFechar }: { l: Linha; a: Agora; E: Exercicio[]; S: 
               const M: Mudanca[] = daqui.map(s => ({ tabela: 'linhas', id: s.id, campos: null }))
               aoFechar()
               await poeConf('treino-agora', null)
-              trocar('treino')
+              volta()
               await fazer(gravar(M), 'Treino descartado.')
             }}
           >

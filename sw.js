@@ -1,17 +1,23 @@
 /* Guarda a Mesa no aparelho na primeira visita e depois abre sempre dali, com ou sem internet.
    Uma versão nova é baixada por trás e espera: entra quando a pessoa pede ou quando o app é fechado.
    O escopo é só a pasta da Mesa; o Caderno, na pasta ao lado, cuida do dele. */
-const NOME = 'mesa-83626c0766c4'
-const ARQS = ["./", "assets/Editor-BivaTCrQ.css", "assets/Editor-DkngDVPP.js", "assets/Importar-Bvwa1f9B.js", "assets/Planilha-DgvDQk0j.js", "assets/Receber-C-1NdW6U.js", "assets/comments-Cx4afNYg.js", "assets/emoji-data-BvRk9kiK.js", "assets/figtree-latin-ext-wght-normal-BIPWKNyR.woff2", "assets/figtree-latin-wght-normal-BotCrtXF.woff2", "assets/file-up-DmWDSkgo.js", "assets/gabarito-extra-wght-normal-AgZ8C-lN.woff2", "assets/gabarito-latin-ext-wght-normal-lCwhROy8.woff2", "assets/gabarito-latin-wght-normal-C3GtSfLI.woff2", "assets/index-DzPfIb5k.js", "assets/index-_dESa3QL.css", "assets/recado-D2_83Kcy.js", "icone-192.png", "icone-512.png", "icone-mascara.png", "manifest.webmanifest"]
+const NOME = 'mesa-9498312ceda3'
+const ARQS = ["./", "assets/Atendimentos-BAZghKJE.js", "assets/Dinheiro-BrD0cLAx.js", "assets/Editor-BivaTCrQ.css", "assets/Editor-DOqah35z.js", "assets/Foco-BYVEXXlG.js", "assets/Importar-DgarJsK9.js", "assets/Musicas-DvU0B3P0.js", "assets/Planilha-ByDubdSl.js", "assets/Receber-BOkPRAXR.js", "assets/Treino-jiChBGy3.js", "assets/arrow-left-D-2eTmLX.js", "assets/clipboard-paste-er23HFYW.js", "assets/comments-DWmbK1ye.js", "assets/emoji-data-BvRk9kiK.js", "assets/figtree-latin-ext-wght-normal-BIPWKNyR.woff2", "assets/figtree-latin-wght-normal-BotCrtXF.woff2", "assets/file-up-Mv-KWFgU.js", "assets/gabarito-extra-wght-normal-AgZ8C-lN.woff2", "assets/gabarito-latin-ext-wght-normal-lCwhROy8.woff2", "assets/gabarito-latin-wght-normal-C3GtSfLI.woff2", "assets/graficos-ZJCXcOeq.js", "assets/index-Dc_5Z1Jj.css", "assets/index-S8eBGIC1.js", "assets/list-checks-Du0XT94n.js", "assets/recado-DOGxG7Vd.js", "assets/square-BZtNtWd8.js", "icone-192.png", "icone-512.png", "icone-mascara.png", "manifest.webmanifest"]
 
+// O endereço que o navegador informa é sempre o de quando a página abriu, não o de agora
+const chegando = async () => (await self.clients.matchAll({ type: 'window', includeUncontrolled: true })).some(c => c.url.includes('#/receber'))
+async function sabeReceber() {
+  for (const n of await caches.keys()) if (n.startsWith('mesa-') && n !== NOME && (await (await caches.open(n)).keys()).some(r => /\/Receber-/.test(r.url))) return true
+  return false
+}
 self.addEventListener('install', e => {
   e.waitUntil(
     caches
       .open(NOME)
       .then(c => c.addAll(ARQS.map(a => new Request(a, { cache: 'reload' }))))
-      .then(() => self.clients.matchAll({ type: 'window', includeUncontrolled: true }))
-      // Um link com dados aberto por uma versão antiga, que não sabe receber: esta entra na hora e a página recarrega sozinha
-      .then(L => L.some(c => c.url.includes('#/receber')) && self.skipWaiting()),
+      // Um link com dados aberto por uma versão antiga, que não sabe receber: esta entra na hora e a página recarrega sozinha.
+      // Se a versão aberta sabe receber, recarregar faria perder o que chegou: aí esta espera a próxima abertura
+      .then(async () => (await chegando()) && !(await sabeReceber()) && self.skipWaiting()),
   )
 })
 self.addEventListener('activate', e => {
@@ -23,7 +29,8 @@ self.addEventListener('activate', e => {
   )
 })
 self.addEventListener('message', e => {
-  if (e.data === 'entrar') self.skipWaiting()
+  // 'entrar' vem das versões até a fase 2, que não conferem se há dados chegando; 'ja' vem das que conferem
+  if (e.data === 'ja' || (e.data === 'entrar' && !e.source?.url?.includes('#/receber'))) self.skipWaiting()
 })
 /* Texto ou arquivo que chega pelo "Compartilhar" do celular: fica guardado aqui e a Mesa abre para receber */
 async function receber(req) {

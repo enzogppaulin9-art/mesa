@@ -110,7 +110,7 @@ function Horario({ l, C, S, hoje, abre, recebe }: { l: Linha; C: Linha[]; S: Lin
         <span className="min-w-0">
           <span className="block font-semibold wrap-anywhere">{d.cliente || 'Sem cliente'}</span>
           <span className="block text-[14.5px] text-ink2 wrap-anywhere">
-            {[d.data < hoje && diaRelativo(d.data, hoje), ...d.servicos.map(s => nomeDe(S.find(x => x.id === s))), v !== undefined && reais(v), diz].filter(Boolean).join(', ')}
+            {[d.data < hoje && diaRelativo(d.data, hoje), ...d.servicos.map(s => nomeDe(S.find(x => x.id === s))), v !== undefined && reais(v).replace(' ', '\u00a0'), diz].filter(Boolean).join(', ')}
           </span>
         </span>
       </button>

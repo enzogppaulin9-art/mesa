@@ -56,7 +56,7 @@ export function Dialogo({ titulo, aoFechar, children, alto = false }: { titulo: 
     >
       <div className="flex max-h-[calc((100dvh-var(--teclado))*0.92)] flex-col">
         <header className="flex items-center justify-between gap-3 py-2 pr-2 pl-5">
-          <h2 id={id} className="text-xl font-bold">
+          <h2 id={id} className="line-clamp-2 min-w-0 text-xl font-bold wrap-anywhere">
             {titulo}
           </h2>
           <SoIcone rotulo="Fechar" onClick={() => r.current?.close()}>

@@ -9,7 +9,7 @@ const naLista = async p => { await p.evaluate(() => { location.hash = '#/paginas
   const t = await abrir({ semCaderno: true, contexto: { permissions: ['clipboard-read', 'clipboard-write'] } }), nova = t.pastas.mesa
   if (jeito === 'link') {
     if (process.env.MESA_ANTIGA) { t.pastas.mesa = process.env.MESA_ANTIGA; const v = await t.nova(); await v.waitForSelector('main'); await v.evaluate(() => navigator.serviceWorker.ready.then(() => 1)); await v.waitForTimeout(600); await v.close(); t.pastas.mesa = nova }
-    const p = await t.nova('/mesa/#/receber/' + texto); await guarda(p); ok(!(await p.evaluate(() => location.hash)).includes('MESA1'), 'os dados saem do endereço')
+    const p = await t.nova('/mesa/#/receber/' + texto); await p.waitForSelector('text=Chegou para a Mesa', { timeout: 25000 }); await p.waitForTimeout(3000); await guarda(p); ok(!(await p.evaluate(() => location.hash)).includes('MESA1'), 'os dados saem do endereço')
     await p.waitForSelector('text=Agora abra a Mesa pelo ícone'); await p.click('button:has-text("Copiar")'); await p.waitForSelector('text=Copiado'); ok(await p.evaluate(() => navigator.clipboard.readText()) === texto, 'copiar leva os mesmos dados'); await p.click('text=Ver aqui mesmo'); await naLista(p)
     // De novo: não duplica
     const q = await t.nova('/mesa/#/receber/' + texto); await guarda(q); await q.waitForSelector('text=Agora abra a Mesa pelo ícone'); ok(await q.evaluate(async () => { const r = indexedDB.open('mesa'); await new Promise(k => (r.onsuccess = k)); return new Promise(k => { const c = r.result.transaction('linhas').objectStore('linhas').count(); c.onsuccess = () => k(c.result) }) }) === 3, 'receber duas vezes não duplica')

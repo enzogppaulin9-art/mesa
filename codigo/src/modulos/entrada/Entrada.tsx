@@ -1,4 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
+import { useFechado } from '../../app/tranca'
 import { Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useHoje } from '../../app/aparelho'
@@ -26,7 +27,9 @@ export function Entrada() {
   const mats = useCaderno()?.mats
   const [f, poeF] = useState<Filtro>('tudo')
   const [aberta, abre] = useState<Item | null>(null)
-  const L = useLiveQuery(async () => (await bd.entrada.orderBy('criado').reverse().toArray()).filter(e => !e.lixo), [])
+  // Gastos agora moram em Dinheiro; os de antes ficam aqui até ele trazer, e somem se o PIN estiver fechado
+  const fechada = useFechado('dinheiro')
+  const L = useLiveQuery(async () => (await bd.entrada.orderBy('criado').reverse().toArray()).filter(e => !e.lixo && !(fechada && e.tipo === 'despesa')), [fechada])
   if (!L) return null
   const V = L.filter(e => f === 'tudo' || e.tipo === f)
   const mes = L.filter(e => e.tipo === 'despesa' && e.dia?.slice(0, 7) === hoje.slice(0, 7))
@@ -72,7 +75,7 @@ export function Entrada() {
               ['tudo', 'Tudo'],
               ['nota', 'Notas'],
               ['ideia', 'Ideias'],
-              ['despesa', 'Gastos'],
+              ...(L.some(e => e.tipo === 'despesa') ? ([['despesa', 'Gastos']] as [Filtro, string][]) : []),
             ]}
           />
         )}
@@ -108,7 +111,7 @@ export function Entrada() {
             )}
           />
         ) : (
-          <Nada>{L.length ? 'Nada deste tipo.' : 'Vazia. Capture uma nota, uma ideia ou um gasto, e decida depois o que fazer com ele.'}</Nada>
+          <Nada>{L.length ? 'Nada deste tipo.' : 'Vazia. Capture uma nota ou uma ideia e decida depois o que fazer com ela.'}</Nada>
         )}
         {!L.length && (
           <Botao jeito="cheio" className="mt-4" onClick={() => abrirCaptura()}>

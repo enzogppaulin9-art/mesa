@@ -1,5 +1,5 @@
 import { CircleCheck, Copy } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useAparelho } from '../../app/aparelho'
 import { aviso } from '../../app/avisos'
 import { Cabeca } from '../../app/Cabeca'
@@ -10,20 +10,35 @@ import { quantos } from '../../motor/texto'
 import { Botao, Nada } from '../../ui/ui'
 import { nomeDe, poeAberta } from '../paginas/arvore'
 
+/** Guarda até a aba fechar o que chegou e ainda não foi para o banco. Sem espaço, segue sem guardar */
+function espera(t?: string | null): string | null {
+  try {
+    if (t === undefined) return sessionStorage.getItem('chegou')
+    if (t === null) sessionStorage.removeItem('chegou')
+    else sessionStorage.setItem('chegou', t)
+  } catch {}
+  return null
+}
+
 /** Mostra o que chegou por um link, colado ou em arquivo, e guarda sem apagar nada do que já existe */
 export function Receber({ arg }: { arg: string }) {
   const { instalado } = useAparelho()
-  // O texto sai do endereço na hora: não fica no histórico nem volta ao recarregar
+  // O texto sai do endereço na hora e não fica no histórico. Se a página recarregar antes de guardar, ele volta
   const [{ l, erro, texto }] = useState<{ l: Lida | null; erro: string; texto: string }>(() => {
     const pronta = pegar()
+    const t = arg || (pronta ? '' : (espera() ?? ''))
     if (arg) history.replaceState(null, '', '#/receber')
-    if (pronta || !arg) return { l: pronta, erro: '', texto: '' }
+    if (pronta || !t) return { l: pronta, erro: '', texto: '' }
     try {
-      return { l: lerRecado(arg), erro: '', texto: arg }
+      const l = lerRecado(t)
+      espera(t)
+      return { l, erro: '', texto: t }
     } catch (e) {
       return { l: null, erro: e instanceof ErroCopia ? e.message : 'Não consegui ler o que chegou.', texto: '' }
     }
   })
+  // Sair da tela sem guardar é desistir
+  useEffect(() => () => void espera(null), [])
   const [fase, poe] = useState<'ver' | 'guardando' | 'pronto'>('ver')
   const D = l?.copia.dados
   const R = useMemo(() => {
@@ -47,6 +62,7 @@ export function Receber({ arg }: { arg: string }) {
     poe('guardando')
     try {
       const n = await restaurar(l.copia, 'juntar', l.arquivos)
+      espera(null)
       for (const { p, n: [filhas] } of R) if (filhas) poeAberta(p.id, true)
       if (instalado) {
         aviso(n ? 'Pronto. Está tudo aqui em Páginas.' : 'Já estava tudo aqui em Páginas.')

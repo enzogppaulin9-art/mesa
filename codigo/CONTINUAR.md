@@ -36,14 +36,18 @@ Hoje, Tarefas, Entrada, captura, busca, backup, lixeira, temas e o Caderno por d
 
 **Receber dados sem arquivo.** `#/receber/MESA1.<json do backup comprimido, em base64url>` abre a tela Receber, que mostra o que chegou e junta (`src/dados/recado.ts`). O mesmo texto entra por Páginas, Importar, Colar. Se quem abre o link ainda está na versão antiga, o `sw.js` novo entra na hora e a página recarrega sozinha. Versão nova já baixada entra ao abrir o app ou ao voltar para ele, se não houver diálogo aberto nem texto pela metade. Testes: `receber link` (com `MESA_ANTIGA`) e `receber colar`.
 
-## Fase 3: aprovada, em construção
+## Fase 3: pronta
 Cada módulo é um grupo de planilhas prontas, com ids fixos (`m-...`), mais uma tela própria. Assim filtros, gráficos, exportação e backup já valem para todos.
 - `src/modulos/nucleo`: `sementes.ts` (planilhas, colunas e linhas de partida), `modulo.ts` (cria o que falta, lê as linhas, guarda os ajustes na tabela `ajustes`, que vai no backup). Página com o campo `modulo` não aparece na árvore; coluna de partida não pode ser apagada nem mudar de tipo.
 - Navegação do celular: Hoje, Tarefas, Faculdade, Páginas e Mais (Entrada, módulos, Lixeira, Ajustes).
 - Treino: semana planejada, Dia B nunca no dia de corrida (avisa e oferece o dia livre mais próximo), modo de executar com última marca e descanso pelo relógio, subida de nível, corrida com ritmo, evolução.
 - Músicas: nível (Bronze a Diamante) e base harmônica (BH1 a BH4) são duas escalas separadas. Sorteio de sessão, há mais tempo sem tocar.
 - Dinheiro: valor com sinal (saída negativa), mês, categorias, captura vai direto para lá.
-- Foco: cronômetro por matéria do Caderno. Atendimentos: desligados até ativar em Ajustes; receber lança em Dinheiro. PIN esconde Dinheiro e Atendimentos.
+- Foco: cronômetro por matéria do Caderno. Atendimentos: desligados até ativar em Ajustes; receber lança em Dinheiro. PIN esconde Dinheiro e Atendimentos (`src/app/tranca.ts`; não cifra os dados).
+- Telas e lógica ficam em arquivos separados: `modulo.ts`, `plano.ts`, `contas.ts`, `lista.ts` e `agenda.ts` não importam React, para os testes de regra rodarem sem navegador; os ganchos estão em `nucleo/ganchos.ts`.
+- Linhas com id fixo evitam repetição: `tr-<dia>-<tipo>` (treino planejado), `co-<treino>` (corrida), `se-<treino>-<exercício>-<n>` (série), `at-<atendimento>` (recebimento em Dinheiro), `de-<entrada>` (gasto antigo que veio da Entrada).
+- Testes de tela: `modulos.cjs <treino|dinheiro|musicas|foco|atende|pin> [pc]`, `modver.cjs <mini|cel|tab|pc>` (um ano de dados, palavras enormes, sem internet) e `robo.cjs <n> modulos`.
+- Não feito de propósito: as horas de foco por matéria aparecem só na Mesa; mostrar no Caderno pede mudança nele.
 
 ## Fases seguintes, só com aprovação
 4. Metas, hábitos, gráficos e revisão da semana.

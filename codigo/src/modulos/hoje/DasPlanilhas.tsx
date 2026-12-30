@@ -8,16 +8,18 @@ import { Bloco } from '../../ui/ui'
 import { abre, caminho, naOrdem, nomeDe } from '../paginas/arvore'
 import { mudarCelula } from '../planilhas/acoes'
 import { ir } from '../../app/rota'
+import { fechado, useTranca } from '../../app/tranca'
 import { Ficha } from '../planilhas/Ficha'
 
 /** As linhas de hoje das planilhas que ele escolheu mostrar aqui */
 export function DasPlanilhas() {
   const P = usePaginas()
   const B = useBases()
+  const tranca = useTranca()
   const L = useMemo(() => [...(B?.values() ?? [])].flatMap(b => {
     const p = b.hoje && P?.get(b.id)
-    return p && !p.lixo && !p.modelo ? [p] : []
-  }).sort(naOrdem), [P, B])
+    return p && !p.lixo && !p.modelo && !fechado(p.modulo) ? [p] : []
+  }).sort(naOrdem), [P, B, tranca])
   return L.map(p => {
     const pai = caminho(P!, p.id).at(-1)
     return <DoDia key={p.id} id={p.id} nome={pai ? nomeDe(pai) : nomeDe(p)} base={B!.get(p.id)!} />

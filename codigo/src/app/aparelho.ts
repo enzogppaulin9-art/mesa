@@ -38,7 +38,10 @@ document.addEventListener('visibilitychange', () => {
 })
 
 /** Nada aberto que uma troca de versão pudesse interromper */
-const livre = () => !document.querySelector('dialog[open], [data-ocupado]') && !document.activeElement?.closest('input, textarea, select, [contenteditable]') && !location.hash.startsWith('#/faculdade')
+let arquivo = 0
+// Escolher um arquivo esconde o app no Android: a volta não pode recarregar a página e perder a escolha
+addEventListener('click', ev => ev.target instanceof HTMLInputElement && ev.target.type === 'file' && (arquivo = Date.now()), true)
+const livre = () => !/^#\/(faculdade|receber|importar)/.test(location.hash) && Date.now() - arquivo > 3e5 && !document.querySelector('dialog[open], [data-ocupado]') && !document.activeElement?.closest('input, textarea, select, [contenteditable]')
 
 addEventListener('beforeinstallprompt', ev => {
   ev.preventDefault()
@@ -71,7 +74,7 @@ export async function registrar() {
   const olha = () => reg?.waiting && w.controller && poe({ nova: true })
   olha()
   // O app acabou de abrir e a versão nova já estava esperando: o Android quase nunca fecha o app de vez
-  if (e.nova) return entrarNova()
+  if (e.nova && livre()) return entrarNova()
   reg.addEventListener('updatefound', () => reg?.installing?.addEventListener('statechange', olha))
 }
 /** Procura versão nova, no máximo a cada 5 minutos quando ninguém pediu */
@@ -88,4 +91,4 @@ export async function procurar(pediu = false): Promise<'nova' | 'mesma' | 'sem-r
   if (n) await new Promise<void>(r => n.addEventListener('statechange', () => n.state !== 'installing' && r()))
   return reg.waiting ? 'nova' : 'mesma'
 }
-export const entrarNova = () => reg?.waiting?.postMessage('entrar')
+export const entrarNova = () => reg?.waiting?.postMessage('ja')
