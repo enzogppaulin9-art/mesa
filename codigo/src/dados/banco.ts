@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Entrada, Tabela, Tarefa } from './esquema'
+import type { Anexo, Base, Entrada, Linha, Pagina, Tabela, Tarefa, Visao } from './esquema'
 
 /** Uma mudança que ainda não foi para outro aparelho. Várias mudanças no mesmo registro viram uma só */
 export interface NaFila {
@@ -16,7 +16,12 @@ export interface Foto {
   quando: number
   motivo: 'dia' | 'antes'
   itens: number
-  dados: string
+  /** Comprimida; as primeiras versões guardavam o texto puro */
+  dados: string | Uint8Array
+}
+export interface Arquivo {
+  id: string
+  blob: Blob
 }
 export interface Conf {
   id: string
@@ -26,6 +31,12 @@ export interface Conf {
 class Banco extends Dexie {
   tarefas!: EntityTable<Tarefa, 'id'>
   entrada!: EntityTable<Entrada, 'id'>
+  paginas!: EntityTable<Pagina, 'id'>
+  bases!: EntityTable<Base, 'id'>
+  linhas!: EntityTable<Linha, 'id'>
+  visoes!: EntityTable<Visao, 'id'>
+  anexos!: EntityTable<Anexo, 'id'>
+  arquivos!: EntityTable<Arquivo, 'id'>
   fila!: EntityTable<NaFila, 'n'>
   fotos!: EntityTable<Foto, 'id'>
   conf!: EntityTable<Conf, 'id'>
@@ -39,6 +50,15 @@ class Banco extends Dexie {
       fila: '++n, &[tabela+id]',
       fotos: 'id, quando',
       conf: 'id',
+    })
+    // Fase 2: páginas e planilhas. Só tabelas novas, nada antigo muda
+    this.version(2).stores({
+      paginas: 'id, pai, lixo',
+      bases: 'id, lixo',
+      linhas: 'id, [base+ordem], lixo',
+      visoes: 'id, base, lixo',
+      anexos: 'id, lixo',
+      arquivos: 'id',
     })
   }
 }

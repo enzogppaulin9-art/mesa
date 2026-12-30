@@ -138,7 +138,7 @@ export function Moldura({ visivel, arg }: { visivel: boolean; arg: string }) {
   if (!ligar) return null
   const barra = estado !== 'pronto'
   return (
-    <section aria-label="Caderno da faculdade" inert={!visivel} className={`fixed inset-0 z-20 flex flex-col bg-papel ${visivel ? '' : 'invisible -z-10'}`}>
+    <section aria-label="Caderno da faculdade" inert={!visivel} className={`fixed inset-x-0 top-0 bottom-(--teclado) z-20 flex flex-col bg-papel ${visivel ? '' : 'invisible -z-10'}`}>
       {barra && (
         <div className="flex min-h-12 items-center gap-2 bg-pes px-2">
           <button type="button" onClick={() => ir('hoje')} className="flex min-h-11 items-center gap-1 rounded-xl px-3 font-bold hover:bg-pes2">

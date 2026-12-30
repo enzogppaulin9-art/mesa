@@ -1,9 +1,11 @@
-import { ArrowRight, BookOpen, CircleCheck, Inbox, Plus, SunMoon } from 'lucide-react'
+import { ArrowRight, BookOpen, CircleCheck, FileText, Inbox, Plus, Rows3, SunMoon, Table2 } from 'lucide-react'
 import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useHoje } from '../../app/aparelho'
 import { ir } from '../../app/rota'
 import { poeTema, temaVisto } from '../../app/tema'
 import { bd } from '../../dados/banco'
+import { colTitulo, texto } from '../../motor/base'
+import { abre, novaPagina } from '../paginas/arvore'
 import { diaRelativo, horaFalada } from '../../dados/datas'
 import { reais } from '../../dados/dinheiro'
 import type { Tarefa } from '../../dados/esquema'
@@ -43,6 +45,8 @@ export function Buscar({ aoFechar, abreTarefa, capturar }: { aoFechar: () => voi
       ['Tarefas', 'tarefas', ''],
       ['Entrada', 'entrada', 'caixa de entrada inbox'],
       ['Faculdade', 'faculdade', 'caderno'],
+      ['Páginas', 'paginas', 'notas documentos árvore'],
+      ['Importar planilha ou texto', 'importar', 'excel google planilhas csv markdown'],
       ['Revisar cartões', 'faculdade/estudo-tudo', 'flashcards revisão'],
       ['Provas e aulas', 'faculdade/agenda', 'agenda'],
       ['Ajustes', 'ajustes', 'backup tema instalar versão'],
@@ -57,7 +61,10 @@ export function Buscar({ aoFechar, abreTarefa, capturar }: { aoFechar: () => voi
     // O resto entra em levas, para nunca travar quem já está digitando
     const respira = () => new Promise(r => setTimeout(r))
     ;(async () => {
-      const [T, E, N] = await Promise.all([bd.tarefas.toArray(), bd.entrada.toArray(), lerNotas()])
+      const [T, E, N, P, B, R] = await Promise.all([bd.tarefas.toArray(), bd.entrada.toArray(), lerNotas(), bd.paginas.toArray(), bd.bases.toArray(), bd.linhas.toArray()])
+      if (!vale) return
+      const pag = new Map(P.filter(p => !p.lixo).map(p => [p.id, p]))
+      const base = new Map(B.map(b => [b.id, { t: colTitulo(b).id, C: b.colunas.map(c => ({ id: c.id, tipo: c.tipo, op: new Map(c.opcoes?.map(o => [o.id, o.nome])) })) }]))
       const V: Item[] = [
         ...T.filter(t => !t.lixo).map(t => ({
           id: t.id,
@@ -76,8 +83,33 @@ export function Buscar({ aoFechar, abreTarefa, capturar }: { aoFechar: () => voi
           icone: <Inbox {...IC} />,
           faz: vai('entrada'),
         })),
+        ...[...pag.values()].map(p => ({
+          id: p.id,
+          titulo: p.nome || 'Sem nome',
+          texto: [p.tags?.map(t => '#' + t).join(' '), p.texto].filter(Boolean).join('\n'),
+          sub: `${p.modelo ? 'Modelo' : p.tipo === 'planilha' ? 'Planilha' : 'Página'}${p.pai && pag.get(p.pai) ? `, em ${pag.get(p.pai)!.nome || 'Sem nome'}` : ''}`,
+          icone: p.tipo === 'planilha' ? <Table2 {...IC} /> : <FileText {...IC} />,
+          faz: vai(abre(p.id)),
+          peso: p.fav ? 4 : 3,
+        })),
         ...N.map(n => ({ id: n.id, titulo: n.t || 'Sem título', texto: n.txt, sub: `Nota do Caderno${mat.get(n.mat) ? `, ${mat.get(n.mat)!.nome}` : ''}`, icone: <BookOpen {...IC} />, faz: vai('faculdade/nota-' + n.id) })),
       ]
+      // Linhas das planilhas: o que está escrito nelas, sem as contas
+      for (const l of R) {
+        const b = base.get(l.base)
+        const p = pag.get(l.base)
+        if (l.lixo || !b || !p || p.modelo) continue
+        const diz = (c: (typeof b.C)[number]) => {
+          const x = l.v[c.id]
+          if (x === undefined || typeof x === 'boolean' || (typeof x === 'string' && x.startsWith('='))) return ''
+          if (c.op.size) return (Array.isArray(x) ? x : [String(x)]).map(i => c.op.get(i) ?? '').join(' ')
+          return c.tipo === 'moeda' ? reais(x as number) : c.tipo === 'data' ? String(x).split('-').reverse().join('/') : Array.isArray(x) ? '' : texto(x as string)
+        }
+        const T = b.C.map(c => [c.id, diz(c)] as const).filter(x => x[1])
+        if (!T.length) continue
+        const nome = T.find(x => x[0] === b.t)?.[1] ?? T[0]![1]
+        V.push({ id: l.id, titulo: nome.slice(0, 140), texto: T.map(x => x[1]).join(' · '), sub: `Linha de ${p.nome || 'Sem nome'}`, icone: <Rows3 {...IC} />, faz: () => (sessionStorage.setItem('linha', l.id), ir(abre(l.base))), peso: -1 })
+      }
       let letras = 0
       for (let a = 0, k = 0; k < V.length && vale; ) {
         for (letras = 0; k < V.length && letras < 60000; k++) letras += 200 + (V[k]!.texto?.length ?? 0)
@@ -106,8 +138,9 @@ export function Buscar({ aoFechar, abreTarefa, capturar }: { aoFechar: () => voi
       icone: <Plus {...IC} />,
       faz: () => (p.tipo === 'despesa' && !p.centavos ? capturar(t) : void guardar(p, t)),
     }
+    const pagina: Item = { id: 'pagina', titulo: `Criar página “${t.slice(0, 60)}”`, icone: <FileText {...IC} />, faz: () => void novaPagina({ nome: t.slice(0, 200) }).then(id => ir(abre(id))) }
     // Com resultados, guardar fica no fim; sem nenhum, é o que sobra a fazer
-    return [...A, novo]
+    return [...A, novo, ...(t.length <= 80 ? [pagina] : [])]
   }, [devagar, ind, cad, hoje])
   useEffect(() => poeSel(0), [devagar])
   useEffect(() => {

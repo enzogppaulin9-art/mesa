@@ -1,11 +1,14 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarCheck, CircleCheck, GraduationCap, Inbox, Plus, Search, Settings, Trash2 } from 'lucide-react'
+import { CalendarCheck, CircleCheck, Files, GraduationCap, Inbox, Plus, Search, Settings, Star, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { bd } from '../dados/banco'
 import { revisoes, useCaderno } from '../elo/caderno'
-import { Ponto } from '../ui/ui'
+import { Ponto, SoIcone } from '../ui/ui'
+import { usePaginas } from '../dados/vivo'
+import { abre, naOrdem, nomeDe } from '../modulos/paginas/arvore'
+import { Arvore } from '../modulos/paginas/Arvore'
 import { useHoje } from './aparelho'
-import { abrirBusca, abrirCaptura } from './janelas'
+import { abrirBusca, abrirCaptura, abrirNova } from './janelas'
 import type { Tela } from './rota'
 
 const ABAS: [Tela, string, typeof Inbox][] = [
@@ -13,6 +16,7 @@ const ABAS: [Tela, string, typeof Inbox][] = [
   ['tarefas', 'Tarefas', CircleCheck],
   ['entrada', 'Entrada', Inbox],
   ['faculdade', 'Faculdade', GraduationCap],
+  ['paginas', 'Páginas', Files],
 ]
 export const Marca = ({ size = 28 }: { size?: number }) => (
   <svg viewBox="0 0 28 28" width={size} height={size} aria-hidden="true">
@@ -31,7 +35,9 @@ function useContas(): Partial<Record<Tela, number>> {
 }
 const DIZ: Partial<Record<Tela, string>> = { tarefas: 'para hoje', entrada: 'para organizar', faculdade: 'para revisar' }
 
-export function Lateral({ tela }: { tela: Tela }) {
+export function Lateral({ tela, pagina }: { tela: Tela; pagina?: string }) {
+  const P = usePaginas()
+  const fav = [...(P?.values() ?? [])].filter(p => p.fav && !p.lixo && !p.modelo).sort(naOrdem)
   const n = useContas()
   const hoje = useHoje()
   const cad = useCaderno()
@@ -44,7 +50,7 @@ export function Lateral({ tela }: { tela: Tela }) {
     </a>
   )
   return (
-    <nav aria-label="Principal" className="sticky top-0 hidden h-dvh w-[244px] flex-none flex-col gap-1 overflow-y-auto bg-suave p-3 md:flex">
+    <nav aria-label="Principal" className="sticky top-0 hidden h-dvh w-[244px] flex-none flex-col gap-1 overflow-y-auto bg-suave p-3 pt-[max(12px,env(safe-area-inset-top))] md:flex">
       <a href="#/hoje" className="mb-2 flex items-center gap-2.5 px-2 pt-1 font-tit text-2xl font-extrabold">
         <Marca size={32} />
         Mesa
@@ -58,7 +64,7 @@ export function Lateral({ tela }: { tela: Tela }) {
         <span className="flex-1 text-left">Buscar</span>
         <kbd className="font-sans text-[14px] text-ink2">Ctrl K</kbd>
       </button>
-      {ABAS.map(([k, nome, I]) => item(k, nome, <I size={20} aria-hidden />, n[k], tela === k))}
+      {ABAS.slice(0, 4).map(([k, nome, I]) => item(k, nome, <I size={20} aria-hidden />, n[k], tela === k))}
       {!!cad?.mats.length && (
         <div className="flex flex-col gap-0.5 pl-4" role="group" aria-label="Matérias">
           {cad.mats.map(m => (
@@ -70,6 +76,25 @@ export function Lateral({ tela }: { tela: Tela }) {
           ))}
         </div>
       )}
+      <div className="mt-1 flex items-center">
+        <div className="min-w-0 flex-1">{item('paginas', 'Páginas', <Files size={20} aria-hidden />, undefined, tela === 'paginas')}</div>
+        <SoIcone rotulo="Nova página" onClick={() => abrirNova()} className="hover:bg-forte!">
+          <Plus size={19} aria-hidden />
+        </SoIcone>
+      </div>
+      {fav.length > 0 && (
+        <ul aria-label="Favoritas">
+          {fav.map(p => (
+            <li key={p.id}>
+              <a href={'#/' + abre(p.id)} aria-current={pagina === p.id ? 'page' : undefined} className={`flex min-h-10 items-center gap-2 rounded-xl px-3 text-[15px] ${pagina === p.id ? 'bg-papel font-bold text-tinta' : 'hover:bg-forte'}`}>
+                <Star size={15} aria-hidden className="flex-none fill-(--m5) text-(--m5)" />
+                <span className="min-w-0 truncate">{nomeDe(p)}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      )}
+      {P && <Arvore P={P} atual={pagina} />}
       <div className="mt-auto pt-3">
         {item('lixeira', 'Lixeira', <Trash2 size={20} aria-hidden />, undefined, tela === 'lixeira')}
         {item('ajustes', 'Ajustes', <Settings size={20} aria-hidden />, undefined, tela === 'ajustes')}
@@ -86,13 +111,13 @@ export function Abas({ tela }: { tela: Tela }) {
         type="button"
         aria-label="Capturar"
         onClick={() => abrirCaptura()}
-        className="fixed right-4 bottom-[calc(78px+env(safe-area-inset-bottom))] z-10 grid size-15 place-items-center rounded-2xl bg-azul text-white shadow-lg md:hidden"
+        className="fixed right-4 bottom-[calc(78px+env(safe-area-inset-bottom))] z-10 grid size-15 place-items-center rounded-2xl bg-azul text-white shadow-lg md:hidden in-data-teclado:hidden"
       >
         <Plus size={28} aria-hidden />
       </button>
-      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-4 border-t border-linha bg-papel pb-[env(safe-area-inset-bottom)] md:hidden">
+      <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-linha bg-papel pb-[env(safe-area-inset-bottom)] md:hidden in-data-teclado:hidden">
         {ABAS.map(([k, nome, I]) => (
-          <a key={k} href={'#/' + k} aria-current={tela === k ? 'page' : undefined} aria-label={n[k] ? `${nome}, ${n[k]} ${DIZ[k]}` : nome} className={`relative grid h-16 content-center justify-items-center gap-0.5 text-[13.5px] ${tela === k ? 'font-bold text-tinta' : 'text-ink2'}`}>
+          <a key={k} href={'#/' + k} aria-current={tela === k ? 'page' : undefined} aria-label={n[k] ? `${nome}, ${n[k]} ${DIZ[k]}` : nome} className={`relative grid h-16 content-center justify-items-center gap-0.5 text-[13.5px] ${tela === k || (k === 'paginas' && (tela === 'p' || tela === 'importar')) ? 'font-bold text-tinta' : 'text-ink2'}`}>
             <I size={23} aria-hidden />
             {nome}
             {!!n[k] && <span aria-hidden className="absolute top-1 left-[calc(50%+9px)] min-w-5 rounded-full bg-azul px-1.5 text-center text-[12px] leading-5 font-bold text-white tabular-nums">{n[k]! > 99 ? '99+' : n[k]}</span>}

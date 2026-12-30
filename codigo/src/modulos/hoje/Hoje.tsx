@@ -7,6 +7,7 @@ import { Cabeca } from '../../app/Cabeca'
 import { abrirCaptura } from '../../app/janelas'
 import { ir } from '../../app/rota'
 import { bd } from '../../dados/banco'
+import { usePaginas } from '../../dados/vivo'
 import { diasSemCopia } from '../../dados/copia'
 import { dataDe, dataFalada, diaRelativo, emDias, hojeISO, horaDe, horaFalada, maiuscula, mesCurto, semanaLonga, somaDias, type Dia } from '../../dados/datas'
 import type { Tarefa } from '../../dados/esquema'
@@ -18,6 +19,7 @@ import { salvarBackup } from '../ajustes/backup'
 import { ordem } from '../tarefas/acoes'
 import { Editar, type Rascunho } from '../tarefas/Editar'
 import { Linha } from '../tarefas/Linha'
+import { DasPlanilhas } from './DasPlanilhas'
 
 const DIAS_COPIA = 7
 
@@ -28,7 +30,8 @@ export function Hoje() {
   const T = useLiveQuery(async () => (await bd.tarefas.where('estado').equals('aberta').toArray()).filter(t => !t.lixo).sort(ordem), [])
   const nova = useLiveQuery(async () => (await bd.entrada.toArray()).filter(e => !e.lixo && e.tipo !== 'despesa').length, [])
   const copia = useLiveQuery(() => diasSemCopia(), [hoje])
-  if (!T || cad === undefined || nova === undefined) return null
+  const paginas = usePaginas()
+  if (!T || cad === undefined || nova === undefined || !paginas) return null
 
   const mats = cad?.mats ?? []
   const atraso = T.filter(t => t.vence && t.vence < hoje)
@@ -40,7 +43,7 @@ export function Hoje() {
     ...aulas.map(a => ({ k: a.id, h: a.dia ? '' : horaDe(a.ini), fim: a.fim, a })),
     ...comHora.map(t => ({ k: t.id, h: t.hora!, fim: 0, t })),
   ].sort((x, y) => x.h.localeCompare(y.h))
-  const vazio = !T.length && !nova && !cad?.mats.length
+  const vazio = !T.length && !nova && !cad?.mats.length && !paginas.size
 
   return (
     <>
@@ -82,6 +85,7 @@ export function Hoje() {
                 </ul>
               </Bloco>
             )}
+            <DasPlanilhas />
             {atraso.length > 0 && (
               <Bloco
                 titulo="Atrasadas"

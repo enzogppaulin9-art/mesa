@@ -13,6 +13,9 @@ import { excluir, gravar, mudar } from '../../dados/gravar'
 import { novoId } from '../../dados/relogio'
 import { useCaderno } from '../../elo/caderno'
 import { entende } from '../../motor/entende'
+import { abre as abrePagina, ordemNova } from '../paginas/arvore'
+import { lojaPaginas } from '../../dados/vivo'
+import { ir } from '../../app/rota'
 import { Botao, Dialogo, Escolha, Lista, Nada, Rotulo, SoIcone } from '../../ui/ui'
 
 type Filtro = 'tudo' | Item['tipo']
@@ -39,6 +42,21 @@ export function Entrada() {
       ]),
       p.vence ? `Virou tarefa para ${diaRelativo(p.vence, hoje)}.` : 'Virou tarefa, sem dia.',
     )
+  }
+  const viraPagina = async (e: Item) => {
+    const [l = '', ...r] = e.texto.trim().split('\n')
+    const id = novoId()
+    // Primeira linha curta é o nome; texto corrido fica inteiro na página
+    const curto = l.length <= 80
+    const corpo = (curto ? r.join('\n').trim() : e.texto.trim()).split('\n').filter(s => s.trim())
+    const ok = await fazer(
+      gravar([
+        { tabela: 'paginas', id, campos: { nome: curto ? l : l.slice(0, 60).replace(/\s+\S*$/, ''), tipo: 'texto', ordem: ordemNova(lojaPaginas.dados), blocos: corpo.map(t => ({ id: novoId(), type: 'paragraph', props: {}, content: [{ type: 'text', text: t, styles: {} }], children: [] })), texto: corpo.join('\n') } },
+        { tabela: 'entrada', id: e.id, campos: null },
+      ]),
+      'Virou página.',
+    )
+    if (ok) ir(abrePagina(id))
   }
   return (
     <>
@@ -76,7 +94,12 @@ export function Entrada() {
                   </span>
                 </button>
                 <span className="flex items-center gap-1">
-                  {e.tipo !== 'despesa' && <Botao onClick={() => viraTarefa(e)}>Virar tarefa</Botao>}
+                  {e.tipo !== 'despesa' && (
+                    <>
+                      <Botao onClick={() => viraTarefa(e)}>Virar tarefa</Botao>
+                      <Botao onClick={() => viraPagina(e)}>Virar página</Botao>
+                    </>
+                  )}
                   <SoIcone rotulo={`Excluir ${e.texto.slice(0, 40)}`} onClick={() => fazer(excluir('entrada', e.id), 'Foi para a lixeira.')}>
                     <Trash2 size={19} aria-hidden />
                   </SoIcone>

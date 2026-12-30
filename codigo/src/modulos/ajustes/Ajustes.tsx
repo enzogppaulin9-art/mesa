@@ -4,7 +4,9 @@ import { entrarNova, instalar, procurar, useAparelho } from '../../app/aparelho'
 import { aviso } from '../../app/avisos'
 import { Cabeca } from '../../app/Cabeca'
 import { ir } from '../../app/rota'
+import { emTelaCheia, poeReserva, useReserva } from '../../app/teclado'
 import { poeTema, useTema, type Tema } from '../../app/tema'
+import { espacoAnexos, tamanho } from '../../dados/arquivos'
 import { bd, leConf } from '../../dados/banco'
 import { ErroCopia, copiaDaFoto, lerCopia, restaurar, type Copia, type Lida } from '../../dados/copia'
 import { momento } from '../../dados/datas'
@@ -27,6 +29,8 @@ export function Ajustes() {
   const [ocupado, poeOcupado] = useState('')
   const [lida, poeLida] = useState<(Lida & { nome: string }) | null>(null)
   const [dizVersao, poeVersao] = useState('')
+  const anexos = useLiveQuery(() => espacoAnexos(), [])
+  const reserva = useReserva()
   const ultima = useLiveQuery(() => leConf<number>('ultimaCopia'), [])
   const fotos = useLiveQuery(async () => (await bd.fotos.orderBy('quando').reverse().toArray()).map(({ dados: _, ...f }) => f), [])
   const [espaco, poeEspaco] = useState<{ usado: number; guarda: boolean } | null>(null)
@@ -47,9 +51,9 @@ export function Ajustes() {
   }
   const aplicar = async (c: Copia, modo: 'juntar' | 'trocar') => {
     try {
-      const n = await restaurar(c, modo)
+      const n = await restaurar(c, modo, lida?.arquivos)
       const antes = await bd.fotos.orderBy('quando').reverse().filter(f => f.motivo === 'antes').first()
-      aviso(n ? `Pronto: ${quantos(n, 'item mudou', 'itens mudaram')}.` : 'Tudo já estava igual ou mais novo aqui.', n && antes && Date.now() - antes.quando < 6e4 ? 'Desfazer' : undefined, () => antes && restaurar(copiaDaFoto(antes), 'trocar'))
+      aviso(n ? `Pronto: ${quantos(n, 'item mudou', 'itens mudaram')}.` : 'Tudo já estava igual ou mais novo aqui.', n && antes && Date.now() - antes.quando < 6e4 ? 'Desfazer' : undefined, async () => antes && restaurar(await copiaDaFoto(antes), 'trocar'))
     } catch (e) {
       console.error(e)
       aviso('Não consegui restaurar. Nada mudou.')
@@ -114,13 +118,13 @@ export function Ajustes() {
                       {momento(f.quando)}
                       <span className="block text-[14.5px] text-ink2">
                         {quantos(f.itens, 'item', 'itens')}
-                        {f.motivo === 'antes' && ', antes de restaurar'}
+                        {f.motivo === 'antes' && ', antes de restaurar ou importar'}
                       </span>
                     </span>
                     <Botao
                       onClick={async () => {
                         const x = await bd.fotos.get(f.id)
-                        if (x) poeLida({ copia: copiaDaFoto(x), ruins: 0, temCaderno: false, nome: momento(f.quando) })
+                        if (x) poeLida({ copia: await copiaDaFoto(x), ruins: 0, temCaderno: false, arquivos: new Map(), nome: momento(f.quando) })
                       }}
                     >
                       Voltar
@@ -148,6 +152,7 @@ export function Ajustes() {
           <p>
             {instalado ? 'A Mesa está instalada.' : instala ? 'A Mesa pode ser instalada e abrir pelo ícone.' : 'Para instalar, abra o menu do navegador e toque em “Adicionar à tela inicial” ou “Instalar”.'}
             {espaco && ` Os dois apps juntos ocupam ${(espaco.usado / 1048576).toLocaleString('pt-BR', { maximumFractionDigits: 1 })} MB.`}
+            {!!anexos && ` As imagens e os arquivos das páginas ocupam ${tamanho(anexos)}.`}
             {espaco && (espaco.guarda ? ' O navegador prometeu não apagar estes dados quando faltar espaço.' : ' O navegador ainda não garantiu guardar estes dados se faltar espaço; instalar o app ajuda.')}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
@@ -158,6 +163,12 @@ export function Ajustes() {
             )}
             <Botao onClick={() => ir('lixeira')}>Lixeira</Botao>
           </div>
+          {emTelaCheia() && (
+            <label className="mt-4 flex min-h-11 items-center gap-3">
+              <input type="checkbox" className="size-6 flex-none accent-(--azul)" checked={reserva} onChange={e => poeReserva(e.target.checked)} />
+              <span>O teclado cobre o que eu escrevo. Reservar espaço para ele.</span>
+            </label>
+          )}
         </Parte>
 
         <Parte titulo="Versão">

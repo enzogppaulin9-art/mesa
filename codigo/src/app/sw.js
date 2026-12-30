@@ -18,8 +18,22 @@ self.addEventListener('activate', e => {
 self.addEventListener('message', e => {
   if (e.data === 'entrar') self.skipWaiting()
 })
+/* Texto ou arquivo que chega pelo "Compartilhar" do celular: fica guardado aqui e a Mesa abre para receber */
+async function receber(req) {
+  const f = await req.formData()
+  const arq = f.getAll('arquivo').filter(a => a && typeof a === 'object' && a.size)
+  const u = new URL('./', self.registration.scope)
+  if (arq.length) {
+    const c = await caches.open('recebido')
+    await Promise.all((await c.keys()).map(k => c.delete(k)))
+    await Promise.all(arq.map((a, i) => c.put(`./recebido/${i}`, new Response(a, { headers: { 'x-nome': encodeURIComponent(a.name || 'arquivo') } }))))
+    u.hash = '#/importar/recebido'
+  } else for (const k of ['titulo', 'texto', 'link']) if (f.get(k)) u.searchParams.set(k, f.get(k))
+  return Response.redirect(u.href, 303)
+}
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url)
+  if (e.request.method === 'POST' && u.origin === location.origin && u.href === new URL('./receber', self.registration.scope).href) return e.respondWith(receber(e.request))
   if (e.request.method !== 'GET' || u.origin !== location.origin || !u.href.startsWith(self.registration.scope)) return
   e.respondWith(
     caches

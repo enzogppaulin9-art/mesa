@@ -52,9 +52,9 @@ export function Dialogo({ titulo, aoFechar, children, alto = false }: { titulo: 
       aria-labelledby={id}
       onClose={aoFechar}
       onPointerDown={e => e.target === r.current && r.current.close()}
-      className={`w-[min(560px,100vw)] max-w-none rounded-2xl bg-papel p-0 max-md:mb-0 max-md:rounded-b-none ${alto ? 'md:mt-[12vh]' : ''}`}
+      className={`w-[min(560px,100vw)] max-w-none rounded-2xl bg-papel p-0 max-md:mb-(--teclado) max-md:rounded-b-none ${alto ? 'md:mt-[12vh]' : ''}`}
     >
-      <div className="flex max-h-[88dvh] flex-col">
+      <div className="flex max-h-[calc((100dvh-var(--teclado))*0.92)] flex-col">
         <header className="flex items-center justify-between gap-3 py-2 pr-2 pl-5">
           <h2 id={id} className="text-xl font-bold">
             {titulo}

@@ -29,9 +29,18 @@ function semInternet(): Plugin {
   }
 }
 
+// O teclado do celular já tem emojis: as listas de emoji do editor, em 20 línguas, ficam de fora do app
+const semEmojis = (): Plugin => ({
+  name: 'sem-emojis',
+  enforce: 'pre',
+  load(id) {
+    if (/@blocknote\/core\/dist\/emoji-data\.js$/.test(id.split('?')[0]!)) return 'export default null'
+  },
+})
+
 export default defineConfig({
   base: './',
-  plugins: [react(), tailwind(), semInternet()],
+  plugins: [semEmojis(), react(), tailwind(), semInternet()],
   define: { __FEITO__: JSON.stringify(process.env.VERSAO ?? 'teste') },
-  build: { target: 'es2022', chunkSizeWarningLimit: 900 },
+  build: { target: 'es2022', chunkSizeWarningLimit: 1200 },
 })

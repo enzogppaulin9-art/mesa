@@ -24,17 +24,16 @@ export function Lixeira() {
           <Lista
             L={L}
             item={x => {
-              const texto = x.tabela === 'tarefas' ? x.o.titulo : x.o.texto
               const resta = Math.max(0, DIAS_LIXO - Math.floor((Date.now() - x.o.lixo!) / 864e5))
               return (
                 <li key={x.o.id} className="flex items-center gap-3 border-b border-linha py-2.5 last:border-0">
                   <span className="min-w-0 flex-1">
-                    <span className="line-clamp-2 wrap-anywhere">{texto}</span>
+                    <span className="line-clamp-2 wrap-anywhere">{x.nome}</span>
                     <span className="block text-[14.5px] text-ink2">
-                      {x.tabela === 'tarefas' ? 'Tarefa' : { nota: 'Nota', ideia: 'Ideia', despesa: 'Gasto' }[x.o.tipo]}, some em {quantos(resta, 'dia', 'dias')}
+                      {x.que}, some em {quantos(resta, 'dia', 'dias')}
                     </span>
                   </span>
-                  <Botao aria-label={`Restaurar ${texto.slice(0, 40)}`} onClick={() => fazer(restaurarDoLixo(x), 'Restaurado.')}>
+                  <Botao aria-label={`Restaurar ${x.nome.slice(0, 40)}`} onClick={() => fazer(restaurarDoLixo(x), 'Restaurado.')}>
                     Restaurar
                   </Botao>
                 </li>

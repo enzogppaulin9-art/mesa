@@ -2,10 +2,11 @@
   "id": "./",
   "name": "Mesa",
   "short_name": "Mesa",
-  "description": "Tarefas, captura rápida e o Caderno da faculdade em um lugar só, com ou sem internet.",
+  "description": "Tarefas, páginas, planilhas e o Caderno da faculdade em um lugar só, com ou sem internet.",
   "lang": "pt-BR",
   "start_url": "./",
   "scope": "./",
+  "display_override": ["fullscreen", "standalone"],
   "display": "standalone",
   "background_color": "#ffffff",
   "theme_color": "#ffffff",
@@ -20,8 +21,27 @@
     { "name": "Tarefas", "url": "./#/tarefas", "icons": [{ "src": "icone-192.png", "sizes": "192x192" }] }
   ],
   "share_target": {
-    "action": "./",
-    "method": "GET",
-    "params": { "title": "titulo", "text": "texto", "url": "link" }
+    "action": "./receber",
+    "method": "POST",
+    "enctype": "multipart/form-data",
+    "params": {
+      "title": "titulo",
+      "text": "texto",
+      "url": "link",
+      "files": [
+        {
+          "name": "arquivo",
+          "accept": [
+            ".xlsx",
+            "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+            ".csv",
+            "text/csv",
+            ".md",
+            "text/markdown",
+            "text/plain"
+          ]
+        }
+      ]
+    }
   }
 }

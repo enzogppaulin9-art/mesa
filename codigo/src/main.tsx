@@ -4,8 +4,10 @@ import { App } from './app/App'
 import { registrar } from './app/aparelho'
 import { abrirCaptura } from './app/janelas'
 import { barra } from './app/tema'
+import { ligarTeclado } from './app/teclado'
 import { bd } from './dados/banco'
 import { fotoDoDia } from './dados/copia'
+import { limparAnexos } from './dados/arquivos'
 import { limparLixo } from './dados/lixeira'
 import { comecarElo } from './elo/caderno'
 import './estilo.css'
@@ -13,6 +15,7 @@ import './estilo.css'
 // O Caderno confere esta marca para saber que está dentro da Mesa
 document.documentElement.dataset.mesa = ''
 barra()
+ligarTeclado()
 
 // Texto compartilhado de outro app chega no endereço e abre a captura já preenchida
 const q = new URLSearchParams(location.search)
@@ -33,7 +36,7 @@ bd.open().then(
     // Fora do caminho da abertura
     setTimeout(() => {
       fotoDoDia().catch(console.error)
-      limparLixo().catch(console.error)
+      limparLixo().then(() => limparAnexos()).catch(console.error)
     }, 3000)
   },
   e => {

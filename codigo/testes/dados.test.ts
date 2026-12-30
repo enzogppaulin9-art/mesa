@@ -126,7 +126,7 @@ describe('backup', () => {
     await restaurar(l.copia, 'trocar')
     expect((await bd.tarefas.toArray()).map(t => [t.id, t.titulo, t.detalhe])).toEqual([['a', 'Velha', undefined]])
     const foto = (await bd.fotos.orderBy('quando').last())!
-    await restaurar(copiaDaFoto(foto), 'trocar')
+    await restaurar(await copiaDaFoto(foto), 'trocar')
     expect((await bd.tarefas.toArray()).map(t => t.titulo).sort()).toEqual(['Nova', 'Só aqui'])
   })
   it('recusa o que não é backup e pula item estragado', () => {
