@@ -19,6 +19,8 @@ import { salvarBackup } from '../ajustes/backup'
 import { ordem } from '../tarefas/acoes'
 import { Editar, type Rascunho } from '../tarefas/Editar'
 import { Linha } from '../tarefas/Linha'
+import { useMarcados, type Marcado } from '../atendimentos/usar'
+import { TreinoDeHoje } from '../treino/DeHoje'
 import { DasPlanilhas } from './DasPlanilhas'
 
 const DIAS_COPIA = 7
@@ -31,6 +33,7 @@ export function Hoje() {
   const nova = useLiveQuery(async () => (await bd.entrada.toArray()).filter(e => !e.lixo && e.tipo !== 'despesa').length, [])
   const copia = useLiveQuery(() => diasSemCopia(), [hoje])
   const paginas = usePaginas()
+  const marcados = useMarcados(hoje)
   if (!T || cad === undefined || nova === undefined || !paginas) return null
 
   const mats = cad?.mats ?? []
@@ -42,6 +45,7 @@ export function Hoje() {
   const linhas = [
     ...aulas.map(a => ({ k: a.id, h: a.dia ? '' : horaDe(a.ini), fim: a.fim, a })),
     ...comHora.map(t => ({ k: t.id, h: t.hora!, fim: 0, t })),
+    ...marcados.filter(m => m.data === hoje).map(m => ({ k: m.id, h: m.hora, fim: 0, m })),
   ].sort((x, y) => x.h.localeCompare(y.h))
   const vazio = !T.length && !nova && !cad?.mats.length && !paginas.size
 
@@ -75,6 +79,11 @@ export function Hoje() {
                             {l.a.onde && `, ${l.a.onde.slice(0, 60)}`}
                           </span>
                         </button>
+                      ) : 'm' in l ? (
+                        <button type="button" onClick={() => ir('atendimentos/' + l.k)} className="min-h-12 py-2 text-left">
+                          <span className="block wrap-anywhere">{l.m.nome}</span>
+                          <span className="block text-[14.5px] text-ink2 wrap-anywhere">{l.m.servicos || 'Atendimento'}</span>
+                        </button>
                       ) : (
                         <ul>
                           <Linha t={{ ...l.t, hora: undefined }} hoje={hoje} mats={mats} abre={() => abre(l.t)} semDia />
@@ -85,6 +94,7 @@ export function Hoje() {
                 </ul>
               </Bloco>
             )}
+            <TreinoDeHoje />
             <DasPlanilhas />
             {atraso.length > 0 && (
               <Bloco
@@ -127,7 +137,7 @@ export function Hoje() {
                 <p>{quantos(nova, 'item espera', 'itens esperam')} um lugar.</p>
               </Bloco>
             )}
-            <Proximos T={T} cad={cad} hoje={hoje} abre={abre} />
+            <Proximos T={T} cad={cad} hoje={hoje} abre={abre} marcados={marcados} />
           </div>
         </div>
       )}
@@ -188,7 +198,7 @@ function Faculdade({ r, hoje, criar }: { r: Resumo; hoje: Dia; criar: (t: Rascun
   )
 }
 
-function Proximos({ T, cad, hoje, abre }: { T: Tarefa[]; cad: Resumo | null; hoje: Dia; abre: (t: Tarefa) => void }) {
+function Proximos({ T, cad, hoje, abre, marcados }: { marcados: Marcado[]; T: Tarefa[]; cad: Resumo | null; hoje: Dia; abre: (t: Tarefa) => void }) {
   const mats = cad?.mats ?? []
   const D = Array.from({ length: 7 }, (_, i) => somaDias(hoje, i + 1)).flatMap(d => {
     const L: { k: string; h: string; no: ReactNode }[] = [
@@ -196,6 +206,7 @@ function Proximos({ T, cad, hoje, abre }: { T: Tarefa[]; cad: Resumo | null; hoj
       ...(cad?.aulas ?? [])
         .filter(a => hojeISO(a.dia ? a.ini + 6 * 36e5 : a.ini) === d && a.k !== 'outro')
         .map(a => ({ k: a.id, h: a.dia ? '' : horaDe(a.ini), no: <button type="button" className="min-h-9 text-left wrap-anywhere" onClick={() => ir('faculdade/agenda')}><Ponto cor={mats.find(m => m.id === a.mat)?.cor} /> {a.titulo}</button> })),
+      ...marcados.filter(m => m.data === d).map(m => ({ k: m.id, h: m.hora || '~', no: <button type="button" className="min-h-9 text-left wrap-anywhere" onClick={() => ir('atendimentos/' + m.id)}>{m.nome}</button> })),
       ...T.filter(t => t.vence === d).map(t => ({ k: t.id, h: t.hora ?? '~', no: <button type="button" className="min-h-9 text-left wrap-anywhere" onClick={() => abre(t)}>{t.titulo}</button> })),
     ].sort((a, b) => (a.h < b.h ? -1 : +(a.h > b.h)))
     return L.length ? [{ d, L }] : []

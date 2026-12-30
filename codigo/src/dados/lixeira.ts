@@ -1,15 +1,16 @@
+import { fechado } from '../app/tranca'
 import { bd } from './banco'
 import { colTitulo } from '../motor/base'
 import { TABELAS, type Base, type Pagina, type Registro, type Tabela } from './esquema'
 import { gravar, type Desfazer, type Mudanca } from './gravar'
 
 export const DIAS_LIXO = 30
-type Visiveis = Exclude<Tabela, 'bases' | 'anexos'>
+type Visiveis = Exclude<Tabela, 'bases' | 'anexos' | 'ajustes'>
 export type NoLixo = { [T in Visiveis]: { tabela: T; o: Registro[T]; nome: string; que: string } }[Visiveis]
 
 /** O que aparece na lixeira. Subpáginas que saíram junto com a de cima entram na conta dela */
 export async function noLixo(): Promise<NoLixo[]> {
-  const L = (await Promise.all(TABELAS.filter(t => t !== 'bases' && t !== 'anexos').map(async t => (await bd.table(t).where('lixo').above(0).toArray()).map(o => ({ tabela: t, o, nome: '', que: '' }) as NoLixo)))).flat()
+  const L = (await Promise.all(TABELAS.filter(t => t !== 'bases' && t !== 'anexos' && t !== 'ajustes').map(async t => (await bd.table(t).where('lixo').above(0).toArray()).map(o => ({ tabela: t, o, nome: '', que: '' }) as NoLixo)))).flat()
   const pag = new Map(L.flatMap(x => (x.tabela === 'paginas' ? [[x.o.id, x.o] as const] : [])))
   const topo = (p: Pagina): Pagina => {
     const q = p.pai ? pag.get(p.pai) : undefined
@@ -21,9 +22,12 @@ export async function noLixo(): Promise<NoLixo[]> {
     if (t !== p) junto.set(t.id, (junto.get(t.id) ?? 0) + 1)
   }
   const R = L.filter(x => x.tabela !== 'paginas' || topo(x.o) === x.o).sort((a, b) => b.o.lixo! - a.o.lixo!)
-  const dona = new Map<string, { nome: string; base?: Base }>()
+  const dona = new Map<string, { nome: string; base?: Base; modulo?: Pagina['modulo'] }>()
   for (const id of new Set(R.flatMap(x => (x.tabela === 'linhas' || x.tabela === 'visoes' ? [x.o.base] : []))))
-    dona.set(id, { nome: (await bd.paginas.get(id))?.nome || 'Sem nome', base: await bd.bases.get(id) })
+  {
+    const p = await bd.paginas.get(id)
+    dona.set(id, { nome: p?.nome || 'Sem nome', base: await bd.bases.get(id), modulo: p?.modulo })
+  }
   return R.map(x => {
     switch (x.tabela) {
       case 'tarefas':
@@ -38,9 +42,11 @@ export async function noLixo(): Promise<NoLixo[]> {
         return { ...x, nome: x.o.nome, que: `Visão de ${dona.get(x.o.base)!.nome}` }
       default: {
         const d = dona.get(x.o.base)!
+        if (fechado(d.modulo)) return { ...x, nome: 'Trancado pelo PIN', que: `Linha de ${d.nome}` }
         const c = d.base && colTitulo(d.base)
         const v = (c && x.o.v[c.id]) ?? Object.values(x.o.v).find(v => typeof v === 'string' && v)
-        return { ...x, nome: v === undefined ? 'Linha vazia' : String(v), que: `Linha de ${d.nome}` }
+        const op = c?.opcoes?.find(o => o.id === v)?.nome
+        return { ...x, nome: op ?? (v === undefined || Array.isArray(v) ? 'Linha' : String(v)), que: `Linha de ${d.nome}` }
       }
     }
   }) as NoLixo[]

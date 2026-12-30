@@ -2,6 +2,7 @@ import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
 import { App } from './app/App'
 import { registrar } from './app/aparelho'
+import { comecarTranca } from './app/tranca'
 import { abrirCaptura } from './app/janelas'
 import { barra } from './app/tema'
 import { ligarTeclado } from './app/teclado'
@@ -10,6 +11,7 @@ import { fotoDoDia } from './dados/copia'
 import { limparAnexos } from './dados/arquivos'
 import { limparLixo } from './dados/lixeira'
 import { comecarElo } from './elo/caderno'
+import { comecarFoco } from './modulos/foco/relogio'
 import './estilo.css'
 
 // O Caderno confere esta marca para saber que está dentro da Mesa
@@ -31,7 +33,9 @@ bd.open().then(
         <App />
       </StrictMode>,
     )
+    comecarTranca().catch(console.error)
     comecarElo()
+    comecarFoco().catch(console.error)
     registrar().catch(() => {})
     // Fora do caminho da abertura
     setTimeout(() => {

@@ -1,5 +1,5 @@
 import { ChevronLeft, ChevronRight, Plus } from 'lucide-react'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useMemo, useState } from 'react'
 import { useHoje } from '../../app/aparelho'
 import { fazer } from '../../app/avisos'
 import { diaDaSemana, dataDe, dataFalada, maiuscula, somaDias, somaMeses, type Dia } from '../../dados/datas'
@@ -7,6 +7,7 @@ import type { Coluna, Visao } from '../../dados/esquema'
 import type { Aberta } from '../../dados/useMotor'
 import { colTitulo, Data, Erro, mostrar, type Motor } from '../../motor/base'
 import { quantos } from '../../motor/texto'
+import { Tracado } from '../../ui/graficos'
 import { Botao, Dialogo, Lista, Nada, SoIcone } from '../../ui/ui'
 import { mudarCelula, novaLinha } from './acoes'
 import { Mostra } from './campos'
@@ -309,23 +310,10 @@ function pontos(a: Aberta, L: number[], g: Graf): { P: { k: string; nome: string
   }
   return { P, porData, passo }
 }
-const passoBom = (max: number) => {
-  const e = 10 ** Math.floor(Math.log10(max || 1))
-  return [1, 2, 2.5, 5, 10].map(k => k * e).find(k => max / k <= 4.2) ?? 10 * e
-}
-
 export function Grafico({ a, visao, L }: PropsVisao) {
   const { motor: m, p } = a
   const g = visao.grafico ?? graficoPadrao(p.base.colunas)
   const { P, porData, passo } = useMemo(() => pontos(a, L, g), [a, L, visao])
-  const r = useRef<HTMLDivElement>(null)
-  const [W, poeW] = useState(640)
-  const [em, poeEm] = useState<number | null>(null)
-  useEffect(() => {
-    const o = new ResizeObserver(([e]) => poeW(Math.max(260, e!.contentRect.width)))
-    if (r.current) o.observe(r.current)
-    return () => o.disconnect()
-  }, [])
   const y = g.op === 'conta' ? undefined : m.coluna(p.id, g.y ?? '')
   const x = m.coluna(p.id, g.x)
   const fala = (n: number) => (y ? mostrar(n, { ...y, casas: y.casas ?? (y.tipo === 'moeda' ? undefined : 2) }) : n.toLocaleString('pt-BR'))
@@ -335,142 +323,17 @@ export function Grafico({ a, visao, L }: PropsVisao) {
   const titulo = `${OPERA[g.op]}${y ? ` de ${y.nome}` : ''} por ${porData ? passo : (x?.nome ?? '')}`
   if (!P.length)
     return (
-      <div ref={r}>
-        <Nada>Ainda não há valores para desenhar. Confira as colunas do gráfico em “Opções da visão”.</Nada>
-      </div>
+      <Nada>Ainda não há valores para desenhar. Confira as colunas do gráfico em “Opções da visão”.</Nada>
     )
-  const min = Math.min(0, ...P.map(q => q.v))
-  const max = Math.max(0, ...P.map(q => q.v))
-  const e = passoBom(max - min || 1)
-  const lo = Math.floor(min / e) * e
-  const hi = Math.ceil(max / e) * e || e
-  const deitado = g.forma === 'barras' && !porData
   return (
-    <figure ref={r}>
-      <figcaption className="mb-3 text-lg font-bold">{titulo}</figcaption>
-      {deitado ? (
-        <Deitado P={P} lo={min} hi={max} W={W} fala={fala} />
-      ) : (
-        (() => {
-          const H = 300
-          const esq = 12 + Math.max(...[lo, hi].map(v => curto(v).length)) * 8
-          const topo = 22
-          const base = H - 30
-          const Y = (v: number) => base - ((v - lo) / (hi - lo)) * (base - topo)
-          const larg = (W - esq - 12) / P.length
-          const X = (i: number) => esq + larg * (i + 0.5)
-          const marcas = Array.from({ length: Math.round((hi - lo) / e) + 1 }, (_, i) => lo + i * e)
-          const cada = Math.ceil(P.length / Math.max(2, Math.floor((W - esq) / 64)))
-          const s = em !== null ? P[em] : undefined
-          const barra = Math.min(24, Math.max(2, larg - 2))
-          return (
-            <div className="relative">
-              <svg
-                width={W}
-                height={H}
-                role="img"
-                tabIndex={0}
-                aria-label={`${titulo}. ${quantos(P.length, 'ponto', 'pontos')}, de ${fala(Math.min(...P.map(q => q.v)))} a ${fala(Math.max(...P.map(q => q.v)))}. Os valores estão na tabela abaixo.`}
-                className="touch-pan-y"
-                onPointerMove={ev => poeEm(Math.min(P.length - 1, Math.max(0, Math.floor((ev.nativeEvent.offsetX - esq) / larg))))}
-                onPointerLeave={() => poeEm(null)}
-                onKeyDown={ev => {
-                  const d = ev.key === 'ArrowRight' ? 1 : ev.key === 'ArrowLeft' ? -1 : 0
-                  if (d) ev.preventDefault(), poeEm(i => Math.min(P.length - 1, Math.max(0, (i ?? (d > 0 ? -1 : P.length)) + d)))
-                }}
-                onBlur={() => poeEm(null)}
-              >
-                {marcas.map(v => (
-                  <g key={v}>
-                    <line x1={esq} x2={W - 4} y1={Y(v)} y2={Y(v)} stroke="var(--linha)" strokeWidth={v === 0 ? 1.5 : 1} />
-                    <text x={esq - 8} y={Y(v) + 4.5} textAnchor="end" fontSize={14} fill="var(--ink2)">
-                      {curto(v)}
-                    </text>
-                  </g>
-                ))}
-                {P.map((q, i) =>
-                  i % cada === 0 && (i + cada <= P.length || i === P.length - 1) ? (
-                    <text key={q.k} x={X(i)} y={H - 8} textAnchor="middle" fontSize={14} fill="var(--ink2)">
-                      {rotulo(q.k)}
-                    </text>
-                  ) : null,
-                )}
-                {s && <line x1={X(em!)} x2={X(em!)} y1={topo} y2={base} stroke="var(--ink2)" strokeWidth={1} />}
-                {g.forma === 'linha' ? (
-                  <>
-                    <path d={P.map((q, i) => `${i ? 'L' : 'M'}${X(i)},${Y(q.v)}`).join('')} fill="none" stroke="var(--m0)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-                    {P.map((q, i) => (i === em || P.length <= 31 ? <circle key={q.k} cx={X(i)} cy={Y(q.v)} r={i === em ? 6 : 4} fill="var(--m0)" stroke="var(--papel)" strokeWidth={2} /> : null))}
-                    <text x={Math.min(W - 6, X(P.length - 1))} y={Math.max(16, Y(P.at(-1)!.v) - 12)} textAnchor="end" fontSize={15} fontWeight={700} fill="var(--ink)">
-                      {fala(P.at(-1)!.v)}
-                    </text>
-                  </>
-                ) : (
-                  P.map((q, i) => {
-                    const h = Math.abs(Y(q.v) - Y(0))
-                    const rr = Math.min(4, h, barra / 2)
-                    const cima = q.v >= 0
-                    const x0 = X(i) - barra / 2
-                    const y0 = Y(0)
-                    const y1 = Y(q.v)
-                    const k = cima ? 1 : -1
-                    return <path key={q.k} opacity={em === null || em === i ? 1 : 0.55} fill="var(--m0)" d={`M${x0},${y0}V${y1 + k * rr}Q${x0},${y1} ${x0 + rr},${y1}H${x0 + barra - rr}Q${x0 + barra},${y1} ${x0 + barra},${y1 + k * rr}V${y0}Z`} />
-                  })
-                )}
-              </svg>
-              {s && (
-                <p role="status" className="pointer-events-none absolute top-0 z-10 rounded-lg bg-ink px-3 py-1.5 text-[14.5px] text-papel shadow-lg" style={X(em!) > W / 2 ? { right: W - X(em!) + 12 } : { left: X(em!) + 12 }}>
-                  <b className="block text-[16px] tabular-nums">{fala(s.v)}</b>
-                  {nome(s)}
-                </p>
-              )}
-            </div>
-          )
-        })()
-      )}
-      <details className="mt-3">
-        <summary className="flex min-h-10 items-center font-semibold text-tinta">Ver os valores em tabela</summary>
-        <table className="w-full max-w-lg text-left">
-          <thead>
-            <tr className="border-b border-linha">
-              <th className="py-1.5 pr-3 font-semibold">{porData ? maiuscula(passo) : x?.nome}</th>
-              <th className="py-1.5 text-right font-semibold">{y?.nome ?? 'Linhas'}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {P.map(q => (
-              <tr key={q.k} className="border-b border-linha last:border-0">
-                <td className="py-1.5 pr-3 wrap-anywhere">{nome(q)}</td>
-                <td className="py-1.5 text-right tabular-nums">{fala(q.v)}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      </details>
-    </figure>
-  )
-}
-/** Barras deitadas: cabem nomes compridos sem inclinar o texto */
-function Deitado({ P, lo, hi, W, fala }: { P: { k: string; nome: string; v: number }[]; lo: number; hi: number; W: number; fala: (n: number) => string }) {
-  const nomeW = Math.min(200, W * 0.36)
-  const valor = Math.max(...P.map(q => fala(q.v).length)) * 8.6 + 14
-  const larg = Math.max(40, W - nomeW - valor)
-  const zero = ((0 - lo) / (hi - lo || 1)) * larg
-  return (
-    <ul className="grid gap-0.5">
-      {P.map(q => {
-        const w = (Math.abs(q.v) / (hi - lo || 1)) * larg
-        return (
-          <li key={q.k} title={`${q.nome}: ${fala(q.v)}`} className="flex min-h-9 items-center rounded-lg hover:bg-suave">
-            <span className="flex-none truncate pr-3 text-[15px]" style={{ width: nomeW }}>
-              {q.nome}
-            </span>
-            <span className="relative h-5 flex-none" style={{ width: larg }}>
-              <i aria-hidden className={`absolute inset-y-0 bg-(--m0) ${q.v < 0 ? 'rounded-l-[4px]' : 'rounded-r-[4px]'}`} style={{ left: q.v < 0 ? zero - w : zero, width: Math.max(q.v ? 2 : 0, w) }} />
-            </span>
-            <span className="flex-1 pl-2 text-right text-[15px] tabular-nums">{fala(q.v)}</span>
-          </li>
-        )
-      })}
-    </ul>
+    <Tracado
+      P={P.map(q => ({ ...q, nome: nome(q) }))}
+      forma={g.forma === 'barras' && !porData ? 'deitado' : g.forma}
+      titulo={titulo}
+      fala={fala}
+      curto={curto}
+      rotulo={q => rotulo(q.k)}
+      colunas={[porData ? maiuscula(passo) : (x?.nome ?? ''), y?.nome ?? 'Linhas']}
+    />
   )
 }

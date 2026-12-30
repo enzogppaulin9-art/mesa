@@ -1,12 +1,16 @@
-import { lazy, Suspense, useEffect, useRef, useState } from 'react'
-import type { Tarefa } from '../dados/esquema'
+import { lazy, Suspense, useEffect, useRef, useState, type ComponentType, type LazyExoticComponent } from 'react'
+import { MODULOS, type Modulo, type Tarefa } from '../dados/esquema'
 import { Moldura } from '../elo/Moldura'
 import { Ajustes } from '../modulos/ajustes/Ajustes'
 import { Buscar } from '../modulos/captura/Buscar'
 import { Captura } from '../modulos/captura/Captura'
 import { Entrada } from '../modulos/entrada/Entrada'
+import { FocoAndando } from '../modulos/foco/Andando'
 import { Hoje } from '../modulos/hoje/Hoje'
 import { Lixeira } from '../modulos/lixeira/Lixeira'
+import { Mais } from '../modulos/mais/Mais'
+import { NOMES_MODULO } from '../modulos/nucleo/telas'
+import { Trancado } from '../modulos/nucleo/Trancado'
 import { Nova } from '../modulos/paginas/Nova'
 import { adiantarEditor, Pagina } from '../modulos/paginas/Pagina'
 import { Paginas } from '../modulos/paginas/Paginas'
@@ -16,11 +20,26 @@ import { useHoje } from './aparelho'
 import { Avisos } from './avisos'
 import { Abas, Lateral } from './Barra'
 import { abrirBusca, abrirCaptura, ligaJanelas, type Janela } from './janelas'
-import { TELAS, ir, trocar, useRota } from './rota'
+import { TELAS, ir, trocar, useRota, type Tela } from './rota'
+import { useFechado } from './tranca'
 
 const Importar = lazy(() => import('../modulos/importar/Importar').then(m => ({ default: m.Importar })))
 const Receber = lazy(() => import('../modulos/receber/Receber').then(m => ({ default: m.Receber })))
-const NOMES = { hoje: 'Hoje', tarefas: 'Tarefas', entrada: 'Entrada', faculdade: 'Faculdade', paginas: 'Páginas', p: 'Página', importar: 'Importar', receber: 'Receber', ajustes: 'Ajustes', lixeira: 'Lixeira' }
+const cedo = {
+  Treino: () => import('../modulos/treino/Treino'),
+  Musicas: () => import('../modulos/musicas/Musicas'),
+  Dinheiro: () => import('../modulos/dinheiro/Dinheiro'),
+  Foco: () => import('../modulos/foco/Foco'),
+  Atendimentos: () => import('../modulos/atendimentos/Atendimentos'),
+}
+const TelaModulo: Record<Modulo, LazyExoticComponent<ComponentType<{ arg: string }>>> = {
+  treino: lazy(() => cedo.Treino().then(m => ({ default: m.Treino }))),
+  musicas: lazy(() => cedo.Musicas().then(m => ({ default: m.Musicas }))),
+  dinheiro: lazy(() => cedo.Dinheiro().then(m => ({ default: m.Dinheiro }))),
+  foco: lazy(() => cedo.Foco().then(m => ({ default: m.Foco }))),
+  atendimentos: lazy(() => cedo.Atendimentos().then(m => ({ default: m.Atendimentos }))),
+}
+const NOMES: Record<Tela, string> = { hoje: 'Hoje', tarefas: 'Tarefas', entrada: 'Entrada', faculdade: 'Faculdade', paginas: 'Páginas', mais: 'Mais', p: 'Página', importar: 'Importar', receber: 'Receber', ajustes: 'Ajustes', lixeira: 'Lixeira', ...NOMES_MODULO }
 
 export function App() {
   const { tela, arg } = useRota()
@@ -29,9 +48,13 @@ export function App() {
   const [tarefa, abreTarefa] = useState<Tarefa | null>(null)
   const principal = useRef<HTMLElement>(null)
   // Cada página conta como uma tela: trocar de uma para outra volta ao alto
-  const onde = tela === 'p' ? 'p/' + arg : tela
+  const onde = tela === 'p' || tela === 'treino' ? tela + '/' + arg : tela
   const antes = useRef(onde)
   const fac = tela === 'faculdade'
+  const modulo = MODULOS.find(m => m === tela)
+  const fechada = useFechado(modulo)
+  // Durante o treino, a tela é só dele
+  const fazendo = tela === 'treino' && arg.startsWith('fazer-')
 
   useEffect(() => {
     ligaJanelas(poeJ)
@@ -46,7 +69,10 @@ export function App() {
     }
   }, [onde, fac])
   useEffect(() => {
-    const t = setTimeout(adiantarEditor, 4000)
+    const t = setTimeout(() => {
+      adiantarEditor()
+      for (const f of Object.values(cedo)) f().catch(() => {})
+    }, 4000)
     return () => clearTimeout(t)
   }, [])
 
@@ -69,7 +95,7 @@ export function App() {
       if (e.key.toLowerCase() === 'n') {
         e.preventDefault()
         abrirCaptura()
-      } else if (/^[1-5]$/.test(e.key)) ir(TELAS[+e.key - 1]!)
+      } else if (/^[1-4]$/.test(e.key)) ir(TELAS[+e.key - 1]!)
     }
     addEventListener('hashchange', olha)
     addEventListener('keydown', tecla)
@@ -99,12 +125,25 @@ export function App() {
               <Receber arg={arg} />
             </Suspense>
           )}
+          {tela === 'mais' && <Mais />}
+          {modulo &&
+            (fechada ? (
+              <Trancado nome={NOMES[modulo]} />
+            ) : (
+              <Suspense fallback={null}>
+                {(() => {
+                  const T = TelaModulo[modulo]
+                  return <T key={modulo} arg={arg} />
+                })()}
+              </Suspense>
+            ))}
           {tela === 'ajustes' && <Ajustes />}
           {tela === 'lixeira' && <Lixeira />}
         </main>
-        {!fac && <Abas tela={tela} />}
+        {!fac && !fazendo && <Abas tela={tela} />}
       </div>
       <Moldura visivel={fac} arg={fac ? arg : ''} />
+      <FocoAndando longe={tela !== 'foco' && !fac && !fazendo} />
       <Avisos alto={!fac} />
       {j?.t === 'captura' && <Captura inicial={j.texto} aoFechar={() => poeJ(null)} />}
       {j?.t === 'busca' && <Buscar aoFechar={() => poeJ(a => (a?.t === 'busca' ? null : a))} abreTarefa={abreTarefa} capturar={abrirCaptura} />}

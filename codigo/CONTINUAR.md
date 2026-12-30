@@ -36,7 +36,15 @@ Hoje, Tarefas, Entrada, captura, busca, backup, lixeira, temas e o Caderno por d
 
 **Receber dados sem arquivo.** `#/receber/MESA1.<json do backup comprimido, em base64url>` abre a tela Receber, que mostra o que chegou e junta (`src/dados/recado.ts`). O mesmo texto entra por Páginas, Importar, Colar. Se quem abre o link ainda está na versão antiga, o `sw.js` novo entra na hora e a página recarrega sozinha. Versão nova já baixada entra ao abrir o app ou ao voltar para ele, se não houver diálogo aberto nem texto pela metade. Testes: `receber link` (com `MESA_ANTIGA`) e `receber colar`.
 
+## Fase 3: aprovada, em construção
+Cada módulo é um grupo de planilhas prontas, com ids fixos (`m-...`), mais uma tela própria. Assim filtros, gráficos, exportação e backup já valem para todos.
+- `src/modulos/nucleo`: `sementes.ts` (planilhas, colunas e linhas de partida), `modulo.ts` (cria o que falta, lê as linhas, guarda os ajustes na tabela `ajustes`, que vai no backup). Página com o campo `modulo` não aparece na árvore; coluna de partida não pode ser apagada nem mudar de tipo.
+- Navegação do celular: Hoje, Tarefas, Faculdade, Páginas e Mais (Entrada, módulos, Lixeira, Ajustes).
+- Treino: semana planejada, Dia B nunca no dia de corrida (avisa e oferece o dia livre mais próximo), modo de executar com última marca e descanso pelo relógio, subida de nível, corrida com ritmo, evolução.
+- Músicas: nível (Bronze a Diamante) e base harmônica (BH1 a BH4) são duas escalas separadas. Sorteio de sessão, há mais tempo sem tocar.
+- Dinheiro: valor com sinal (saída negativa), mês, categorias, captura vai direto para lá.
+- Foco: cronômetro por matéria do Caderno. Atendimentos: desligados até ativar em Ajustes; receber lança em Dinheiro. PIN esconde Dinheiro e Atendimentos.
+
 ## Fases seguintes, só com aprovação
-3. Treino e corrida, músicas, dinheiro, foco, atendimentos (desligados até ativar). Em músicas, o nível (Bronze a Diamante) e a base harmônica (BH1 a BH4) são duas escalas separadas.
 4. Metas, hábitos, gráficos e revisão da semana.
 5. Sincronização entre aparelhos, com tela de conflitos.

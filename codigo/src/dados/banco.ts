@@ -1,5 +1,5 @@
 import Dexie, { type EntityTable } from 'dexie'
-import type { Anexo, Base, Entrada, Linha, Pagina, Tabela, Tarefa, Visao } from './esquema'
+import type { Ajuste, Anexo, Base, Entrada, Linha, Pagina, Tabela, Tarefa, Visao } from './esquema'
 
 /** Uma mudança que ainda não foi para outro aparelho. Várias mudanças no mesmo registro viram uma só */
 export interface NaFila {
@@ -36,6 +36,7 @@ class Banco extends Dexie {
   linhas!: EntityTable<Linha, 'id'>
   visoes!: EntityTable<Visao, 'id'>
   anexos!: EntityTable<Anexo, 'id'>
+  ajustes!: EntityTable<Ajuste, 'id'>
   arquivos!: EntityTable<Arquivo, 'id'>
   fila!: EntityTable<NaFila, 'n'>
   fotos!: EntityTable<Foto, 'id'>
@@ -60,6 +61,8 @@ class Banco extends Dexie {
       anexos: 'id, lixo',
       arquivos: 'id',
     })
+    // Fase 3: os módulos são planilhas; só os ajustes deles ganham uma tabela
+    this.version(3).stores({ ajustes: 'id, lixo' })
   }
 }
 

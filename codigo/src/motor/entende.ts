@@ -6,7 +6,7 @@ import { plano } from './texto'
 
 /* Lê uma frase como "entregar relatório sexta 14h" ou "almoço 32,50 pix" e dá um palpite.
    É só regra, sem internet e sem inteligência artificial; quem decide é a pessoa, na tela de captura. */
-export type TipoCaptura = 'tarefa' | 'despesa' | 'nota' | 'ideia'
+export type TipoCaptura = 'tarefa' | 'despesa' | 'nota' | 'ideia' | 'corrida'
 export interface Palpite {
   tipo: TipoCaptura
   titulo: string
@@ -18,6 +18,9 @@ export interface Palpite {
   recebido?: boolean
   forma?: 'Pix' | 'Cartão' | 'Dinheiro'
   dia?: Dia
+  /** Corrida: distância e minutos */
+  km?: number
+  min?: number
 }
 
 const DS = 'domingo|segunda|terca|quarta|quinta|sexta|sabado'
@@ -44,6 +47,8 @@ export function entende(texto: string, agora = new Date(), mats: { id: string; n
     }
   }
 
+  const c = corrida(P, hoje)
+  if (c) return c
   let tipo: TipoCaptura | undefined = pega(/^(tarefa|ideia|nota|despesa)\s*:/, m => m[1] as TipoCaptura)
   const palavra1 = /^[^\p{L}]*(\p{L}+)/u.exec(P)?.[1] ?? ''
   const verbo = palavra1.length > 3 && /(ar|er|ir)$/.test(palavra1) && !NAO_VERBO.test(palavra1)
@@ -170,6 +175,22 @@ export function entende(texto: string, agora = new Date(), mats: { id: string; n
   t ||= T
   o.titulo = t.charAt(0).toUpperCase() + t.slice(1)
   return o
+}
+
+/** "Corri 5 km em 27:30", "corrida 5,2km 30min ontem". Só vale para o que já foi corrido */
+function corrida(P: string, hoje: Dia): Palpite | null {
+  if (!/^(?:hoje |ontem )?(?:corri|corrida)\b/.test(P) || /\bamanha\b/.test(P)) return null
+  const k = /(\d{1,3}(?:[.,]\d{1,2})?) ?(?:km|k|quilometros?)\b/.exec(P)
+  if (!k) return null
+  const r = P.replace(k[0], ' ')
+  const m = /\b(?:(\d{1,2}):)?(\d{1,3}):([0-5]\d)\b/.exec(r)
+  const h = /\b(\d{1,2}) ?h(?: ?(\d{1,2}))?(?: ?min\w*)?\b/.exec(r)
+  const s = /\b(\d{1,3}) ?(?:minutos?|min|m)\b(?: ?e? ?(\d{1,2}) ?s\w*)?/.exec(r)
+  const min = m ? +(m[1] ?? 0) * 60 + +m[2]! + +m[3]! / 60 : h ? +h[1]! * 60 + +(h[2] ?? 0) : s ? +s[1]! + +(s[2] ?? 0) / 60 : undefined
+  // "Corrida 5 km" sem tempo pode ser um plano; "corri 5 km" já aconteceu
+  if (min === undefined && !/\bcorri\b/.test(P)) return null
+  const dia = /\banteontem\b/.test(P) ? somaDias(hoje, -2) : /\bontem\b/.test(P) ? somaDias(hoje, -1) : hoje
+  return { tipo: 'corrida', titulo: 'Corrida', km: Number(k[1]!.replace(',', '.')), min, dia }
 }
 
 const segundaQueVem = (hoje: Dia) => somaDias(hoje, (8 - diaDaSemana(hoje)) % 7 || 7)

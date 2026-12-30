@@ -2,12 +2,13 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { useState } from 'react'
 import { aviso, fazer } from '../../app/avisos'
 import { Cabeca } from '../../app/Cabeca'
+import { useTranca } from '../../app/tranca'
 import { DIAS_LIXO, apagarDeVez, noLixo, restaurarDoLixo } from '../../dados/lixeira'
 import { quantos } from '../../motor/texto'
 import { Botao, Dialogo, Lista, Nada } from '../../ui/ui'
 
 export function Lixeira() {
-  const L = useLiveQuery(noLixo, [])
+  const L = useLiveQuery(noLixo, [useTranca()])
   const [certeza, poe] = useState(false)
   if (!L) return null
   return (

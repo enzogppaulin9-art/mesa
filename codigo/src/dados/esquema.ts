@@ -50,6 +50,8 @@ export type Entrada = z.infer<typeof Entrada>
 
 const idSolto = z.string().regex(/^[\w-]{1,60}$/)
 
+export const MODULOS = ['treino', 'musicas', 'dinheiro', 'foco', 'atendimentos'] as const
+export type Modulo = (typeof MODULOS)[number]
 /** Uma página da árvore. Quando é planilha, a tabela `bases` tem um registro com o mesmo id */
 export const Pagina = z.object({
   ...registro,
@@ -60,6 +62,8 @@ export const Pagina = z.object({
   fav: z.boolean().optional(),
   tags: z.array(z.string().min(1).max(40)).max(30).optional(),
   modelo: z.boolean().optional(),
+  /** Planilha que faz parte de um módulo: fica fora da árvore e abre pela tela dele */
+  modulo: z.enum(MODULOS).optional(),
   /** O conteúdo no formato do editor */
   blocos: z.array(z.unknown()).optional(),
   /** O mesmo conteúdo só em texto, para a busca */
@@ -138,7 +142,11 @@ export type Visao = z.infer<typeof Visao>
 export const Anexo = z.object({ ...registro, nome: z.string().max(300), tipo: z.string().max(120), bytes: z.number().int().min(0), pagina: idSolto.optional() })
 export type Anexo = z.infer<typeof Anexo>
 
-export const ESQUEMAS = { tarefas: Tarefa, entrada: Entrada, paginas: Pagina, bases: Base, linhas: Linha, visoes: Visao, anexos: Anexo }
-export type Registro = { tarefas: Tarefa; entrada: Entrada; paginas: Pagina; bases: Base; linhas: Linha; visoes: Visao; anexos: Anexo }
+/** Escolhas que precisam ir no backup e nos outros aparelhos: a semana de treino, os tempos do foco */
+export const Ajuste = z.object({ ...registro, v: z.unknown() })
+export type Ajuste = z.infer<typeof Ajuste>
+
+export const ESQUEMAS = { tarefas: Tarefa, entrada: Entrada, paginas: Pagina, bases: Base, linhas: Linha, visoes: Visao, anexos: Anexo, ajustes: Ajuste }
+export type Registro = { tarefas: Tarefa; entrada: Entrada; paginas: Pagina; bases: Base; linhas: Linha; visoes: Visao; anexos: Anexo; ajustes: Ajuste }
 export type Tabela = keyof Registro
 export const TABELAS = Object.keys(ESQUEMAS) as Tabela[]

@@ -5,11 +5,15 @@ import { ir } from '../../app/rota'
 import { diaRelativo, horaFalada } from '../../dados/datas'
 import { centavosDe, reais } from '../../dados/dinheiro'
 import { FORMAS } from '../../dados/esquema'
-import { criar } from '../../dados/gravar'
+import { criar, gravar } from '../../dados/gravar'
 import { useCaderno } from '../../elo/caderno'
 import { entende, type Palpite, type TipoCaptura } from '../../motor/entende'
 import { repeteFalado } from '../../motor/repete'
 import { Botao, Dialogo, Escolha, Rotulo } from '../../ui/ui'
+import { categoriaDe, lancaPalpite } from '../dinheiro/contas'
+import { doDia, estadoDe, gravaCorrida, kmFalado, tempo, tipoDe } from '../treino/plano'
+import { useLinhas, useOpcoes } from '../nucleo/ganchos'
+import { garantir, linhasDe } from '../nucleo/modulo'
 import { CamposTarefa } from '../tarefas/Editar'
 
 const TIPOS: [TipoCaptura, string][] = [
@@ -20,7 +24,7 @@ const TIPOS: [TipoCaptura, string][] = [
 ]
 
 /** Guarda um palpite no lugar certo e diz onde ficou */
-export function guardar(p: Palpite, texto: string) {
+export function guardar(p: Palpite, texto: string, categoria?: string) {
   if (p.tipo === 'tarefa') {
     const { titulo, vence, mat } = p
     // Hora e repetição só valem com um dia
@@ -29,7 +33,20 @@ export function guardar(p: Palpite, texto: string) {
     const quando = repete ? `, ${repeteFalado(repete)}` : vence ? ` para ${diaRelativo(vence, hojeDe(p))}${hora ? `, às ${horaFalada(hora)}` : ''}` : ''
     return fazer(criar('tarefas', { titulo: titulo.slice(0, 300), vence, hora, repete, mat, estado: 'aberta' }), `Tarefa guardada${quando}.`)
   }
-  if (p.tipo === 'despesa') return fazer(criar('entrada', { tipo: 'despesa', texto: p.titulo, centavos: p.centavos ?? 0, recebido: p.recebido, forma: p.forma, dia: p.dia }), `${reais(p.centavos ?? 0)} ${p.recebido ? 'recebido' : 'gasto'}, guardado na Entrada.`)
+  if (p.tipo === 'corrida')
+    return fazer(
+      garantir('treino').then(async () => {
+        const dia = p.dia ?? hojeDe(p)
+        const treino = doDia(await linhasDe('m-treinos'), dia).find(l => tipoDe(l) === 'corrida' && estadoDe(l) === 'planejado')
+        return gravar(gravaCorrida({ data: dia, km: p.km!, min: p.min! }, treino).M)
+      }),
+      `Corrida guardada: ${tempo(p.min! / p.km!)} por km.`,
+    )
+  if (p.tipo === 'despesa')
+    return fazer(
+      garantir('dinheiro').then(() => gravar([lancaPalpite(p, categoria)])),
+      `${reais(p.centavos ?? 0)} ${p.recebido ? 'recebidos' : 'gastos'}, guardado em Dinheiro.`,
+    )
   return fazer(criar('entrada', { tipo: p.tipo, texto: texto.trim().replace(/^(nota|ideia)\s*:\s*/i, '') || p.titulo }), p.tipo === 'ideia' ? 'Ideia guardada na Entrada.' : 'Nota guardada na Entrada.')
 }
 let ultimoHoje = ''
@@ -41,10 +58,14 @@ export function Captura({ inicial = '', aoFechar }: { inicial?: string; aoFechar
   const mats = useCaderno()?.mats
   const [texto, poeTexto] = useState(inicial)
   const [tipo, poeTipo] = useState<TipoCaptura | null>(null)
+  const correu = useMemo(() => entende(texto).tipo === 'corrida', [texto])
   // O que a pessoa mexeu à mão vale mais que o palpite
   const [mao, poeMao] = useState<Partial<Palpite>>({})
   const [valor, poeValor] = useState<string | null>(null)
   const [ajusta, poeAjusta] = useState(false)
+  const categorias = useOpcoes('m-dinheiro', 'categoria')
+  const lancados = useLinhas('m-dinheiro')
+  const [cat, poeCat] = useState<string | null>(null)
 
   const p = useMemo(() => {
     const livre = entende(texto, new Date(), mats)
@@ -53,10 +74,11 @@ export function Captura({ inicial = '', aoFechar }: { inicial?: string; aoFechar
     return { ...q, ...mao } as Palpite
   }, [texto, tipo, mao, mats, hoje])
   const centavos = valor === null ? p.centavos : (centavosDe(valor) ?? undefined)
-  const falta = !texto.trim() || (p.tipo === 'despesa' && !centavos)
+  const categoria = cat === null ? categoriaDe(p.titulo, lancados ?? [], id => categorias.some(c => c.id === id)) : cat || undefined
+  const falta = !texto.trim() || (p.tipo === 'despesa' && !centavos) || (p.tipo === 'corrida' && !(p.km && p.min))
   const salva = async () => {
     if (falta) return
-    if (await guardar({ ...p, centavos }, texto)) aoFechar()
+    if (await guardar({ ...p, centavos }, texto, categoria)) aoFechar()
   }
   const lido = [p.vence && diaRelativo(p.vence, hoje), p.vence && p.hora && horaFalada(p.hora), p.vence && p.repete && repeteFalado(p.repete), mats?.find(m => m.id === p.mat)?.nome].filter(Boolean)
 
@@ -79,13 +101,13 @@ export function Captura({ inicial = '', aoFechar }: { inicial?: string; aoFechar
           value={texto}
           onChange={e => poeTexto(e.target.value)}
           onKeyDown={e => {
-            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && (p.tipo === 'tarefa' || p.tipo === 'despesa' || e.ctrlKey || e.metaKey)) {
+            if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing && (p.tipo === 'tarefa' || p.tipo === 'despesa' || p.tipo === 'corrida' || e.ctrlKey || e.metaKey)) {
               e.preventDefault()
               salva()
             }
           }}
         />
-        <Escolha rotulo="Tipo" valor={p.tipo} opcoes={TIPOS} muda={t => poeTipo(t)} />
+        <Escolha rotulo="Tipo" valor={p.tipo} opcoes={correu ? [['corrida', 'Corrida'], ...TIPOS.slice(0, 3)] : TIPOS} muda={t => poeTipo(t)} />
         {p.tipo === 'tarefa' && texto.trim() && (
           <div>
             <p className="font-semibold wrap-anywhere">{p.titulo}</p>
@@ -101,6 +123,12 @@ export function Captura({ inicial = '', aoFechar }: { inicial?: string; aoFechar
               </div>
             )}
           </div>
+        )}
+        {p.tipo === 'corrida' && (
+          <p>
+            <b className="font-semibold">{kmFalado(p.km!)}</b>
+            {p.min ? <> em {tempo(p.min)}, {tempo(p.min / p.km!)} por km, {diaRelativo(p.dia ?? hoje, hoje)}.</> : '. Falta o tempo: escreva, por exemplo, “em 27:30”.'}
+          </p>
         )}
         {p.tipo === 'despesa' && (
           <div className="grid gap-4">
@@ -127,14 +155,26 @@ export function Captura({ inicial = '', aoFechar }: { inicial?: string; aoFechar
               ]}
               muda={v => poeMao(a => ({ ...a, recebido: v === 'entrou' || undefined }))}
             />
-            <Rotulo t="Forma">
-              <select className="campo" value={p.forma ?? ''} onChange={e => poeMao(a => ({ ...a, forma: (e.target.value || undefined) as Palpite['forma'] }))}>
-                <option value="">Não informar</option>
-                {FORMAS.map(f => (
-                  <option key={f}>{f}</option>
-                ))}
-              </select>
-            </Rotulo>
+            <div className="grid grid-cols-2 gap-3">
+              <Rotulo t="Categoria">
+                <select className="campo" value={categoria ?? ''} onChange={e => poeCat(e.target.value)}>
+                  <option value="">Sem categoria</option>
+                  {categorias.map(c => (
+                    <option key={c.id} value={c.id}>
+                      {c.nome}
+                    </option>
+                  ))}
+                </select>
+              </Rotulo>
+              <Rotulo t="Forma">
+                <select className="campo" value={p.forma ?? ''} onChange={e => poeMao(a => ({ ...a, forma: (e.target.value || undefined) as Palpite['forma'] }))}>
+                  <option value="">Não informar</option>
+                  {FORMAS.map(f => (
+                    <option key={f}>{f}</option>
+                  ))}
+                </select>
+              </Rotulo>
+            </div>
           </div>
         )}
         <footer className="flex items-center justify-between gap-3">

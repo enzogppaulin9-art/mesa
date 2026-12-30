@@ -1,3 +1,4 @@
+import { colunaFixa } from '../nucleo/sementes'
 import { ArrowDown, ArrowDownAZ, ArrowLeft, ArrowRight, ArrowUpAZ, EyeOff, Plus, Trash2, X } from 'lucide-react'
 import { useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { aviso, fazer } from '../../app/avisos'
@@ -31,6 +32,8 @@ export function EditarColuna({ a, id, visao, aoFechar }: { a: Aberta; id: string
   const outras = [...(paginas?.values() ?? [])].filter(p => p.tipo === 'planilha' && !p.lixo && bases?.has(p.id)).sort((x, y) => x.nome.localeCompare(y.nome, 'pt-BR'))
   const relacoes = b.colunas.filter(k => k.tipo === 'relacao' && k.rel && k.id !== c.id)
   const alvo = relacoes.find(k => k.id === c.junta?.por)
+  // Uma tela de módulo depende desta coluna: o nome muda à vontade, o tipo não
+  const fixa = !!velha && colunaFixa(b.id, velha.id)
   const usos = velha ? quemUsa(b.id, velha.id) : []
 
   const salvar = async () => {
@@ -85,7 +88,7 @@ export function EditarColuna({ a, id, visao, aoFechar }: { a: Aberta; id: string
           <input data-foco={velha ? undefined : ''} className="campo" value={c.nome} maxLength={120} onChange={e => (muda({ nome: e.target.value }), poeErro(''))} />
         </Rotulo>
         <Rotulo t="Tipo">
-          <select className="campo" value={c.tipo} onChange={e => (muda({ tipo: e.target.value as Tipo, ...(e.target.value === 'resumo' && !c.junta && relacoes[0] ? { junta: { por: relacoes[0].id, op: 'conta' } } : {}) }), poeErro(''))}>
+          <select className="campo" disabled={fixa} value={c.tipo} onChange={e => (muda({ tipo: e.target.value as Tipo, ...(e.target.value === 'resumo' && !c.junta && relacoes[0] ? { junta: { por: relacoes[0].id, op: 'conta' } } : {}) }), poeErro(''))}>
             {(Object.keys(NOMES_TIPO) as Tipo[]).filter(t => t !== 'resumo' || relacoes.length || c.tipo === 'resumo').map(t => (
               <option key={t} value={t}>
                 {NOMES_TIPO[t]}
@@ -97,7 +100,7 @@ export function EditarColuna({ a, id, visao, aoFechar }: { a: Aberta; id: string
         {c.tipo === 'formula' && <EditarFormula a={a} c={c} f={f} muda={s => (poeF(s), poeErro(''))} />}
         {c.tipo === 'relacao' && (
           <Rotulo t="Ligar com">
-            <select className="campo" value={c.rel ?? ''} onChange={e => muda({ rel: e.target.value || undefined })}>
+            <select className="campo" disabled={fixa} value={c.rel ?? ''} onChange={e => muda({ rel: e.target.value || undefined })}>
               <option value="">Escolha a planilha</option>
               {outras.map(p => (
                 <option key={p.id} value={p.id}>
@@ -190,7 +193,7 @@ export function EditarColuna({ a, id, visao, aoFechar }: { a: Aberta; id: string
           <SoIcone rotulo="Esconder nesta visão" onClick={() => fazer(mudar('visoes', visao.id, { ocultas: [...(visao.ocultas ?? []), c.id] }), 'Coluna escondida nesta visão.').then(aoFechar)}>
             <EyeOff size={20} aria-hidden />
           </SoIcone>
-          {b.colunas.length > 1 && (
+          {b.colunas.length > 1 && !fixa && (
             <Botao jeito="risco" className="ml-auto" onClick={() => poeCerteza(true)}>
               <Trash2 size={18} aria-hidden /> Apagar
             </Botao>

@@ -1,7 +1,7 @@
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useEffect, useState, type ReactNode } from 'react'
 import { entrarNova, instalar, procurar, useAparelho } from '../../app/aparelho'
-import { aviso } from '../../app/avisos'
+import { aviso, fazer } from '../../app/avisos'
 import { Cabeca } from '../../app/Cabeca'
 import { ir } from '../../app/rota'
 import { emTelaCheia, poeReserva, useReserva } from '../../app/teclado'
@@ -13,7 +13,10 @@ import { momento } from '../../dados/datas'
 import { useCaderno } from '../../elo/caderno'
 import { quantos } from '../../motor/texto'
 import { Botao, Dialogo, Escolha } from '../../ui/ui'
+import { useAjuste } from '../nucleo/ganchos'
+import { poeAjuste } from '../nucleo/modulo'
 import { salvarBackup } from './backup'
+import { Pin } from './Pin'
 
 const Parte = ({ titulo, children }: { titulo: string; children: ReactNode }) => (
   <section className="border-t border-linha py-6 first:border-0 first:pt-0">
@@ -31,6 +34,7 @@ export function Ajustes() {
   const [dizVersao, poeVersao] = useState('')
   const anexos = useLiveQuery(() => espacoAnexos(), [])
   const reserva = useReserva()
+  const atende = useAjuste('atendimentos', { ligado: false })
   const ultima = useLiveQuery(() => leConf<number>('ultimaCopia'), [])
   const fotos = useLiveQuery(async () => (await bd.fotos.orderBy('quando').reverse().toArray()).map(({ dados: _, ...f }) => f), [])
   const [espaco, poeEspaco] = useState<{ usado: number; guarda: boolean } | null>(null)
@@ -76,6 +80,18 @@ export function Ajustes() {
               ['escuro', 'Escuro'],
             ]}
           />
+        </Parte>
+
+        <Parte titulo="Atendimentos">
+          <label className="flex min-h-11 items-center gap-3">
+            <input type="checkbox" className="size-6 flex-none accent-(--azul)" checked={!!atende?.ligado} onChange={e => fazer(poeAjuste('atendimentos', { ligado: e.target.checked }))} />
+            <span>Mostrar a agenda de clientes e serviços no menu</span>
+          </label>
+          <p className="mt-1 text-ink2">Desligar só esconde: horários, clientes e serviços continuam guardados.</p>
+        </Parte>
+
+        <Parte titulo="PIN">
+          <Pin />
         </Parte>
 
         <Parte titulo="Backup">
@@ -198,7 +214,7 @@ export function Ajustes() {
             {[
               ['Ctrl + K', 'Buscar ou guardar'],
               ['N', 'Capturar'],
-              ['1 a 4', 'Hoje, Tarefas, Entrada e Faculdade'],
+              ['1 a 4', 'Hoje, Tarefas, Faculdade e Páginas'],
             ].map(([k, t]) => (
               <div key={k} className="contents">
                 <dt className="font-semibold">{k}</dt>

@@ -18,7 +18,7 @@ export function Paginas({ arg }: { arg: string }) {
   try {
     if (arg.startsWith('tag-')) tag = decodeURIComponent(arg.slice(4))
   } catch {}
-  const boas = L.filter(p => !p.modelo)
+  const boas = L.filter(p => !p.modelo && !p.modulo)
   const fav = boas.filter(p => p.fav).sort(naOrdem)
   const modelos = L.filter(p => p.modelo)
   const T = tagsDe(P)

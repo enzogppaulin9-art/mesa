@@ -15,7 +15,7 @@ export const naOrdem = (a: Ficha, b: Ficha) => a.ordem - b.ordem || a.criado - b
 export function filhas(P: Todas): Map<string, Ficha[]> {
   const F = new Map<string, Ficha[]>()
   for (const p of P.values()) {
-    if (p.lixo || p.modelo) continue
+    if (p.lixo || p.modelo || p.modulo) continue
     const pai = p.pai && P.get(p.pai)
     const k = pai && !pai.lixo && !pai.modelo ? pai.id : ''
     const l = F.get(k)
@@ -49,7 +49,7 @@ export function destinos(P: Todas, id: string): Ficha[] {
   const fora = new Set([id])
   const anda = (i: string) => F.get(i)?.forEach(f => fora.add(f.id) && anda(f.id))
   anda(id)
-  return [...P.values()].filter(p => !p.lixo && !p.modelo && !fora.has(p.id))
+  return [...P.values()].filter(p => !p.lixo && !p.modelo && !p.modulo && !fora.has(p.id))
 }
 export const mover = (id: string, pai?: string) => mudar('paginas', id, { pai, ordem: ordemNova(lojaPaginas.dados, pai) })
 /** Sobe ou desce entre as irmãs. Renumera todas, para a ordem nunca empatar */
@@ -81,7 +81,7 @@ export async function copiar(id: string, muda: Partial<Pick<Pagina, 'nome' | 'pa
   for (const p of P) {
     const { id: _, criado: _c, mod: _m, r: _r, lixo: _l, fav: _f, ...c } = p
     const topo = p.id === id
-    M.push({ tabela: 'paginas', id: de.get(p.id)!, campos: { ...troca(c), modelo: undefined, ...(topo ? { ordem: ordemNova(lojaPaginas.dados, muda.pai), pai: undefined, ...muda } : {}) } })
+    M.push({ tabela: 'paginas', id: de.get(p.id)!, campos: { ...troca(c), modelo: undefined, modulo: undefined, ...(topo ? { ordem: ordemNova(lojaPaginas.dados, muda.pai), pai: undefined, ...muda } : {}) } })
     const b = p.tipo === 'planilha' && (await bd.bases.get(p.id))
     if (b) M.push({ tabela: 'bases', id: de.get(p.id)!, campos: { colunas: troca(b.colunas), total: b.total && troca(b.total) } })
   }

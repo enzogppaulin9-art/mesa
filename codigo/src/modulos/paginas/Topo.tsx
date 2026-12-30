@@ -1,4 +1,5 @@
 import { ArrowDown, ArrowUp, Copy, CornerUpRight, Ellipsis, LayoutTemplate, Plus, Star, Tag, Trash2, X } from 'lucide-react'
+import { NOMES_MODULO } from '../nucleo/telas'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { aviso, fazer } from '../../app/avisos'
 import { ir } from '../../app/rota'
@@ -30,8 +31,8 @@ export function Topo({ p, P, mais }: { p: Ficha; P: Todas; mais?: (fechar: () =>
     <header className="mb-4">
       <div className="flex min-h-11 items-center gap-1">
         <nav aria-label="Caminho" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto text-[15px] whitespace-nowrap text-ink2">
-          <a href="#/paginas" className="rounded-lg px-1.5 py-2 hover:bg-suave hover:text-ink">
-            Páginas
+          <a href={'#/' + (p.modulo ?? 'paginas')} className="rounded-lg px-1.5 py-2 hover:bg-suave hover:text-ink">
+            {p.modulo ? NOMES_MODULO[p.modulo] : 'Páginas'}
           </a>
           {C.map(x => (
             <span key={x.id} className="flex items-center gap-1">
@@ -65,7 +66,7 @@ export function Topo({ p, P, mais }: { p: Ficha; P: Todas; mais?: (fechar: () =>
         <Dialogo titulo={nomeDe(p).slice(0, 60)} aoFechar={() => poeMenu(false)}>
           <ul className="-mx-2">
             {mais?.(() => poeMenu(false))}
-            {!p.modelo && (
+            {!p.modelo && !p.modulo && (
               <>
                 <ItemMenu icone={<Plus size={20} aria-hidden />} faz={() => (poeMenu(false), novaAqui(p.id))}>
                   Nova página dentro desta
@@ -95,7 +96,7 @@ export function Topo({ p, P, mais }: { p: Ficha; P: Todas; mais?: (fechar: () =>
             >
               {p.modelo ? 'Criar página com este modelo' : 'Duplicar'}
             </ItemMenu>
-            {!p.modelo && (
+            {!p.modelo && !p.modulo && (
               <ItemMenu
                 icone={<LayoutTemplate size={20} aria-hidden />}
                 faz={async () => {
@@ -112,19 +113,21 @@ export function Topo({ p, P, mais }: { p: Ficha; P: Todas; mais?: (fechar: () =>
                 Guardar como modelo
               </ItemMenu>
             )}
-            <ItemMenu
-              risco
-              icone={<Trash2 size={20} aria-hidden />}
-              faz={async () => {
-                poeMenu(false)
-                const n = (F => (function anda(i: string): number {
-                  return (F.get(i) ?? []).reduce((s, x) => s + 1 + anda(x.id), 0)
-                })(p.id))(filhas(P))
-                if (await fazer(excluirPagina(p.id), n ? `Na lixeira, com ${quantos(n, 'página', 'páginas')} dentro.` : 'Na lixeira por 30 dias.')) ir(C.length ? abre(C.at(-1)!.id) : 'paginas')
-              }}
-            >
-              Excluir
-            </ItemMenu>
+            {!p.modulo && (
+              <ItemMenu
+                risco
+                icone={<Trash2 size={20} aria-hidden />}
+                faz={async () => {
+                  poeMenu(false)
+                  const n = (F => (function anda(i: string): number {
+                    return (F.get(i) ?? []).reduce((s, x) => s + 1 + anda(x.id), 0)
+                  })(p.id))(filhas(P))
+                  if (await fazer(excluirPagina(p.id), n ? `Na lixeira, com ${quantos(n, 'página', 'páginas')} dentro.` : 'Na lixeira por 30 dias.')) ir(C.length ? abre(C.at(-1)!.id) : 'paginas')
+                }}
+              >
+                Excluir
+              </ItemMenu>
+            )}
           </ul>
         </Dialogo>
       )}

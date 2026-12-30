@@ -1,4 +1,6 @@
 import { FileDown } from 'lucide-react'
+import { useFechado } from '../../app/tranca'
+import { Trancado } from '../nucleo/Trancado'
 import { lazy, Suspense, useEffect, useMemo, useState } from 'react'
 import { ir } from '../../app/rota'
 import { bd } from '../../dados/banco'
@@ -20,6 +22,7 @@ export const adiantarEditor = () => void import('./Editor').catch(() => {})
 export function Pagina({ id }: { id: string }) {
   const P = usePaginas()
   const p = P?.get(id)
+  const fechada = useFechado(p?.modulo)
   useEffect(() => {
     if (p) document.title = `${nomeDe(p)}, Mesa`
   }, [p?.nome])
@@ -31,6 +34,7 @@ export function Pagina({ id }: { id: string }) {
         <Botao onClick={() => ir('paginas')}>Ver todas as páginas</Botao>
       </>
     )
+  if (p.modulo && fechada) return <Trancado nome={nomeDe(p)} />
   if (p.lixo)
     return (
       <>

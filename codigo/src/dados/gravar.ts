@@ -18,8 +18,8 @@ const igual = (a: unknown, b: unknown) => a === b || JSON.stringify(a) === JSON.
 
 /** Avisa quem mantém dados na memória (as planilhas abertas) depois que tudo foi gravado */
 export type Aviso = { tabela: Tabela; id: string; novo: unknown }[]
-const ouvintes = new Set<(a: Aviso) => void>()
-export const aoGravar = (f: (a: Aviso) => void) => {
+const ouvintes = new Set<(a: Aviso) => unknown>()
+export const aoGravar = (f: (a: Aviso) => unknown) => {
   ouvintes.add(f)
   return () => void ouvintes.delete(f)
 }
