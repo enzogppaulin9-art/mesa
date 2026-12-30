@@ -5,16 +5,16 @@ import type { Coluna, Valor, Visao } from '../../dados/esquema'
 import { gravar, type Mudanca } from '../../dados/gravar'
 import { novoId } from '../../dados/relogio'
 import type { Aberta } from '../../dados/useMotor'
-import { aDireita, lerCelula, mostrar, paraEditar, type Motor } from '../../motor/base'
+import { aDireita, Data, lerCelula, mostrar, paraEditar, type Motor } from '../../motor/base'
 import { juntar } from '../../motor/formula'
 import { quantos } from '../../motor/texto'
 import { lerCsv } from '../../planilha/csv'
 import { anotar, comOpcao, desfazerUltimo, mudarCelula, mudarColunas, novaLinha } from './acoes'
+import { deHoje, justa, largura, queCresce } from './largura'
 import { calculada, guardarTexto, Ligar, Mostra, Opcoes } from './campos'
 
 const ALT = 44
 const CALHA = 48
-export const largura = (c: Coluna) => c.larg ?? ({ texto: 220, numero: 110, moeda: 130, data: 130, caixa: 90, escolha: 150, varias: 190, link: 190, relacao: 190, formula: 150, resumo: 150 } as const)[c.tipo]
 
 type Item = { g: string; n: number } | { i: number }
 interface Ponto {
@@ -31,8 +31,8 @@ interface Props {
   abrirLinha: (id: string) => void
   abrirColuna: (id: string | null) => void
   abrirTotal: (id: string) => void
-  /** Dentro de um quadro do Painel: altura na tela, tamanho em relação ao normal e a linha que aparece primeiro */
-  mini?: { alt: number; zoom: number; na?: number }
+  /** Dentro de um quadro do Painel: altura na tela, tamanho em relação ao normal e a coluna de data, para já abrir em hoje */
+  mini?: { alt: number; zoom: number; dia?: string }
 }
 
 /** A tabela. Só desenha as linhas que estão na tela, por isso milhares delas não pesam */
@@ -75,12 +75,20 @@ export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColu
     addEventListener('resize', mede)
     return () => removeEventListener('resize', mede)
   }, [visao.id, naAltura])
-  // Cronograma: abre já no dia de hoje, com uma linha de folga
+  // Cronograma: abre já em hoje ou, sem nada hoje, no próximo dia que tiver. O título do grupo aparece junto
+  const foi = useRef(false)
   useLayoutEffect(() => {
-    if (mini?.na && caixa.current) caixa.current.scrollTop = Math.max(0, mini.na - 1) * ALT
-  }, [mini?.na])
+    if (foi.current || !mini?.dia || a.vindo || !itens.length || !caixa.current) return
+    foi.current = true
+    const k = deHoje(itens.map(x => ('i' in x ? m.valor(p.id, x.i, mini.dia!) : null)).map(v => (v instanceof Data ? v.iso : '')), m.hoje)
+    if (k > 0) caixa.current.scrollTop = (k - 1) * ALT
+  }, [mini?.dia, a.vindo, itens])
 
-  const larguras = C.map(c => (arrasta?.id === c.id ? arrasta.larg : largura(c)))
+  // No quadro do Painel, a coluna que a pessoa nunca alargou ocupa só o que o conteúdo dela pede
+  const justas = useMemo(() => (mini ? new Map(C.filter(c => !c.larg).map(c => [c.id, justa(c, L.slice(0, 300).map(i => (c.tipo === 'caixa' ? '' : mostrar(m.valor(p.id, i, c.id), c))))])) : null), [!mini, C, L, m, p.linhas])
+  const larguras = C.map(c => (arrasta?.id === c.id ? arrasta.larg : (justas?.get(c.id) ?? largura(c))))
+  const cresce = justas ? C.findIndex(c => c.id === queCresce(C, justas)) : -1
+  const tam = (k: number, w = larguras[k]) => (k === cresce ? { flex: `1 0 ${w}px` } : { width: w })
   const total = CALHA + larguras.reduce((s, x) => s + x, 0) + 56
   const de = Math.max(0, Math.floor(topo / ALT) - 6)
   const ate = Math.min(itens.length, Math.ceil((topo + alt) / ALT) + 6)
@@ -266,7 +274,7 @@ export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColu
     e.preventDefault()
     e.stopPropagation()
     const x0 = e.clientX
-    const w0 = largura(c)
+    const w0 = larguras[C.indexOf(c)] ?? largura(c)
     const alvo = e.currentTarget
     alvo.setPointerCapture(e.pointerId)
     let larg = w0
@@ -349,7 +357,7 @@ export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColu
             {C.map((c, k) => {
               const o = ordem.get(c.id)
               return (
-                <div key={c.id} role="columnheader" aria-colindex={k + 1} aria-sort={o ? (o.desc ? 'descending' : 'ascending') : undefined} className={`relative flex flex-none bg-suave ${k ? '' : 'z-10 md:sticky md:left-12'}`} style={{ width: larguras[k] }}>
+                <div key={c.id} role="columnheader" aria-colindex={k + 1} aria-sort={o ? (o.desc ? 'descending' : 'ascending') : undefined} className={`relative flex flex-none bg-suave ${k ? '' : 'z-10 md:sticky md:left-12'}`} style={tam(k)}>
                   <button type="button" onClick={() => abrirColuna(c.id)} className="flex min-w-0 flex-1 items-center gap-1 px-3 text-left text-[15px] font-semibold hover:bg-forte">
                     <span className="truncate">{c.nome}</span>
                     {o && (o.desc ? <ArrowDown size={15} aria-hidden className="flex-none" /> : <ArrowUp size={15} aria-hidden className="flex-none" />)}
@@ -393,6 +401,7 @@ export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColu
                 y={y}
                 C={C}
                 W={larguras.join(',')}
+                cresce={cresce}
                 c1={nela ? faixa.c1 : -1}
                 c2={nela ? faixa.c2 : -1}
                 foco={sel?.l === l ? sel.c : -1}
@@ -412,10 +421,11 @@ export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColu
             <div role="row" className="sticky z-20 flex border-t border-linha bg-suave font-semibold" style={{ bottom: 0, height: ALT, marginTop: (itens.length + 1) * ALT }}>
               <span className="sticky left-0 z-20 flex-none bg-suave" style={{ width: CALHA }} />
               {C.map((c, k) => (
-                <button key={c.id} type="button" role="gridcell" aria-label={`Total de ${c.nome}: ${verTotal(c) || 'nenhum'}. Mudar`} onClick={() => abrirTotal(c.id)} className={`flex flex-none items-center bg-suave px-3 hover:bg-forte ${k ? '' : 'md:sticky md:left-12'} ${k ? 'justify-end text-right' : ''}`} style={{ width: larguras[k] }}>
+                <button key={c.id} type="button" role="gridcell" aria-label={`Total de ${c.nome}: ${verTotal(c) || 'nenhum'}. Mudar`} onClick={() => abrirTotal(c.id)} className={`flex flex-none items-center bg-suave px-3 hover:bg-forte ${k ? '' : 'md:sticky md:left-12'} ${k ? 'justify-end text-right' : ''}`} style={tam(k)}>
                   <span className="truncate tabular-nums">{verTotal(c)}</span>
                 </button>
               ))}
+              {cresce >= 0 && <span className="w-14 flex-none" />}
             </div>
           )}
         </div>
@@ -433,6 +443,7 @@ interface PropsLinha {
   y: number
   C: Coluna[]
   W: string
+  cresce: number
   c1: number
   c2: number
   foco: number
@@ -450,7 +461,7 @@ interface Agir {
   toca: (l: number, c: number, e: React.MouseEvent) => void
 }
 const LinhaGrade = memo(
-  function LinhaGrade({ m, b, i, l, y, C, W, c1, c2, foco, edita, s, id, h }: PropsLinha) {
+  function LinhaGrade({ m, b, i, l, y, C, W, cresce, c1, c2, foco, edita, s, id, h }: PropsLinha) {
     const larg = W.split(',').map(Number)
     return (
       <div role="row" aria-rowindex={l + 2} className="group absolute left-0 flex w-full border-b border-linha" style={{ top: y, height: ALT }}>
@@ -467,7 +478,7 @@ const LinhaGrade = memo(
               aria-selected={dentro}
               onClick={e => edita !== c.id && h.current.toca(l, k, e)}
               className={`flex flex-none items-center overflow-hidden ${edita === c.id ? '' : 'px-3'} ${k ? '' : 'md:sticky md:left-12 md:z-5'} ${dentro && !(foco === k && c1 === c2) ? 'bg-forte' : 'bg-papel'} ${foco === k ? 'outline-2 -outline-offset-2 outline-azul' : ''} ${c.tipo === 'caixa' ? 'justify-center' : aDireita(m.valor(b, i, c.id), c) ? 'justify-end tabular-nums' : ''}`}
-              style={{ width: larg[k] }}
+              style={k === cresce ? { flex: `1 0 ${larg[k]}px` } : { width: larg[k] }}
             >
               {edita === c.id ? (
                 <input
@@ -492,8 +503,10 @@ const LinhaGrade = memo(
             </div>
           )
         })}
+        {/* O lugar do botão de nova coluna, para o que cresce ficar alinhado com o cabeçalho */}
+        {cresce >= 0 && <span className="w-14 flex-none" />}
       </div>
     )
   },
-  (a, z) => a.m === z.m && a.i === z.i && a.l === z.l && a.y === z.y && a.C === z.C && a.W === z.W && a.c1 === z.c1 && a.c2 === z.c2 && a.foco === z.foco && a.edita === z.edita && a.s === z.s && a.b === z.b && a.id === z.id,
+  (a, z) => a.m === z.m && a.i === z.i && a.l === z.l && a.y === z.y && a.C === z.C && a.W === z.W && a.cresce === z.cresce && a.c1 === z.c1 && a.c2 === z.c2 && a.foco === z.foco && a.edita === z.edita && a.s === z.s && a.b === z.b && a.id === z.id,
 )

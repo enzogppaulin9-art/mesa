@@ -113,18 +113,35 @@ function tabela(a: Aba, cab: number, fim: number, nome: string): Tab {
 function terminar(a: Aba, t: Tab) {
   const quantas = (l: number) => t.colunas.filter(k => cheia(a.cel[l]?.[k.c])).length
   const larga = (l: number) => a.mescladas.some(m => m.l1 <= l && m.l2 >= l && m.c2 - m.c1 >= 2)
+  // Só o que é texto de verdade: em CSV, a data do dia também chega como texto
+  const letreiros = (l: number) => t.colunas.flatMap(k => {
+    const c = a.cel[l]?.[k.c]
+    return typeof c?.v === 'string' && !c.f && c.v.trim() && lerData(c.v) === null ? [{ c: k.c, v: c.v }] : []
+  })
   // Título de grupo: quase tudo vazio e um texto comprido, em uma tabela de várias colunas
   const ehTitulo = (l: number) => {
     if (t.colunas.length < 4 || quantas(l) > 2) return false
-    const s = t.colunas.map(k => a.cel[l]?.[k.c]).filter(c => typeof c?.v === 'string' && !c.f)
-    return s.length === 1 && (larga(l) || String(s[0]!.v).length > 24)
+    const s = letreiros(l)
+    return s.length === 1 && (larga(l) || s[0]!.v.length > 24)
   }
   const T = t.linhas.filter(ehTitulo)
   if (T.length && (T.length > 1 || T[0] === t.linhas[0])) {
     const S = new Set(T)
     let atual = ''
+    // O título em que a pessoa também marcou algo (um "Feito" no dia inteiro) ainda é título: está na mesma coluna
+    // e tem o mesmo feitio dos outros. O que ela marcou vai junto, no fim
+    const feitio = (x: { c: number; v: string }) => `${x.c}|${x.v.replace(/\p{L}+/gu, 'a').replace(/\d+/g, '0')}`
+    const iguais = new Set(T.map(l => feitio(letreiros(l)[0]!)))
+    const nome = new Map(T.map(l => [l, letreiros(l)[0]!.v]))
     for (const l of t.linhas) {
-      if (S.has(l)) atual = t.colunas.map(k => a.cel[l]?.[k.c]?.v).find(v => typeof v === 'string') as string
+      if (S.has(l) || quantas(l) > 3) continue
+      const X = letreiros(l)
+      if (X.length < 2 || X[0]!.v.length <= 24 || !iguais.has(feitio(X[0]!))) continue
+      S.add(l)
+      nome.set(l, X.map(x => x.v).join(' · '))
+    }
+    for (const l of t.linhas) {
+      if (S.has(l)) atual = nome.get(l)!
       else if (atual) t.grupos.set(l, atual)
     }
     t.linhas = t.linhas.filter(l => !S.has(l))

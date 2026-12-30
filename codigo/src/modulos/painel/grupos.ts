@@ -50,3 +50,20 @@ export function medidas(q: DoQuadro | undefined, tela: 'celular' | 'larga'): { a
   const [alt, zoom] = tela === 'celular' ? [250, 0.66] : [340, 0.84]
   return { alt: Math.round(alt * ALTURA[q?.alt ?? 'medio']), zoom: Math.round(zoom * LETRA[q?.letra ?? 'normal'] * 100) / 100 }
 }
+
+/** Colunas que só repetem o que o título do grupo já diz, como a data em um cronograma agrupado por dia.
+    Uma ou outra linha fora do padrão (até 5%) não muda isso: a ficha da linha mostra tudo */
+export function repetidas(L: number[], por: string, C: string[], v: (i: number, c: string) => string): Set<string> {
+  const fora = new Map(C.map(c => [c, 0]))
+  const G = new Map<string, number>()
+  for (const i of L) {
+    const g = v(i, por)
+    const um = G.get(g) ?? i
+    G.set(g, um)
+    for (const [c, n] of fora) {
+      const x = v(i, c)
+      if (!x || v(um, c) !== x) fora.set(c, n + 1)
+    }
+  }
+  return new Set(G.size > 1 && L.length >= G.size * 2 ? C.filter(c => fora.get(c)! <= L.length * 0.05) : [])
+}

@@ -1,6 +1,7 @@
 import { ArrowDownAZ, ArrowUpAZ, Plus, Trash2, X } from 'lucide-react'
 import { useId } from 'react'
 import { fazer } from '../../app/avisos'
+import { useJa } from '../../app/ja'
 import type { Base, Coluna, Grupo, Regra, Valor, Visao } from '../../dados/esquema'
 import { mudar } from '../../dados/gravar'
 import { ehGrupo, feitio, OPS, OPS_DE, type Op } from '../../motor/filtro'
@@ -12,15 +13,16 @@ export const filtraveis = (b: Base) => b.colunas.filter(c => c.tipo !== 'relacao
 
 /** Filtro da visão: regras juntas por E ou por OU, e grupos dentro de grupos */
 export function Filtrar({ b, visao, aoFechar }: { b: Base; visao: Visao; aoFechar: () => void }) {
-  const g: Grupo = visao.filtro ?? { e: 'e', L: [] }
-  const poe = (x: Grupo) => mudarVisao(visao, { filtro: x.L.length ? x : undefined })
+  const [filtro, poeFiltro] = useJa(visao.filtro, x => mudarVisao(visao, { filtro: x }))
+  const g: Grupo = filtro ?? { e: 'e', L: [] }
+  const poe = (x: Grupo) => poeFiltro(x.L.length ? x : undefined)
   return (
     <Dialogo titulo="Filtrar" aoFechar={aoFechar}>
       {!g.L.length && <Nada>Sem filtro: todas as linhas aparecem.</Nada>}
       <UmGrupo b={b} g={g} poe={poe} fundo={0} />
       <footer className="mt-5 flex justify-between gap-2">
         {g.L.length ? (
-          <Botao jeito="risco" onClick={() => mudarVisao(visao, { filtro: undefined })}>
+          <Botao jeito="risco" onClick={() => poeFiltro(undefined)}>
             Limpar
           </Botao>
         ) : (
@@ -153,8 +155,9 @@ function Quanto({ c, v, poe }: { c: Coluna; v?: Valor; poe: (v: Valor | undefine
 
 /** Ordem por várias colunas: a segunda desempata a primeira */
 export function Ordenar({ b, visao, aoFechar }: { b: Base; visao: Visao; aoFechar: () => void }) {
-  const O = visao.ordens ?? []
-  const poe = (L: typeof O) => mudarVisao(visao, { ordens: L.length ? L : undefined })
+  const [ordens, poeOrdens] = useJa(visao.ordens, x => mudarVisao(visao, { ordens: x }))
+  const O = ordens ?? []
+  const poe = (L: typeof O) => poeOrdens(L.length ? L : undefined)
   const livres = filtraveis(b).filter(c => !O.some(o => o.col === c.id))
   return (
     <Dialogo titulo="Ordenar" aoFechar={aoFechar}>

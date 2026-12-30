@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 import type { Base, Linha, Pagina, Tarefa } from '../src/dados/esquema'
 import type { Resumo } from '../src/elo/caderno'
 import { eventos, ladoALado, type Evento, type Fontes } from '../src/modulos/agenda/eventos'
-import { abaInicial, grupos, medidas } from '../src/modulos/painel/grupos'
+import { deHoje, justa } from '../src/modulos/planilhas/largura'
+import { abaInicial, grupos, medidas, repetidas } from '../src/modulos/painel/grupos'
 
 const as = (d: number, h: number, m = 0) => +new Date(2026, 11, d, h, m)
 const vazio: Fontes = { T: [], cad: null, marcados: [], treinos: [] }
@@ -61,5 +62,25 @@ describe('painel', () => {
     expect(c.zoom).toBeLessThan(l.zoom)
     expect(medidas({ letra: 'maior', alt: 'alto' }, 'celular').zoom).toBeGreaterThan(c.zoom)
     expect(medidas({ alt: 'alto' }, 'celular').alt).toBeGreaterThan(c.alt)
+  })
+  it('abre em hoje, ou no próximo dia que tiver, contando os títulos dos grupos', () => {
+    expect(deHoje(['', '2026-12-29', '', '2026-12-30', '2026-12-30'], '2026-12-30')).toBe(3)
+    expect(deHoje(['2027-01-05', '2026-12-01', '2027-01-02'], '2026-12-30')).toBe(2)
+    expect(deHoje(['', '2026-12-01', '', '2026-12-28', '2026-12-28'], '2026-12-30')).toBe(3)
+    expect(deHoje(['2026-12-01', '2026-12-28', '2027-02-01'], '2026-12-30')).toBe(2)
+    expect(deHoje(['', ''], '2026-12-30')).toBe(-1)
+  })
+  it('coluna curta fica estreita e coluna comprida não passa da largura normal', () => {
+    const c = (o: object) => ({ id: 'c', nome: 'Min', tipo: 'numero', ...o }) as never
+    expect(justa(c({}), ['45', '5'])).toBe(64)
+    expect(justa(c({ nome: 'Atividade', tipo: 'texto' }), ['x'.repeat(200)])).toBe(220)
+    expect(justa(c({ nome: 'Data', tipo: 'data' }), [])).toBe(116)
+  })
+  it('esconde a coluna que só repete o título do grupo, e nunca uma com casas vazias', () => {
+    const linhas = [['seg', '01', 'x', 'feito'], ['seg', '01', 'y', 'feito'], ['ter', '02', 'x', ''], ['ter', '02', 'x', '']]
+    const v = (i: number, c: string) => linhas[i]![+c]!
+    expect([...repetidas([0, 1, 2, 3], '0', ['1', '2', '3'], v)]).toEqual(['1'])
+    // Um grupo por linha: tudo seria "igual dentro do grupo"
+    expect([...repetidas([0, 2], '0', ['1', '2'], v)]).toEqual([])
   })
 })

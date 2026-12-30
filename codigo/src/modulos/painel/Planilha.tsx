@@ -4,7 +4,7 @@ import { ir } from '../../app/rota'
 import type { Base, Visao } from '../../dados/esquema'
 import { useMotor } from '../../dados/useMotor'
 import { useVisoes } from '../../dados/vivo'
-import { Data } from '../../motor/base'
+import { mostrar } from '../../motor/base'
 import { escolher } from '../../motor/filtro'
 import { quantos } from '../../motor/texto'
 import { Botao, Dialogo, Escolha, SoIcone } from '../../ui/ui'
@@ -12,7 +12,7 @@ import { abre, nomeDe } from '../paginas/arvore'
 import { EditarColuna, EditarTotal } from '../planilhas/Colunas'
 import { Ficha as FichaLinha } from '../planilhas/Ficha'
 import { Grade } from '../planilhas/Grade'
-import { abaInicial, medidas, type DoQuadro, type Grupo } from './grupos'
+import { abaInicial, medidas, repetidas, type DoQuadro, type Grupo } from './grupos'
 
 /** Uma planilha aberta dentro do Painel: rola, edita e soma ali mesmo */
 export function QuadroPlanilha({ g, B, q, tela, muda, sobe, desce }: { g: Grupo; B: Map<string, Base>; q?: DoQuadro; tela: 'celular' | 'larga'; muda: (q: DoQuadro) => void; sobe?: () => void; desce?: () => void }) {
@@ -101,22 +101,20 @@ function Embutida({ id, m }: { id: string; m: { alt: number; zoom: number } }) {
   const colunas = useMemo(() => {
     const fora = new Set(visao?.ocultas)
     const C = a?.p.base.colunas ?? []
-    const vis = C.filter(c => !fora.has(c.id))
+    let vis = C.filter(c => !fora.has(c.id))
+    const por = visao?.por && C.find(c => c.id === visao.por)
+    if (a && por) {
+      // O título de cada grupo já traz o dia: sobra lugar para o que muda de linha em linha
+      const de = new Map(C.map(c => [c.id, c]))
+      const R = repetidas(L, por.id, vis.filter(c => c !== por && c.id !== a.p.base.hoje?.estado).map(c => c.id), (i, c) => mostrar(a.motor.valor(id, i, c), de.get(c)!))
+      vis = vis.filter(c => c !== por && !R.has(c.id))
+    }
     return vis.length ? vis : C.slice(0, 1)
-  }, [a?.p.base, visao?.ocultas])
-  const dia = a?.p.base.hoje?.data
-  const pronta = !!a && !a.vindo && !!visao
-  const na = useMemo(() => {
-    if (!pronta || !dia || visao?.por) return undefined
-    // Em ordem de data, a primeira linha de hoje em diante; fora de ordem, a de hoje
-    const D = L.map(i => a!.motor.valor(id, i, dia)).map(v => (v instanceof Data ? v.iso : ''))
-    const k = D.indexOf(a!.motor.hoje)
-    return k >= 0 ? k : D.findIndex(d => d > a!.motor.hoje)
-  }, [pronta, dia, id])
+  }, [a, visao, L, id])
   if (!a || !visao) return <div style={{ height: m.alt }} />
   return (
     <>
-      <Grade a={a} visao={visao} L={L} colunas={colunas} filtrada={L.length < a.p.linhas.length} abrirLinha={id => abreIsto({ t: 'linha', id })} abrirColuna={id => abreIsto({ t: 'coluna', id })} abrirTotal={id => abreIsto({ t: 'total', id })} mini={{ ...m, na: na !== undefined && na > 0 ? na : undefined }} />
+      <Grade a={a} visao={visao} L={L} colunas={colunas} filtrada={L.length < a.p.linhas.length} abrirLinha={id => abreIsto({ t: 'linha', id })} abrirColuna={id => abreIsto({ t: 'coluna', id })} abrirTotal={id => abreIsto({ t: 'total', id })} mini={{ ...m, dia: a.p.base.hoje?.data }} />
       {!L.length && !a.vindo && <p className="px-3 py-2 text-[14px] text-ink2">{a.p.linhas.length ? `Nenhuma das ${quantos(a.p.linhas.length, 'linha', 'linhas')} passa no filtro.` : 'Ainda sem linhas.'}</p>}
       {aberto?.t === 'coluna' && <EditarColuna key={aberto.id ?? ''} a={a} id={aberto.id} visao={visao} aoFechar={() => abreIsto(null)} />}
       {aberto?.t === 'total' && a.p.base.colunas.some(c => c.id === aberto.id) && <EditarTotal a={a} id={aberto.id} aoFechar={() => abreIsto(null)} />}

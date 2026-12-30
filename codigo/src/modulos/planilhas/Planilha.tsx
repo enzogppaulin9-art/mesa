@@ -1,6 +1,7 @@
 import { ArrowDownUp, CalendarDays, ChartColumn, Columns3, Eye, EyeOff, FileDown, FileUp, Filter, LayoutGrid, Plus, Search, SquareKanban, Sun, Table2, Trash2, X } from 'lucide-react'
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
 import { aviso, fazer } from '../../app/avisos'
+import { useJa } from '../../app/ja'
 import { ir } from '../../app/rota'
 import type { Base, Jeito, Visao } from '../../dados/esquema'
 import { excluir, gravar, mudar } from '../../dados/gravar'
@@ -211,10 +212,12 @@ function NovaVisao({ a, n, aoFechar, pronta }: { a: Aberta; n: number; aoFechar:
 
 function Opcoes({ a, visao, unica, coluna, total, aoFechar }: { a: Aberta; visao: Visao; unica: boolean; coluna: (id: string | null) => void; total: () => void; aoFechar: () => void }) {
   const b = a.p.base
-  const fora = new Set(visao.ocultas)
+  const [ocultas, poeOcultas] = useJa(visao.ocultas, x => mudarVisao(visao, { ocultas: x }))
+  const fora = new Set(ocultas)
   const [nome, poeNome] = useState(visao.nome)
-  const g = visao.grafico ?? graficoPadrao(b.colunas)
-  const poeG = (x: Partial<typeof g>) => mudarVisao(visao, { grafico: { ...g, ...x } })
+  const [grafico, poeGrafico] = useJa(visao.grafico, x => mudarVisao(visao, { grafico: x }))
+  const g = grafico ?? graficoPadrao(b.colunas)
+  const poeG = (x: Partial<typeof g>) => poeGrafico({ ...g, ...x })
   const por = visao.jeito === 'calendario' ? colunasData(b.colunas) : visao.jeito === 'quadro' ? b.colunas.filter(c => c.tipo === 'escolha' || c.tipo === 'caixa') : filtraveis(b).filter(c => ['escolha', 'texto', 'data', 'caixa', 'numero'].includes(feitio(c)))
   const guardaNome = () => {
     const n = nome.trim()
@@ -302,7 +305,7 @@ function Opcoes({ a, visao, unica, coluna, total, aoFechar }: { a: Aberta; visao
                 <button type="button" onClick={() => coluna(c.id)} className="min-h-11 min-w-0 flex-1 truncate rounded-xl px-2 text-left hover:bg-suave">
                   {c.nome}
                 </button>
-                <SoIcone rotulo={fora.has(c.id) ? `Mostrar ${c.nome}` : `Esconder ${c.nome}`} onClick={() => mudarVisao(visao, { ocultas: fora.has(c.id) ? visao.ocultas!.filter(x => x !== c.id) : [...(visao.ocultas ?? []), c.id] })}>
+                <SoIcone rotulo={fora.has(c.id) ? `Mostrar ${c.nome}` : `Esconder ${c.nome}`} onClick={() => poeOcultas(fora.has(c.id) ? ocultas!.filter(x => x !== c.id) : [...(ocultas ?? []), c.id])}>
                   {fora.has(c.id) ? <EyeOff size={20} aria-hidden /> : <Eye size={20} aria-hidden className="text-tinta" />}
                 </SoIcone>
               </li>

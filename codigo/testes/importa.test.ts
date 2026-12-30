@@ -48,3 +48,17 @@ test('trazer linhas para uma planilha pronta: casa as colunas, pula as iguais e 
   expect(r.colunas.find(c => c.id === 't')!.opcoes!.map(o => o.nome)).toEqual(['mercado', 'Salário'])
   expect(B[1]!.opcoes).toHaveLength(1)
 })
+test('título de dia em que a pessoa marcou o status continua título, e o que ela marcou vai junto', () => {
+  const dia = (d: string, n: string, marca = '') => [d, n, '', '', marca]
+  const L = [
+    ['Data', 'Tipo', 'Min', 'Atividade', 'Status'],
+    dia('08/12/2026', 'TERÇA · 08/12 · 90 min · semana 1'), ['08/12/2026', 'Leitura', '45', 'p. 1', 'Feito'], ['08/12/2026', 'Revisão', '5', 'p. 1', 'Feito'],
+    dia('11/12/2026', 'SEXTA · 11/12 · 90 min · semana 1', 'Feito'), ['11/12/2026', 'Leitura', '45', 'p. 2', ''], ['11/12/2026', 'Revisão', '5', 'p. 2', ''],
+    dia('12/12/2026', 'SÁBADO · 12/12 · 60 min · semana 1'), ['12/12/2026', 'Leitura', '45', 'p. 3', ''],
+    // Texto comprido de outro feitio, com só três casas cheias, é linha de verdade
+    ['13/12/2026', 'Simulado com questões das provas antigas', '', '', 'Feito'],
+  ]
+  const t = detectar([abaDeTabela('plano', L)]).tabelas[0]!
+  expect(t.linhas).toHaveLength(6)
+  expect([...new Set(t.grupos.values())]).toEqual(['TERÇA · 08/12 · 90 min · semana 1', 'SEXTA · 11/12 · 90 min · semana 1 · Feito', 'SÁBADO · 12/12 · 60 min · semana 1'])
+})

@@ -3,6 +3,7 @@ import { useMemo, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { useLiveQuery } from 'dexie-react-hooks'
 import { useHoje } from '../../app/aparelho'
 import { fazer } from '../../app/avisos'
+import { useJa } from '../../app/ja'
 import { Cabeca } from '../../app/Cabeca'
 import { ir } from '../../app/rota'
 import { leConf } from '../../dados/banco'
@@ -39,19 +40,19 @@ const PADRAO: AjustePainel = {}
 export function Painel() {
   const P = usePaginas()
   const B = useBases()
-  const aj = useAjuste('painel', PADRAO)
+  const [aj, poeAj] = useJa(useAjuste('painel', PADRAO), x => fazer(poeAjuste('painel', x)))
   const tela = useLarga() ? 'larga' : 'celular'
   const [escolhe, poeEscolhe] = useState(false)
   const G = useMemo(() => (P && B && aj ? grupos(P, B, aj) : null), [P, B, aj])
   if (!P || !B || !aj || !G) return null
   const V = G.filter(g => !aj[g.id]?.fora)
-  const muda = (id: string, q: DoQuadro) => fazer(poeAjuste('painel', { ...aj, [id]: q }))
+  const muda = (id: string, q: DoQuadro) => poeAj({ ...aj, [id]: q })
   // Troca de lugar com o vizinho que está à vista; todos ganham um número, para a ordem nunca empatar
   const troca = (i: number, d: number) => () => {
     const L = [...V]
     ;[L[i], L[i + d]] = [L[i + d]!, L[i]!]
     const O = [...L, ...G.filter(g => aj[g.id]?.fora)]
-    fazer(poeAjuste('painel', { ...aj, ...Object.fromEntries(O.map((g, k) => [g.id, { ...aj[g.id], ordem: k }])) }))
+    poeAj({ ...aj, ...Object.fromEntries(O.map((g, k) => [g.id, { ...aj[g.id], ordem: k }])) })
   }
   return (
     <>

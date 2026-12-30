@@ -30,7 +30,7 @@ const semear = p => p.evaluate(async () => {
 ;(async () => {
   const tela = process.argv[2] || 'cel', cel = tela === 'cel', t = await abrir({ semCaderno: true, pc: !cel, contexto: tela === 'tab' ? { viewport: { width: 820, height: 1180 }, hasTouch: true, isMobile: true } : { ...(process.env.FOTO && { deviceScaleFactor: 2 }), ...(process.env.ESCURO && { colorScheme: 'dark' }) } })
   const p = await t.nova('/mesa/', p => p.clock.install({ time: new Date(AGORA) })); await p.waitForSelector('text=Comece guardando'); await semear(p); await p.reload(); await p.waitForSelector('.agenda')
-  const foto = (n, o = {}) => p.screenshot({ path: `${F}pn-${n}-${tela}.png`, ...o }), sobra = () => p.evaluate(() => document.documentElement.scrollWidth - screen.width)
+  const foto = (n, o = {}) => p.screenshot({ ...(process.env.FOTO && { style: '[role=status] { visibility: hidden }' }), path: `${F}pn-${n}-${tela}.png`, ...o }), sobra = () => p.evaluate(() => document.documentElement.scrollWidth - screen.width)
   // Cria as planilhas prontas do treino e das músicas
   await p.evaluate(() => { location.hash = '#/treino' }); await p.waitForSelector('text=Dia B'); await p.evaluate(() => { location.hash = '#/musicas' }); await p.click('button:has-text("Colar lista")'); await p.fill('dialog textarea', 'Música Azul - Banda Um - Sol\nMúsica Verde - Banda Dois - Ré\nMúsica Longa de Nome Bem Comprido - Banda Três - Lá\nMúsica Rosa - Banda Um - Mi'); await p.click('dialog >> button:has-text("Guardar")'); await p.waitForTimeout(300)
   await p.evaluate(() => { location.hash = '#/hoje' }); await p.waitForSelector('.agenda'); await p.waitForTimeout(400)
@@ -69,6 +69,8 @@ const semear = p => p.evaluate(async () => {
   const Q = n => p.locator(`section[aria-label="${n}"]`), W = Q('Arquivo de teste')
   ok(await W.count() === 1 && await Q('Contas da casa').count() === 1 && !await Q('Apagada').count(), 'cada arquivo é um quadro; a da lixeira não'); ok(await W.locator('[role=tab]').allInnerTexts().then(L => L.join()) === 'Lista,Dias,Contagem' && await W.locator('[aria-selected=true][role=tab]').innerText() === 'Dias', 'abas embaixo, e abre na que tem o dia')
   const gr = await W.locator('[role=grid]').boundingBox(), h0 = W.locator('[role=row]:has-text("30/12/2026")').first(), hb = await h0.boundingBox(); ok(hb && hb.y > gr.y && hb.y < gr.y + gr.height, 'já abre no dia de hoje', [gr, hb]); ok(cel ? hb.height < 31 : hb.height > 30, 'linhas menores no celular', hb.height)
+  // Cabeçalho e casas alinhados, mesmo com a coluna de texto esticada
+  const X = await W.locator('[role=columnheader]').evaluateAll(L => L.map(e => Math.round(e.getBoundingClientRect().left))), Y = await h0.locator('[role=gridcell]').evaluateAll(L => L.map(e => Math.round(e.getBoundingClientRect().left))); ok(X.length === Y.length && X.every((x, i) => Math.abs(x - Y[i]) <= 1), 'colunas alinhadas', [X, Y])
   if (cel) ok(gr.y < 420, 'a planilha já aparece sem rolar', gr.y)
   // Editar dentro do quadro
   const cel1 = h0.locator('[aria-colindex="2"]'); await (tela === 'pc' ? cel1.dblclick() : cel1.tap()); await h0.locator('input').fill('Escala menor'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); ok(/Escala menor/.test(await h0.innerText()), 'edita a célula ali mesmo', await h0.innerText())
@@ -78,7 +80,10 @@ const semear = p => p.evaluate(async () => {
   // Altura, letra, ordem e o que aparece
   const C = Q('Contas da casa'), h1 = (await C.locator('[role=columnheader]').first().boundingBox()).height; await C.locator('[aria-label^="Opções do quadro"]').click(); await p.click('dialog >> text=Maior'); await p.click('dialog >> text=Alto'); await p.click('dialog >> text=Subir'); await p.click('dialog >> [aria-label=Fechar]'); await p.waitForTimeout(200)
   ok((await C.locator('[role=columnheader]').first().boundingBox()).height > h1 * 1.2, 'letra maior'); ok((await C.boundingBox()).y < (await W.boundingBox()).y, 'subiu')
-  await W.locator('[aria-label^="Opções do quadro"]').click(); await p.click('dialog >> text=Tirar do Painel'); await W.waitFor({ state: 'detached' }); await p.reload(); await C.waitFor(); ok(!await W.count(), 'tirar do Painel fica guardado'); await p.click('main >> button:has-text("Planilhas")'); await p.click('dialog >> label:has-text("Arquivo de teste")'); await p.click('dialog >> [aria-label=Fechar]'); await W.waitFor(); ok(await W.locator('[aria-selected=true][role=tab]').innerText() === 'Contagem', 'volta com a aba em que estava')
+  await W.locator('[aria-label^="Opções do quadro"]').click(); await p.click('dialog >> text=Tirar do Painel'); await W.waitFor({ state: 'detached' }); await p.waitForTimeout(250); await p.reload(); await C.waitFor(); ok(!await W.count(), 'tirar do Painel fica guardado'); await p.click('main >> button:has-text("Planilhas")'); await p.click('dialog >> label:has-text("Arquivo de teste")'); await p.click('dialog >> [aria-label=Fechar]'); await W.waitFor(); ok(await W.locator('[aria-selected=true][role=tab]').innerText() === 'Contagem', 'volta com a aba em que estava')
+  // Dois toques em seguida, sem esperar a gravação: os dois valem
+  await p.click('main >> button:has-text("Planilhas")'); await p.waitForSelector('dialog >> label:has-text("Contas da casa")'); const marca = () => p.evaluate(async () => { const L = [...document.querySelectorAll('dialog label')].filter(l => /Arquivo de teste|Contas da casa/.test(l.textContent)).map(l => l.querySelector('input, button') ?? l); for (const x of L) { x.click(); await new Promise(k => setTimeout(k)) } return L.length })
+  ok(await marca() === 2, 'dois toques seguidos'); await p.waitForTimeout(500); ok(!await W.count() && !await C.count(), 'os dois saem do Painel', [await W.count(), await C.count()]); await marca(); await p.waitForTimeout(500); ok(await W.count() === 1 && await C.count() === 1, 'e os dois voltam', [await W.count(), await C.count()]); await p.click('dialog >> [aria-label=Fechar]')
   // Treino e músicas
   const tr = Q('Treino'), mu = Q('Músicas'); ok(/Dia B, pernas/.test(await tr.innerText()) && await tr.locator('button:has-text("Começar")').count() === 1 && await tr.locator('li').count() === 7, 'treino de hoje com a semana', await tr.innerText())
   ok(await mu.locator('li').count() === 3, 'três músicas'); await mu.locator('[aria-label^="Pratiquei"]').first().click(); await p.waitForSelector('text=praticada hoje.'); ok(true, 'marca a música ali mesmo')
@@ -86,5 +91,24 @@ const semear = p => p.evaluate(async () => {
   await W.locator('[aria-label^="Abrir Arquivo"]').click(); await p.waitForSelector('h1, [aria-label="Nome da página"], input'); ok(/#\/p\/w3/.test(p.url()), 'abre a planilha em tela cheia', p.url())
   await p.goBack(); await p.waitForSelector('section[aria-label="Treino"]')
   if (cel) { await p.click('nav:visible >> text=Mais'); await p.waitForSelector('h1:has-text("Mais")'); ok(!/Treino|Músicas/.test(await T()), 'treino e músicas não se repetem em Mais') }
+  // Cronogramas agrupados por dia: um passa por hoje, o outro já acabou
+  await p.evaluate(async () => {
+    const pede = r => new Promise((k, n) => { r.onsuccess = () => k(r.result); r.onerror = () => n(r.error) }), b = await pede(indexedDB.open('mesa')), t = b.transaction(['paginas', 'bases', 'visoes', 'linhas'], 'readwrite'), reg = (id, o) => ({ id, criado: 1, mod: 1, ...o })
+    const D = ['DOMINGO', 'SEGUNDA', 'TERÇA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÁBADO'], ti = ['Leitura', 'Descrição', 'Fechamento'].map((nome, i) => ({ id: 'o' + i, nome, cor: i }))
+    ;[['g1', 'Plano em curso', -80, 100], ['g2', 'Plano que acabou', -99, 98]].forEach(([id, nome, de, n], k) => {
+      t.objectStore('paginas').put(reg(id, { nome, ordem: 5 + k, tipo: 'planilha' })); t.objectStore('visoes').put(reg('v' + id, { base: id, nome: 'Tabela', jeito: 'tabela', ordem: 0, por: 'g' }))
+      t.objectStore('bases').put(reg(id, { colunas: [{ id: 'd', nome: 'Data', tipo: 'data' }, { id: 't', nome: 'Tipo', tipo: 'escolha', opcoes: ti }, { id: 'm', nome: 'Min', tipo: 'numero' }, { id: 'n', nome: 'Atividade', tipo: 'texto' }, { id: 's', nome: 'Status', tipo: 'escolha', opcoes: [{ id: 'f', nome: 'Feito', cor: 1 }] }, { id: 'g', nome: 'Grupo', tipo: 'texto' }], hoje: { data: 'd', estado: 's' } }))
+      for (let i = 0; i < n * 3; i++) { const d = new Date(2026, 11, 30 + de + Math.floor(i / 3), 12), m = String(d.getMonth() + 1).padStart(2, '0'), x = String(d.getDate()).padStart(2, '0'); t.objectStore('linhas').put(reg(id + '-' + i, { base: id, ordem: i, v: { d: `${d.getFullYear()}-${m}-${x}`, t: 'o' + (i % 3), m: 5 + i % 9, n: `Página ${i} do capítulo de exemplo, com o resumo de memória`, g: `${D[d.getDay()]} · ${x}/${m} · 60 min` } })) }
+    })
+    await new Promise(k => (t.oncomplete = k)); b.close()
+  })
+  await p.evaluate(() => { location.hash = '#/painel' }); await p.reload(); for (const [nome, dia, na] of [['Plano em curso', 'QUARTA · 30/12', 'topo'], ['Plano que acabou', 'SEGUNDA · 28/12', 'fim']]) {
+    const q = Q(nome); await q.waitFor(); await q.scrollIntoViewIfNeeded(); await p.waitForTimeout(500)
+    const g = q.locator('[role=row]', { hasText: dia }), c = await q.locator('[role=grid]').boundingBox(), y = await g.count() ? (await g.first().boundingBox()).y - c.y : NaN
+    ok(na === 'topo' ? y >= 0 && y < 70 : y >= 0 && y < c.height, nome + ' abre no dia certo', { y, alto: c.height, n: await g.count() })
+    const cab = (await q.locator('[role=columnheader]').allInnerTexts()).map(x => x.trim()); ok(cab.join() === 'Tipo,Min,Atividade,Status', nome + ': o que o título do dia já diz não se repete', cab)
+    const at = await q.locator('[role=columnheader]', { hasText: 'Atividade' }).boundingBox(); ok(at.x + (cel ? 100 : at.width) <= c.x + c.width + 1, nome + ': dá para ler a atividade sem rolar', [at, c])
+  }
+  await foto('agrupadas'); ok(await sobra() <= 0, 'Painel com cronogramas cabe na largura', await sobra())
   await t.fim()
 })().catch(e => { console.log('QUEBROU', e.stack.slice(0, 900)); process.exit(1) })

@@ -33,6 +33,9 @@ const CSV = 'Data;Tipo;Valor;Saldo;Pago\n01/12/2026;Mercado;-150,00;-150,00;sim\
   await p.locator('[role=columnheader] >> text=Valor').click(); await p.fill('dialog >> label:has-text("Nome") >> input', 'Quantia'); await p.click('dialog >> button:text-is("Guardar")'); await p.waitForSelector('dialog', { state: 'detached' }); ok(await txt(2, 6) === '20', 'trocar o nome da coluna não quebra a fórmula')
   // Total
   await p.click('button:has-text("Opções")'); await p.click('text=Linha de total'); await p.click('dialog >> text=Nada').catch(() => {}); await p.waitForTimeout(200)
+  // Duas colunas escondidas em seguida, sem esperar a gravação: as duas valem
+  await p.click('button:has-text("Opções")'); await p.waitForSelector('dialog >> [aria-label^="Esconder"]'); const olhos = r => p.evaluate(async r => { const L = [...document.querySelectorAll(`dialog [aria-label^="${r}"]`)].slice(-2); for (const x of L) { x.click(); await new Promise(k => setTimeout(k)) } return L.length }, r), cols = () => p.locator('[role=columnheader]').count(), n0 = await cols()
+  await olhos('Esconder'); await p.waitForTimeout(400); const n1 = await cols(); await olhos('Mostrar'); await p.waitForTimeout(400); ok(n1 === n0 - 2 && await cols() === n0, 'duas colunas escondidas de uma vez', [n0, n1, await cols()]); await p.click('dialog >> [aria-label=Fechar]')
   // Filtro com E e OU
   await p.click('button:has-text("Filtrar")'); await p.click('dialog >> text=Regra'); await p.selectOption('[aria-label=Coluna]', { label: 'Quantia' }); await p.selectOption('[aria-label="Condição"]', 'menor'); await p.fill('dialog >> [aria-label=Valor]', '-100'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); await p.click('dialog >> button:text-is("Pronto")')
   ok(await p.locator('text=3 de 5 linhas').count(), 'filtro: 3 de 5', await p.locator('main [role=status]').last().innerText())
