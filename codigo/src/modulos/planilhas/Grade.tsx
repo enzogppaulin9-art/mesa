@@ -31,10 +31,12 @@ interface Props {
   abrirLinha: (id: string) => void
   abrirColuna: (id: string | null) => void
   abrirTotal: (id: string) => void
+  /** Dentro de um quadro do Painel: altura na tela, tamanho em relação ao normal e a linha que aparece primeiro */
+  mini?: { alt: number; zoom: number; na?: number }
 }
 
 /** A tabela. Só desenha as linhas que estão na tela, por isso milhares delas não pesam */
-export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColuna, abrirTotal }: Props) {
+export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColuna, abrirTotal, mini }: Props) {
   const { motor: m, p } = a
   const caixa = useRef<HTMLDivElement>(null)
   const [topo, poeTopo] = useState(0)
@@ -60,7 +62,9 @@ export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColu
   }, [L, m, visao.por, fechados])
 
   // A tabela ocupa o que sobra da tela, sem empurrar a página
+  const naAltura = mini && mini.alt / mini.zoom
   useLayoutEffect(() => {
+    if (naAltura) return poeAlt(naAltura)
     const mede = () => {
       const e = caixa.current
       if (!e) return
@@ -70,7 +74,11 @@ export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColu
     mede()
     addEventListener('resize', mede)
     return () => removeEventListener('resize', mede)
-  }, [visao.id])
+  }, [visao.id, naAltura])
+  // Cronograma: abre já no dia de hoje, com uma linha de folga
+  useLayoutEffect(() => {
+    if (mini?.na && caixa.current) caixa.current.scrollTop = Math.max(0, mini.na - 1) * ALT
+  }, [mini?.na])
 
   const larguras = C.map(c => (arrasta?.id === c.id ? arrasta.larg : largura(c)))
   const total = CALHA + larguras.reduce((s, x) => s + x, 0) + 56
@@ -263,7 +271,7 @@ export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColu
     alvo.setPointerCapture(e.pointerId)
     let larg = w0
     const move = (ev: Event) => {
-      larg = Math.round(Math.min(900, Math.max(60, w0 + (ev as PointerEvent).clientX - x0)))
+      larg = Math.round(Math.min(900, Math.max(60, w0 + ((ev as PointerEvent).clientX - x0) / (mini?.zoom ?? 1))))
       poeArrasta({ id: c.id, larg })
     }
     const solta = () => {
@@ -332,10 +340,10 @@ export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColu
           e.preventDefault()
           colar(e.clipboardData.getData('text/plain'))
         }}
-        className="relative -mx-4 overflow-auto overscroll-x-contain border-y border-linha focus-visible:outline-offset-[-3px] md:mx-0 md:rounded-xl md:border"
-        style={{ maxHeight: alt }}
+        className={`relative overflow-auto overscroll-x-contain border-linha focus-visible:outline-offset-[-3px] ${mini ? '' : '-mx-4 border-y md:mx-0 md:rounded-xl md:border'}`}
+        style={{ maxHeight: alt, zoom: mini?.zoom }}
       >
-        <div style={{ width: total, height: (itens.length + 1) * ALT + ALT * (Object.keys(totais).length ? 2 : 1) }} className="relative">
+        <div style={{ width: total, minWidth: mini && '100%', height: (itens.length + 1) * ALT + ALT * (Object.keys(totais).length ? 2 : 1) }} className="relative">
           <div role="row" aria-rowindex={1} className="sticky top-0 z-20 flex border-b border-linha bg-suave" style={{ height: ALT }}>
             <span className="sticky left-0 z-20 flex-none bg-suave" style={{ width: CALHA }} />
             {C.map((c, k) => {

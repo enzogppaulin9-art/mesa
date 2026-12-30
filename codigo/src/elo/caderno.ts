@@ -22,6 +22,8 @@ export interface Resumo {
   mats: Materia[]
   datas: { id: string; titulo: string; tipo: 'prova' | 'entrega' | 'outro'; mat: string; data: Dia }[]
   aulas: { id: string; titulo: string; k: 'aula' | 'prova' | 'outro'; mat: string; ini: number; fim: number; dia: boolean; onde: string }[]
+  /** Quando o Google Agenda foi lido e o período que veio. Só nas versões do Caderno de 31/12/2026 em diante */
+  agenda?: { em: number; de: number; ate: number }
   pend: number
   notas: number
   ligado: boolean

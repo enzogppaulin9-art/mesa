@@ -10,16 +10,14 @@ import { bd, leConf, poeConf } from '../../dados/banco'
 import { usePaginas } from '../../dados/vivo'
 import { diasSemCopia } from '../../dados/copia'
 import { dataDe, dataFalada, diaRelativo, emDias, hojeISO, horaDe, horaFalada, maiuscula, mesCurto, semanaLonga, somaDias, type Dia } from '../../dados/datas'
-import type { Tarefa } from '../../dados/esquema'
-import { gravar } from '../../dados/gravar'
 import { revisoes, useCaderno, type Resumo } from '../../elo/caderno'
 import { useSinc } from '../../sync/estado'
 import { quantos } from '../../motor/texto'
-import { Bloco, Botao, Lista, Nada, Ponto } from '../../ui/ui'
+import { Bloco, Botao, Ponto } from '../../ui/ui'
 import { salvarBackup } from '../ajustes/backup'
-import { ordem } from '../tarefas/acoes'
 import { Editar, type Rascunho } from '../tarefas/Editar'
-import { Linha } from '../tarefas/Linha'
+import { ListaTarefas } from '../tarefas/Tarefas'
+import { Agenda } from '../agenda/Agenda'
 import { useMarcados, type Marcado } from '../atendimentos/usar'
 import { HabitosDeHoje } from '../habitos/DeHoje'
 import { MetasDeHoje } from '../metas/DeHoje'
@@ -34,122 +32,63 @@ const DIAS_COPIA = 7
 // Com a sincronização, os outros aparelhos já têm tudo
 const DIAS_COPIA_LIGADA = 30
 
+/* No celular é uma coluna só: agenda, tarefas e depois o resto. Na tela larga, duas; "contents" desfaz as duas no celular */
+const COLUNA = 'max-lg:contents'
 export function Hoje() {
   const { hoje, agora, instala, instalado } = useAparelho()
   const cad = useCaderno()
   const [aberta, abre] = useState<Rascunho | null>(null)
-  const T = useLiveQuery(async () => (await bd.tarefas.where('estado').equals('aberta').toArray()).filter(t => !t.lixo).sort(ordem), [])
+  const [mat, poeMat] = useState('')
+  const L = useLiveQuery(async () => (await bd.tarefas.toArray()).filter(t => !t.lixo), [])
   const nova = useLiveQuery(async () => (await bd.entrada.toArray()).filter(e => !e.lixo && e.tipo !== 'despesa').length, [])
   const copia = useLiveQuery(() => diasSemCopia(), [hoje])
   const paginas = usePaginas()
   const marcados = useMarcados(hoje)
-  if (!T || cad === undefined || nova === undefined || !paginas) return null
+  if (!L || cad === undefined || nova === undefined || !paginas) return null
 
-  const mats = cad?.mats ?? []
-  const atraso = T.filter(t => t.vence && t.vence < hoje)
-  const deHoje = T.filter(t => t.vence === hoje)
-  const comHora = deHoje.filter(t => t.hora)
-  const semHora = deHoje.filter(t => !t.hora)
-  const aulas = (cad?.aulas ?? []).filter(a => hojeISO(a.ini) === hoje || (a.dia && hojeISO(a.ini + 6 * 36e5) === hoje))
-  const linhas = [
-    ...aulas.map(a => ({ k: a.id, h: a.dia ? '' : horaDe(a.ini), fim: a.fim, a })),
-    ...comHora.map(t => ({ k: t.id, h: t.hora!, fim: 0, t })),
-    ...marcados.filter(m => m.data === hoje).map(m => ({ k: m.id, h: m.hora, fim: 0, m })),
-  ].sort((x, y) => x.h.localeCompare(y.h))
-  const vazio = !T.length && !nova && !cad?.mats.length && !paginas.size
-
+  const vazio = !L.some(t => t.estado === 'aberta') && !nova && !cad?.mats.length && !paginas.size
   return (
     <>
-      <Cabeca titulo={dataFalada(hoje)} />
+      <Cabeca curta titulo={dataFalada(hoje)} />
       <Recados copia={copia ?? null} instala={!!instala && !instalado} />
       {vazio ? (
         <Comeco />
       ) : (
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-x-12 lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-          <div>
-            <ConviteDaSemana />
-            {cad && cad.mats.length > 0 && <Faculdade r={cad} hoje={hoje} criar={abre} />}
-            {linhas.length > 0 && (
-              <Bloco titulo="Agenda">
-                <ul>
-                  {linhas.map(l => (
-                    <li key={l.k} className="grid min-h-12 grid-cols-[58px_minmax(0,1fr)] items-center gap-3 border-b border-linha last:border-0">
-                      <span className="font-semibold tabular-nums">{l.h ? horaFalada(l.h) : 'O dia'}</span>
-                      {'a' in l ? (
-                        <button type="button" onClick={() => ir('faculdade/agenda')} className={`min-h-12 py-2 text-left ${l.fim < agora ? 'text-ink2' : ''}`}>
-                          <span className="block wrap-anywhere">{l.a.titulo}</span>
-                          <span className="flex flex-wrap items-center gap-x-2 text-[14.5px] text-ink2">
-                            {l.a.k !== 'outro' && (
-                              <>
-                                <Ponto cor={mats.find(m => m.id === l.a.mat)?.cor} />
-                                {l.a.k === 'prova' ? 'Prova' : 'Aula'}
-                              </>
-                            )}
-                            {!l.a.dia && ` até ${horaFalada(horaDe(l.a.fim))}`}
-                            {l.a.onde && `, ${l.a.onde.slice(0, 60)}`}
-                          </span>
-                        </button>
-                      ) : 'm' in l ? (
-                        <button type="button" onClick={() => ir('atendimentos/' + l.k)} className="min-h-12 py-2 text-left">
-                          <span className="block wrap-anywhere">{l.m.nome}</span>
-                          <span className="block text-[14.5px] text-ink2 wrap-anywhere">{l.m.servicos || 'Atendimento'}</span>
-                        </button>
-                      ) : (
-                        <ul>
-                          <Linha t={{ ...l.t, hora: undefined }} hoje={hoje} mats={mats} abre={() => abre(l.t)} semDia />
-                        </ul>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </Bloco>
-            )}
-            <TreinoDeHoje />
-            <HabitosDeHoje />
-            <DasPlanilhas />
-            {atraso.length > 0 && (
-              <Bloco
-                titulo="Atrasadas"
-                acao={
-                  <Botao
-                    onClick={() =>
-                      fazer(
-                        gravar(atraso.map(t => ({ tabela: 'tarefas', id: t.id, campos: { vence: hoje } }) as const)),
-                        `${quantos(atraso.length, 'tarefa passou', 'tarefas passaram')} para hoje.`,
-                      )
-                    }
-                  >
-                    Passar para hoje
-                  </Botao>
-                }
-              >
-                <Lista L={atraso} passo={8} item={t => <Linha key={t.id} t={t} hoje={hoje} mats={mats} abre={abre} />} />
-              </Bloco>
-            )}
+        <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start lg:gap-x-12">
+          <div className={COLUNA}>
+            <div className="max-lg:order-1">
+              <ConviteDaSemana />
+              <Agenda T={L} cad={cad} marcados={marcados} hoje={hoje} agora={agora} abre={abre} />
+            </div>
+            <div className="max-lg:order-3">
+              {cad && cad.mats.length > 0 && <Faculdade r={cad} hoje={hoje} criar={abre} />}
+              <TreinoDeHoje />
+              <HabitosDeHoje />
+              <DasPlanilhas />
+            </div>
+          </div>
+          <div className={COLUNA}>
             <Bloco
-              titulo="Tarefas de hoje"
+              titulo="Tarefas"
+              className="max-lg:order-2"
               acao={
-                <Botao onClick={() => abre({ vence: hoje })}>
+                <Botao className="max-md:min-h-10" onClick={() => abre({ vence: hoje, mat: mat || undefined })}>
                   <Plus size={18} aria-hidden />
                   Tarefa
                 </Botao>
               }
             >
-              {semHora.length ? (
-                <Lista L={semHora} passo={20} item={t => <Linha key={t.id} t={t} hoje={hoje} mats={mats} abre={abre} semDia />} />
-              ) : (
-                <Nada>{comHora.length ? 'As de hoje têm hora e estão na agenda.' : 'Nenhuma para hoje.'}</Nada>
-              )}
+              <ListaTarefas L={L} hoje={hoje} mats={cad?.mats ?? []} abre={abre} mat={mat} poeMat={poeMat} passo={8} />
             </Bloco>
-          </div>
-          <div>
-            {nova > 0 && (
-              <Bloco titulo="Entrada" acao={<Botao onClick={() => ir('entrada')}>Organizar</Botao>}>
-                <p>{quantos(nova, 'item espera', 'itens esperam')} um lugar.</p>
-              </Bloco>
-            )}
-            <MetasDeHoje />
-            <Proximos T={T} cad={cad} hoje={hoje} abre={abre} marcados={marcados} />
+            <div className="max-lg:order-4">
+              {nova > 0 && (
+                <Bloco titulo="Entrada" acao={<Botao onClick={() => ir('entrada')}>Organizar</Botao>}>
+                  <p>{quantos(nova, 'item espera', 'itens esperam')} um lugar.</p>
+                </Bloco>
+              )}
+              <MetasDeHoje />
+              <Proximos cad={cad} hoje={hoje} marcados={marcados} />
+            </div>
           </div>
         </div>
       )}
@@ -210,7 +149,8 @@ function Faculdade({ r, hoje, criar }: { r: Resumo; hoje: Dia; criar: (t: Rascun
   )
 }
 
-function Proximos({ T, cad, hoje, abre, marcados }: { marcados: Marcado[]; T: Tarefa[]; cad: Resumo | null; hoje: Dia; abre: (t: Tarefa) => void }) {
+/** Provas, aulas e atendimentos dos próximos dias. As tarefas deles já estão na lista de tarefas */
+function Proximos({ cad, hoje, marcados }: { marcados: Marcado[]; cad: Resumo | null; hoje: Dia }) {
   const mats = cad?.mats ?? []
   const D = Array.from({ length: 7 }, (_, i) => somaDias(hoje, i + 1)).flatMap(d => {
     const L: { k: string; h: string; no: ReactNode }[] = [
@@ -219,35 +159,31 @@ function Proximos({ T, cad, hoje, abre, marcados }: { marcados: Marcado[]; T: Ta
         .filter(a => hojeISO(a.dia ? a.ini + 6 * 36e5 : a.ini) === d && a.k !== 'outro')
         .map(a => ({ k: a.id, h: a.dia ? '' : horaDe(a.ini), no: <button type="button" className="min-h-9 text-left wrap-anywhere" onClick={() => ir('faculdade/agenda')}><Ponto cor={mats.find(m => m.id === a.mat)?.cor} /> {a.titulo}</button> })),
       ...marcados.filter(m => m.data === d).map(m => ({ k: m.id, h: m.hora || '~', no: <button type="button" className="min-h-9 text-left wrap-anywhere" onClick={() => ir('atendimentos/' + m.id)}>{m.nome}</button> })),
-      ...T.filter(t => t.vence === d).map(t => ({ k: t.id, h: t.hora ?? '~', no: <button type="button" className="min-h-9 text-left wrap-anywhere" onClick={() => abre(t)}>{t.titulo}</button> })),
     ].sort((a, b) => (a.h < b.h ? -1 : +(a.h > b.h)))
     return L.length ? [{ d, L }] : []
   })
+  if (!D.length) return null
   return (
     <Bloco titulo="Próximos dias">
-      {D.length ? (
-        <ol>
-          {D.map(({ d, L }) => (
-            <li key={d} className="grid grid-cols-[52px_minmax(0,1fr)] gap-3 border-b border-linha py-2.5 last:border-0">
-              <span className="text-center leading-tight" aria-label={`${maiuscula(semanaLonga(d))}, ${diaRelativo(d, hoje)}`}>
-                <b className="block text-xl tabular-nums">{dataDe(d).getDate()}</b>
-                <span className="text-[14px] text-ink2">{diaRelativo(d, hoje) === 'amanhã' ? 'amanhã' : `${semanaLonga(d).slice(0, 3)}${d.slice(5, 7) !== hoje.slice(5, 7) ? ` ${mesCurto(d)}` : ''}`}</span>
-              </span>
-              <ul>
-                {L.slice(0, 6).map(l => (
-                  <li key={l.k} className="flex items-baseline gap-2">
-                    {/^\d/.test(l.h) && <span className="flex-none text-[14.5px] text-ink2 tabular-nums">{horaFalada(l.h)}</span>}
-                    {l.no}
-                  </li>
-                ))}
-                {L.length > 6 && <li className="text-[14.5px] text-ink2">e mais {L.length - 6}</li>}
-              </ul>
-            </li>
-          ))}
-        </ol>
-      ) : (
-        <Nada>Nada marcado para os próximos 7 dias.</Nada>
-      )}
+      <ol>
+        {D.map(({ d, L }) => (
+          <li key={d} className="grid grid-cols-[52px_minmax(0,1fr)] gap-3 border-b border-linha py-2.5 last:border-0">
+            <span className="text-center leading-tight" aria-label={`${maiuscula(semanaLonga(d))}, ${diaRelativo(d, hoje)}`}>
+              <b className="block text-xl tabular-nums">{dataDe(d).getDate()}</b>
+              <span className="text-[14px] text-ink2">{diaRelativo(d, hoje) === 'amanhã' ? 'amanhã' : `${semanaLonga(d).slice(0, 3)}${d.slice(5, 7) !== hoje.slice(5, 7) ? ` ${mesCurto(d)}` : ''}`}</span>
+            </span>
+            <ul>
+              {L.slice(0, 6).map(l => (
+                <li key={l.k} className="flex items-baseline gap-2">
+                  {/^\d/.test(l.h) && <span className="flex-none text-[14.5px] text-ink2 tabular-nums">{horaFalada(l.h)}</span>}
+                  {l.no}
+                </li>
+              ))}
+              {L.length > 6 && <li className="text-[14.5px] text-ink2">e mais {L.length - 6}</li>}
+            </ul>
+          </li>
+        ))}
+      </ol>
     </Bloco>
   )
 }

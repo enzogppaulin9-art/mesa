@@ -51,7 +51,7 @@
 
 @layer base {
   html, body, #raiz { height: 100% }
-  body { background: var(--papel); color: var(--ink); font: 16px/1.5 var(--font-sans); -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none }
+  body { background: var(--papel); color: var(--ink); font: 16px/1.5 var(--font-sans); -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; overflow-wrap: break-word }
   h1, h2, h3 { font-family: var(--font-tit); line-height: 1.15; text-wrap: balance }
   :focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px }
   main:focus { outline: none }
@@ -88,4 +88,20 @@
 @media (prefers-reduced-motion: no-preference) {
   dialog[open] { animation: sobe 0.16s ease-out }
   @keyframes sobe { from { opacity: 0; translate: 0 10px } }
+}
+/* A agenda em horas. No celular tudo encolhe junto: a calha, as horas e a letra */
+.agenda { --calha: 34px; --hora: 42px; --meia: calc(var(--hora) / 2) }
+.agenda[data-jeito='semana'] { --calha: 28px; --hora: 38px }
+.agenda .ag-horas { height: calc(var(--hora) * 24) }
+.agenda .ag-rola { height: clamp(230px, 38dvh, 340px); overscroll-behavior-x: contain }
+.agenda .ag-dia { background: repeating-linear-gradient(to bottom, var(--linha) 0 1px, transparent 1px var(--hora)); cursor: pointer }
+.agenda .ag-hora { font-size: 11.5px; line-height: 1.3 }
+.agenda .ag-letra { font-size: 13px; line-height: 1.25 }
+.agenda[data-jeito='semana'] .ag-letra { font-size: 11px; line-height: 1.15 }
+@media (min-width: 768px) {
+  .agenda, .agenda[data-jeito='semana'] { --calha: 44px; --hora: 48px }
+  .agenda .ag-rola { height: clamp(320px, 52dvh, 580px) }
+  .agenda .ag-hora { font-size: 13px }
+  .agenda .ag-letra { font-size: 14px }
+  .agenda[data-jeito='semana'] .ag-letra { font-size: 12.5px }
 }

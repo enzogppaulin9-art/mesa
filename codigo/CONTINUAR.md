@@ -39,7 +39,7 @@ Hoje, Tarefas, Entrada, captura, busca, backup, lixeira, temas e o Caderno por d
 ## Fase 3: pronta e no ar
 Cada módulo é um grupo de planilhas prontas, com ids fixos (`m-...`), mais uma tela própria. Assim filtros, gráficos, exportação e backup já valem para todos.
 - `src/modulos/nucleo`: `sementes.ts` (planilhas, colunas e linhas de partida), `modulo.ts` (cria o que falta, lê as linhas, guarda os ajustes na tabela `ajustes`, que vai no backup). Página com o campo `modulo` não aparece na árvore; coluna de partida não pode ser apagada nem mudar de tipo.
-- Navegação do celular: Hoje, Tarefas, Faculdade, Páginas e Mais (Entrada, módulos, Lixeira, Ajustes).
+- Navegação do celular: Hoje, Painel, Faculdade, Páginas e Mais (Entrada, os outros módulos, Lixeira, Ajustes). Veja "Hoje e Painel".
 - Treino: semana planejada, Dia B nunca no dia de corrida (avisa e oferece o dia livre mais próximo), modo de executar com última marca e descanso pelo relógio, subida de nível, corrida com ritmo, evolução.
 - Músicas: nível (Bronze a Diamante) e base harmônica (BH1 a BH4) são duas escalas separadas. Sorteio de sessão, há mais tempo sem tocar.
 - Dinheiro: valor com sinal (saída negativa), mês, categorias, captura vai direto para lá.
@@ -73,3 +73,11 @@ Celular, tablet e computador iguais, sem conta nova. Banco na versão 4 (`confli
 - Testes: `testes/sync.test.ts` (vários aparelhos sorteando mudanças), `testes/cofre.test.ts`, `testes/telas/sync.cjs <ligar|conflito|pin|pedido>` (precisa de um Postgres local com as funções do Caderno e `servidor/mesa.sql`; ver `testes/telas/servidor.cjs`), `testes/telas/fase5.cjs <velha|senha>` (`MESA_ANTIGA` = montagem da fase 4).
 
 As cinco fases do plano estão prontas.
+
+## Hoje e Painel: prontos (pedido depois das cinco fases)
+Ele pediu as tarefas e uma agenda parecida com a do Google na primeira aba, e treino, músicas e planilhas à vista na segunda, com tudo proporcionalmente menor no celular.
+- **Hoje** (`src/modulos/hoje`): no celular, a ordem é agenda, tarefas (a lista inteira) e o resto. A tela `#/tarefas` continua existindo, mas fora do menu.
+- **Agenda** (`src/modulos/agenda`): `eventos.ts` junta aulas do Google Agenda (vindas do Caderno), provas, tarefas, treinos e atendimentos; o dia vai da meia-noite à meia-noite. `ladoALado` divide a largura entre os que batem. Dia e semana; tocar em um horário vazio cria uma tarefa. A Mesa só lê o Google Agenda. O resumo do Caderno traz `agenda: {em, de, ate}`, e o rodapé diz até onde foi lido.
+- **Painel** (`src/modulos/painel`): `grupos.ts` faz um quadro por arquivo importado (página com planilhas dentro), com uma aba por planilha; abre na que tem as linhas do dia. A grade é a mesma da planilha, com `mini` (altura e `zoom` do CSS só na caixa que rola: as janelas ficam em tamanho normal). O que aparece, a ordem, a altura e a letra ficam em `ajustes.painel` e viajam entre os aparelhos; a aba aberta fica só no aparelho.
+- Nos testes de celular, medir a sobra contra `screen.width`: o conteúdo largo aumenta o `innerWidth` e esconde o erro. `testes/telas/comprido2.cjs` enche todos os módulos de palavras enormes.
+- Testes: `testes/agenda.test.ts` e `testes/telas/painel.cjs` (cel, tab, pc).

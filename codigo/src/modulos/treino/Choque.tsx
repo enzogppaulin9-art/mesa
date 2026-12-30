@@ -3,9 +3,9 @@ import { dataDe, diaRelativo, semanaLonga, type Dia } from '../../dados/datas'
 import type { Linha } from '../../dados/esquema'
 import { Botao } from '../../ui/ui'
 import { poeAjuste } from '../nucleo/modulo'
-import { choca, diaLivre, estadoDe, FOCO, mover, NOME, tipoDe, type AjusteTreino, type Tipo } from './plano'
+import { choca, diaLivre, estadoDe, mover, NOME, tipoDe, type AjusteTreino } from './plano'
 
-export const nomeCheio = (t: Tipo) => (FOCO[t] ? `${NOME[t]}, ${FOCO[t].toLowerCase()}` : NOME[t])
+export { nomeCheio } from './nomes'
 export const quando = (d: Dia, hoje: Dia) => {
   const r = diaRelativo(d, hoje)
   return ['hoje', 'amanhã', 'ontem'].includes(r) ? r : `${semanaLonga(d).replace('-feira', '')}, ${dataDe(d).getDate()} de ${new Intl.DateTimeFormat('pt-BR', { month: 'long' }).format(dataDe(d))}`

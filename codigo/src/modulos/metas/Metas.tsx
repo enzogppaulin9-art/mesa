@@ -160,13 +160,13 @@ function Uma({ m, x, hoje }: { m: Meta; x: TudoMetas; hoje: Dia }) {
         </p>
         <div className="mb-6">
           <p className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
-            <b className="font-tit text-[clamp(22px,6vw,30px)] leading-tight tabular-nums">{resumo(m, a)}</b>
+            <b className="font-tit text-[clamp(22px,6vw,30px)] leading-tight wrap-anywhere tabular-nums">{resumo(m, a)}</b>
             <span className="text-lg font-semibold tabular-nums">{pctFalado(m, a)}</span>
           </p>
           <Barra m={m} a={a} hoje={hoje} grande />
           <p className="mt-2 flex flex-wrap items-center gap-2">
             <Etiqueta f={f} />
-            <span>
+            <span className="min-w-0 wrap-anywhere">
               {f === 'parada' && `Sem andar há ${parada} dias. `}
               {f === 'passou' && `Terminou ${diaRelativo(a.fim, hoje)}. `}
               {r?.diz}

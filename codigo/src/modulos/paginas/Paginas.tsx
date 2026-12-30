@@ -103,7 +103,7 @@ export function Paginas({ arg }: { arg: string }) {
                 <ul className="flex flex-wrap gap-2">
                   {T.slice(0, 60).map(([t, n]) => (
                     <li key={t}>
-                      <a href={'#/paginas/tag-' + encodeURIComponent(t)} className="flex min-h-10 items-center gap-1.5 rounded-xl bg-suave px-3 hover:bg-forte">
+                      <a href={'#/paginas/tag-' + encodeURIComponent(t)} className="flex min-h-10 max-w-full items-center wrap-anywhere gap-1.5 rounded-xl bg-suave px-3 hover:bg-forte">
                         #{t} <span className="text-[14.5px] text-ink2">{n}</span>
                       </a>
                     </li>

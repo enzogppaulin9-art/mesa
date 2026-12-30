@@ -1,5 +1,5 @@
 import { useLiveQuery } from 'dexie-react-hooks'
-import { CalendarCheck, CircleCheck, Files, GraduationCap, Inbox, LayoutGrid, Plus, Search, Settings, Star, Trash2 } from 'lucide-react'
+import { CalendarCheck, Files, GraduationCap, Inbox, LayoutGrid, PanelsTopLeft, Plus, Search, Settings, Star, Trash2 } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { bd } from '../dados/banco'
 import { revisoes, useCaderno } from '../elo/caderno'
@@ -14,12 +14,14 @@ import type { Tela } from './rota'
 
 const ABAS: [Tela, string, typeof Inbox][] = [
   ['hoje', 'Hoje', CalendarCheck],
-  ['tarefas', 'Tarefas', CircleCheck],
+  ['painel', 'Painel', PanelsTopLeft],
   ['faculdade', 'Faculdade', GraduationCap],
   ['paginas', 'Páginas', Files],
   ['mais', 'Mais', LayoutGrid],
 ]
-const NO_MAIS: Tela[] = ['mais', 'entrada', 'treino', 'musicas', 'dinheiro', 'foco', 'atendimentos', 'ajustes', 'lixeira', 'importar', 'receber']
+/** Telas que se abrem a partir de cada aba */
+const NO_PAINEL: Tela[] = ['painel', 'treino', 'musicas']
+const NO_MAIS: Tela[] = ['mais', 'entrada', 'dinheiro', 'foco', 'habitos', 'metas', 'semana', 'atendimentos', 'ajustes', 'lixeira', 'importar', 'receber']
 export const Marca = ({ size = 28 }: { size?: number }) => (
   <svg viewBox="0 0 28 28" width={size} height={size} aria-hidden="true">
     <rect x="8" y="4" width="12" height="8" rx="1.8" fill="var(--pes2)" />
@@ -33,9 +35,9 @@ function useContas(): Partial<Record<Tela, number>> {
   const cad = useCaderno()
   const t = useLiveQuery(async () => (await bd.tarefas.where('estado').equals('aberta').toArray()).filter(t => !t.lixo && t.vence && t.vence <= hoje).length, [hoje])
   const e = useLiveQuery(async () => (await bd.entrada.toArray()).filter(e => !e.lixo && e.tipo !== 'despesa').length, [])
-  return { tarefas: t, entrada: e, mais: e, faculdade: cad ? revisoes(cad, hoje).total : 0 }
+  return { hoje: t, entrada: e, mais: e, faculdade: cad ? revisoes(cad, hoje).total : 0 }
 }
-const DIZ: Partial<Record<Tela, string>> = { tarefas: 'para hoje', entrada: 'para organizar', mais: 'para organizar na Entrada', faculdade: 'para revisar' }
+const DIZ: Partial<Record<Tela, string>> = { hoje: 'para hoje', entrada: 'para organizar', mais: 'para organizar na Entrada', faculdade: 'para revisar' }
 
 export function Lateral({ tela, pagina }: { tela: Tela; pagina?: string }) {
   const P = usePaginas()
@@ -129,7 +131,7 @@ export function Abas({ tela }: { tela: Tela }) {
       )}
       <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-10 grid grid-cols-5 border-t border-linha bg-papel pb-[env(safe-area-inset-bottom)] md:hidden in-data-teclado:hidden">
         {ABAS.map(([k, nome, I]) => (
-          <a key={k} href={'#/' + k} aria-current={tela === k ? 'page' : undefined} aria-label={n[k] ? `${nome}, ${n[k]} ${DIZ[k]}` : nome} className={`relative grid h-16 content-center justify-items-center gap-0.5 text-[13.5px] ${tela === k || (k === 'paginas' && tela === 'p') || (k === 'mais' && NO_MAIS.includes(tela)) ? 'font-bold text-tinta' : 'text-ink2'}`}>
+          <a key={k} href={'#/' + k} aria-current={tela === k ? 'page' : undefined} aria-label={n[k] ? `${nome}, ${n[k]} ${DIZ[k]}` : nome} className={`relative grid h-16 content-center justify-items-center gap-0.5 text-[13.5px] ${tela === k || (k === 'paginas' && tela === 'p') || (k === 'painel' && NO_PAINEL.includes(tela)) || (k === 'mais' && NO_MAIS.includes(tela)) ? 'font-bold text-tinta' : 'text-ink2'}`}>
             <I size={23} aria-hidden />
             {nome}
             {!!n[k] && <span aria-hidden className="absolute top-1 left-[calc(50%+9px)] min-w-5 rounded-full bg-azul px-1.5 text-center text-[12px] leading-5 font-bold text-white tabular-nums">{n[k]! > 99 ? '99+' : n[k]}</span>}

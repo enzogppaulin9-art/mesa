@@ -10,7 +10,7 @@ const { ok, abrir } = require('./base.cjs')
     await por('elo', undefined, { notas: Array.from({ length: 600 }, (_, i) => [{ id: 'n' + i, t: f(i), mat: '', mod: i, txt: Array.from({ length: 120 }, (_, k) => f(i * 3 + k)).join(' ') }, 'n' + i]) })
   })
   const cdp = await t.x.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 })
-  const a = Date.now(); await p.reload(); await p.waitForSelector('h2:has-text("Tarefas de hoje")'); const abre = Date.now() - a
+  const a = Date.now(); await p.reload(); await p.waitForSelector('section[aria-label=Tarefas] li'); const abre = Date.now() - a
   // Do toque até a tela pintada
   const mede = (faz, pronto) => p.evaluate(async ([faz, pronto]) => { const a = performance.now(); eval(faz); while (!document.querySelector(pronto)) await new Promise(r => requestAnimationFrame(r)); await new Promise(r => requestAnimationFrame(() => setTimeout(r))); return Math.round(performance.now() - a) }, [faz, pronto])
   const R = { abre }; await p.waitForTimeout(800)

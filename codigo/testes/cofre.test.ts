@@ -5,6 +5,12 @@ import { unzipSync, strFromU8 } from 'fflate'
 import { describe, expect, it, vi } from 'vitest'
 import type { Item, SyncAdapter } from '../src/sync/SyncAdapter'
 
+// Nos testes, cada leitura do relógio é mais nova que a anterior: quem escreve depois sempre vence. No mesmo
+// milésimo de segundo, o desempate seria pelo nome do aparelho, que é sorteado
+const agora = Date.now.bind(Date)
+let ultima = 0
+Date.now = () => (ultima = Math.max(ultima + 1, agora()))
+
 const servidor = (): SyncAdapter => {
   let n = 0
   const I = new Map<string, [number, string]>()

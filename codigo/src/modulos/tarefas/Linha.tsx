@@ -21,9 +21,9 @@ export function Linha({ t, hoje, mats, abre, semDia }: { t: Tarefa; hoje: Dia; m
       </span>
     ),
     m && (
-      <span className="inline-flex items-center gap-1.5">
+      <span className="inline-flex max-w-full items-center gap-1.5">
         <Ponto cor={m.cor} />
-        {m.nome}
+        <span className="min-w-0 wrap-anywhere">{m.nome}</span>
       </span>
     ),
   ].filter(Boolean)

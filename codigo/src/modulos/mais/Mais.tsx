@@ -9,7 +9,8 @@ const DIZ = { treino: 'Semana, treinos e corrida', musicas: 'Repertório e sorte
 
 /** No celular, o que não cabe na barra de baixo */
 export function Mais() {
-  const M = useModulos()
+  // Treino e músicas moram no Painel
+  const M = useModulos().filter(m => m !== 'treino' && m !== 'musicas')
   const n = useLiveQuery(async () => (await bd.entrada.toArray()).filter(e => !e.lixo).length, [])
   const item = (h: string, nome: string, diz: string, icone: ReactNode) => (
     <li key={h}>

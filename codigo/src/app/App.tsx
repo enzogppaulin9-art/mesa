@@ -30,6 +30,7 @@ import { PROTEGIDOS, useFechado } from './tranca'
 const Importar = lazy(() => import('../modulos/importar/Importar').then(m => ({ default: m.Importar })))
 const Receber = lazy(() => import('../modulos/receber/Receber').then(m => ({ default: m.Receber })))
 const cedo = {
+  Painel: () => import('../modulos/painel/Painel'),
   Treino: () => import('../modulos/treino/Treino'),
   Musicas: () => import('../modulos/musicas/Musicas'),
   Dinheiro: () => import('../modulos/dinheiro/Dinheiro'),
@@ -39,6 +40,7 @@ const cedo = {
   Semana: () => import('../modulos/semana/Semana'),
   Atendimentos: () => import('../modulos/atendimentos/Atendimentos'),
 }
+const Painel = lazy(() => cedo.Painel().then(m => ({ default: m.Painel })))
 const TelaModulo: Record<Modulo, LazyExoticComponent<ComponentType<{ arg: string }>>> = {
   treino: lazy(() => cedo.Treino().then(m => ({ default: m.Treino }))),
   musicas: lazy(() => cedo.Musicas().then(m => ({ default: m.Musicas }))),
@@ -49,7 +51,7 @@ const TelaModulo: Record<Modulo, LazyExoticComponent<ComponentType<{ arg: string
   semana: lazy(() => cedo.Semana().then(m => ({ default: m.Semana }))),
   atendimentos: lazy(() => cedo.Atendimentos().then(m => ({ default: m.Atendimentos }))),
 }
-const NOMES: Record<Tela, string> = { hoje: 'Hoje', tarefas: 'Tarefas', entrada: 'Entrada', faculdade: 'Faculdade', paginas: 'Páginas', mais: 'Mais', p: 'Página', importar: 'Importar', receber: 'Receber', conflitos: 'Conflitos', pedidos: 'Pedidos ao Claude', ligar: 'Ligar este aparelho', ajustes: 'Ajustes', lixeira: 'Lixeira', ...NOMES_MODULO }
+const NOMES: Record<Tela, string> = { hoje: 'Hoje', painel: 'Painel', tarefas: 'Tarefas', entrada: 'Entrada', faculdade: 'Faculdade', paginas: 'Páginas', mais: 'Mais', p: 'Página', importar: 'Importar', receber: 'Receber', conflitos: 'Conflitos', pedidos: 'Pedidos ao Claude', ligar: 'Ligar este aparelho', ajustes: 'Ajustes', lixeira: 'Lixeira', ...NOMES_MODULO }
 
 export function App() {
   const { tela, arg } = useRota()
@@ -121,6 +123,11 @@ export function App() {
         <Lateral tela={tela} pagina={tela === 'p' ? arg : undefined} />
         <main ref={principal} tabIndex={-1} className={`mx-auto min-w-0 flex-1 ${tela === 'p' ? 'max-w-[1700px]' : 'max-w-[1180px]'} px-4 pt-[max(18px,env(safe-area-inset-top))] pb-44 md:px-10 md:pt-9 md:pb-16`}>
           {tela === 'hoje' && <Hoje />}
+          {tela === 'painel' && (
+            <Suspense fallback={null}>
+              <Painel />
+            </Suspense>
+          )}
           {tela === 'tarefas' && <Tarefas />}
           {tela === 'entrada' && <Entrada />}
           {tela === 'paginas' && <Paginas arg={arg} />}

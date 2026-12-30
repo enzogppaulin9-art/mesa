@@ -34,7 +34,7 @@ export function LinhaMeta({ m, a, f, hoje, parada }: { m: Meta; a: Andamento; f:
       </span>
       <Barra m={m} a={a} hoje={hoje} />
       <span className="mt-1.5 flex flex-wrap justify-between gap-x-4 text-[14.5px]">
-        <span className="tabular-nums">{resumo(m, a)}</span>
+        <span className="min-w-0 wrap-anywhere tabular-nums">{resumo(m, a)}</span>
         <span className="text-ink2 tabular-nums">{f === 'parada' ? `sem andar há ${parada} dias` : r?.atras ? (m.medida === 'gasto' ? 'gasto rápido demais' : 'atrás do ritmo') : pctFalado(m, a)}</span>
       </span>
     </a>

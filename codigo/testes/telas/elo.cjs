@@ -11,7 +11,7 @@ const { ok, abrir, semear } = require('./base.cjs')
   ok(true, 'revisões do Caderno aparecem no Hoje sozinhas')
   const h = await m.innerText('main')
   ok(/Prova 1, Histologia, em 5 dias/.test(h) && /Fisiologia 5, Histologia 2/.test(h), 'prova e conta por matéria', h)
-  ok(/14h\s*Histologia/.test(h) && /Sala 3/.test(h), 'aula de hoje na agenda', h)
+  ok(/Histologia\s*14h às 16h, Sala 3/.test(h), 'aula de hoje na agenda', h)
   ok(/Aula de Fisiologia/.test(h), 'aula de amanhã em Próximos dias', h)
   await m.evaluate(() => navigator.serviceWorker.ready.then(() => 1))
   await f.evaluate(() => navigator.serviceWorker.ready.then(() => 1))
@@ -45,7 +45,7 @@ const { ok, abrir, semear } = require('./base.cjs')
   await p.click('[role=option]:has-text("Potencial de ação")'); await f.waitForFunction(() => document.body.dataset.tela === 'nota'); ok(true, 'e abre a nota')
   await f.click('#topo .volta-mesa')
   // Voltar do aparelho
-  await p.waitForSelector('text=para revisar'); await p.click('nav:visible >> text=Tarefas'); await p.waitForSelector('h1:has-text("Tarefas")'); await p.goBack(); await p.waitForSelector('text=para revisar'); ok(true, 'voltar do aparelho anda entre as telas')
+  await p.waitForSelector('text=para revisar'); await p.click('nav:visible >> text=Painel'); await p.waitForSelector('h1:has-text("Painel")'); await p.goBack(); await p.waitForSelector('text=para revisar'); ok(true, 'voltar do aparelho anda entre as telas')
   // Do Caderno para a Mesa e voltar pelo botão do aparelho: sempre muda algo na tela
   await p.click('button:text-is("Abrir o Caderno")'); await f.evaluate(() => ir('notas')); await f.waitForFunction(() => document.body.dataset.tela === 'notas'); await f.click('#topo .volta-mesa'); await p.waitForSelector('text=para revisar'); await p.goBack(); await p.waitForTimeout(300); ok(await p.evaluate(() => location.hash === '#/faculdade') && await f.evaluate(() => document.body.dataset.tela) === 'notas', 'voltar do aparelho reabre o Caderno onde estava'); await f.click('#topo .volta-mesa'); await p.waitForSelector('text=para revisar')
   // Tema passa para dentro

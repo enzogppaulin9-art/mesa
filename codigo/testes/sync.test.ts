@@ -4,6 +4,12 @@ import { IDBFactory } from 'fake-indexeddb'
 import { describe, expect, it, vi } from 'vitest'
 import type { Item, SyncAdapter } from '../src/sync/SyncAdapter'
 
+// Nos testes, cada leitura do relógio é mais nova que a anterior: quem escreve depois sempre vence. No mesmo
+// milésimo de segundo, o desempate seria pelo nome do aparelho, que é sorteado
+const agora = Date.now.bind(Date)
+let ultima = 0
+Date.now = () => (ultima = Math.max(ultima + 1, agora()))
+
 /** O servidor de mentira segue as mesmas regras de servidor/mesa.sql; o de verdade é testado em testes/telas/sync.cjs */
 const servidor = () => {
   const s = { rev: 0, era: 'era1', I: new Map<string, [number, string]>(), A: new Map<string, string>(), antes: null as null | (() => Promise<unknown>), recusas: 0 }
@@ -109,6 +115,16 @@ describe('sincronização', () => {
     await b.gravar([b.celulas('l1', { y: 20, z: undefined, w: 'n' })])
     await roda()
     expect((await b.bd.linhas.get('l1'))!.v).toEqual({ x: 10, y: 20, w: 'n' })
+    expect(await a.conflitos()).toHaveLength(0)
+  })
+  it('página escrita nos dois lados, com o outro aparelho por último: nenhum texto some', async () => {
+    const { a, b, roda } = await dois()
+    await a.gravar([pagina('p1', [par('1', 'um'), par('2', 'dois'), par('f', '')])])
+    await roda()
+    await b.mudar('paginas', 'p1', { blocos: [par('1', 'um'), par('2', 'dois B'), par('n2', 'novo B'), par('f2', '')] })
+    await a.mudar('paginas', 'p1', { blocos: [par('1', 'um A'), par('n1', 'novo A'), par('2', 'dois'), par('f', '')] })
+    await roda()
+    expect(textos((await a.bd.paginas.get('p1'))!.blocos).filter(Boolean)).toEqual(['um A', 'novo A', 'dois B', 'novo B'])
     expect(await a.conflitos()).toHaveLength(0)
   })
   it('página escrita nos dois lados: blocos juntam; o mesmo bloco fica em duas versões', async () => {
