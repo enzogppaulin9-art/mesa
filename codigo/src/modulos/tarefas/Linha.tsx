@@ -37,7 +37,7 @@ export function Linha({ t, hoje, mats, abre, semDia }: { t: Tarefa; hoje: Dia; m
         onClick={() => fazer(feita ? reabrir(t) : concluir(t, hoje), feita ? 'Tarefa reaberta.' : 'Concluída.')}
         className="group -ml-2.5 grid size-12 flex-none place-items-center"
       >
-        <span className={`grid size-[23px] place-items-center rounded-[7px] border-2 ${feita ? 'border-azul bg-azul text-white' : 'border-ink2 text-transparent group-hover:border-tinta group-hover:text-tinta'}`}>
+        <span className={`grid size-[23px] place-items-center rounded-[7px] border-2 ${feita ? 'border-acento bg-acento text-sobre' : 'border-ink2 text-transparent group-hover:border-tinta group-hover:text-tinta'}`}>
           <Check size={15} strokeWidth={3.2} aria-hidden />
         </span>
       </button>

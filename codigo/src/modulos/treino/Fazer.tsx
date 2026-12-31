@@ -94,7 +94,7 @@ function Execucao({ l, a, E, S }: { l: Linha; a: Agora; E: Exercicio[]; S: Serie
         {E.map((x, k) => (
           <li key={x.id} className="flex-1">
             <button type="button" aria-label={`${x.nome}${pronto(x) ? ', feito' : ''}`} aria-current={k === i ? 'step' : undefined} onClick={() => vai(k)} className="flex h-8 w-full items-center">
-              <i className={`h-1.5 w-full rounded-full ${k === i ? 'bg-ink' : pronto(x) ? 'bg-azul' : 'bg-forte'}`} />
+              <i className={`h-1.5 w-full rounded-full ${k === i ? 'bg-ink' : pronto(x) ? 'bg-acento' : 'bg-forte'}`} />
             </button>
           </li>
         ))}
@@ -264,7 +264,7 @@ function Series({ e, L, S, treino, guarda }: { e: Exercicio; L: Serie[]; S: Seri
                 disabled={!s}
                 aria-label={s ? `Corrigir a série ${k + 1}: ${medida(e, s.valor)}` : `Série ${k + 1}, por fazer`}
                 onClick={() => poeCorrige(corrige === k + 1 ? null : k + 1)}
-                className={`grid h-16 min-w-16 place-items-center rounded-2xl px-3 text-2xl font-bold tabular-nums ${s ? 'bg-azul text-white' : 'bg-suave text-ink2'} ${nesta ? 'outline-3 outline-offset-2 outline-tinta' : ''}`}
+                className={`grid h-16 min-w-16 place-items-center rounded-2xl px-3 text-2xl font-bold tabular-nums ${s ? 'bg-acento text-sobre' : 'bg-suave text-ink2'} ${nesta ? 'outline-3 outline-offset-2 outline-tinta' : ''}`}
               >
                 {s ? s.valor : k + 1 === n ? '…' : ''}
               </button>

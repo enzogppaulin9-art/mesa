@@ -5,7 +5,7 @@ import { aviso } from '../../app/avisos'
 import { ir } from '../../app/rota'
 import { segunda } from '../../dados/datas'
 import { Bloco, Botao, SoIcone } from '../../ui/ui'
-import { AUTOS, aMao, bateu, descansa, esperado, semanaDe, sequencia, type Habito } from './contas'
+import { AUTOS, aMao, bateu, deHoje, semanaDe, sequencia, type Habito } from './contas'
 import { num, paraBater, parcial, poeMarca, Quanto } from './Marcar'
 import { useHabitos } from './usar'
 
@@ -15,13 +15,7 @@ export function HabitosDeHoje() {
   const x = useHabitos()
   const [abre, poe] = useState<Habito | null>(null)
   if (!x) return null
-  const L = x.H.filter(h => {
-    const F = x.R.get(h.id)!
-    if (bateu(h, F, hoje)) return true
-    if (h.jeito !== 'vezes') return esperado(h, x.G, hoje)
-    const s = semanaDe(h, F, x.G, segunda(hoje))
-    return hoje >= h.ini && !descansa(h, x.G, hoje) && s.fez < s.alvo
-  })
+  const L = deHoje(x, hoje)
   if (!L.length) return null
   const feitos = L.filter(h => bateu(h, x.R.get(h.id)!, hoje)).length
   return (
@@ -50,7 +44,7 @@ export function HabitosDeHoje() {
                 onClick={() => (sim && !mao ? aviso(`Veio sozinho: ${AUTOS[h.auto!].diz}.`) : poeMarca(h, hoje, sim ? 0 : paraBater(h, hoje, x), x))}
                 className="-ml-1.5 grid size-11 flex-none place-items-center"
               >
-                <span className={`grid size-7 place-items-center rounded-lg border-2 ${sim ? 'border-azul bg-azul text-white' : 'border-ink2'}`}>{sim && <Check size={18} strokeWidth={3} aria-hidden />}</span>
+                <span className={`grid size-7 place-items-center rounded-full border-2 ${sim ? 'border-acento bg-acento text-sobre' : 'border-ink2'}`}>{sim && <Check size={18} strokeWidth={3} aria-hidden />}</span>
               </button>
               <button type="button" onClick={() => ir('habitos/' + h.id)} className="min-h-11 min-w-0 flex-1 text-left">
                 <span className={`block wrap-anywhere ${sim ? 'text-ink2' : 'font-semibold'}`}>{h.nome}</span>

@@ -1,4 +1,4 @@
-import { ArrowDown, ArrowUp, EyeOff, Maximize2, Settings2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, Eye, EyeOff, Maximize2, Settings2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ir } from '../../app/rota'
 import type { Base, Visao } from '../../dados/esquema'
@@ -15,7 +15,7 @@ import { Grade } from '../planilhas/Grade'
 import { abaInicial, medidas, repetidas, type DoQuadro, type Grupo } from './grupos'
 
 /** Uma planilha aberta dentro do Painel: rola, edita e soma ali mesmo */
-export function QuadroPlanilha({ g, B, q, tela, muda, sobe, desce }: { g: Grupo; B: Map<string, Base>; q?: DoQuadro; tela: 'celular' | 'larga'; muda: (q: DoQuadro) => void; sobe?: () => void; desce?: () => void }) {
+export function QuadroPlanilha({ g, B, q, tela, muda, some, sobe, desce }: { g: Grupo; B: Map<string, Base>; q?: DoQuadro; tela: 'celular' | 'larga'; muda: (q: DoQuadro) => void; some?: () => void; sobe?: () => void; desce?: () => void }) {
   const chave = 'painel-aba-' + g.id
   const [aba, poeAba] = useState(() => localStorage.getItem(chave) ?? '')
   const [opcoes, poeOpcoes] = useState(false)
@@ -31,19 +31,19 @@ export function QuadroPlanilha({ g, B, q, tela, muda, sobe, desce }: { g: Grupo;
     return () => o.disconnect()
   }, [perto])
   return (
-    <section ref={caixa} aria-label={g.nome} className="mb-4 overflow-hidden rounded-xl border border-linha bg-papel md:mb-6">
-      <header className="flex items-center gap-1 bg-suave pl-3">
+    <section ref={caixa} aria-label={g.nome} className="vidro mb-4 overflow-hidden md:mb-5">
+      <header className="flex items-center gap-1 py-0.5 pr-1 pl-4">
         <h2 className="min-w-0 flex-1 truncate text-[15px] font-bold md:text-[17px]">{g.nome}</h2>
-        <SoIcone rotulo={`Opções do quadro ${g.nome}`} className="size-10! hover:bg-forte!" onClick={() => poeOpcoes(true)}>
+        <SoIcone rotulo={`Opções do quadro ${g.nome}`} className="size-10! text-ink!" onClick={() => poeOpcoes(true)}>
           <Settings2 size={18} aria-hidden />
         </SoIcone>
-        <SoIcone rotulo={`Abrir ${g.nome} em tela cheia`} className="size-10! hover:bg-forte!" onClick={() => ir(abre(id))}>
+        <SoIcone rotulo={`Abrir ${g.nome} em tela cheia`} className="size-10! text-ink!" onClick={() => ir(abre(id))}>
           <Maximize2 size={18} aria-hidden />
         </SoIcone>
       </header>
-      {perto ? <Embutida key={id} id={id} m={m} /> : <div style={{ height: m.alt }} />}
+      <div className="border-t border-linha bg-papel">{perto ? <Embutida key={id} id={id} m={m} /> : <div style={{ height: m.alt }} />}</div>
       {g.abas.length > 1 && (
-        <div role="tablist" aria-label={`Planilhas de ${g.nome}`} className="flex gap-0.5 overflow-x-auto border-t border-linha bg-suave px-1">
+        <div role="tablist" aria-label={`Planilhas de ${g.nome}`} className="flex gap-1 overflow-x-auto border-t border-linha p-1.5 [scrollbar-width:none]">
           {g.abas.map(p => (
             <button
               key={p.id}
@@ -54,7 +54,7 @@ export function QuadroPlanilha({ g, B, q, tela, muda, sobe, desce }: { g: Grupo;
                 localStorage.setItem(chave, p.id)
                 poeAba(p.id)
               }}
-              className={`min-h-9 flex-none border-t-2 px-2.5 text-[13.5px] md:text-[14.5px] ${p.id === id ? 'border-azul bg-papel font-bold text-tinta' : 'border-transparent text-ink2 hover:text-ink'}`}
+              className={`min-h-9 flex-none rounded-full px-3 text-[13.5px] md:text-[14.5px] ${p.id === id ? 'bg-acento font-bold text-sobre' : 'text-ink2 hover:bg-suave hover:text-ink'}`}
             >
               {nomeDe(p)}
             </button>
@@ -79,9 +79,15 @@ export function QuadroPlanilha({ g, B, q, tela, muda, sobe, desce }: { g: Grupo;
               <Botao disabled={!desce} onClick={desce}>
                 <ArrowDown size={18} aria-hidden /> Descer
               </Botao>
-              <Botao onClick={() => (poeOpcoes(false), muda({ ...q, fora: true }))}>
-                <EyeOff size={18} aria-hidden /> Tirar do Painel
-              </Botao>
+              {some ? (
+                <Botao onClick={() => (poeOpcoes(false), some())}>
+                  <EyeOff size={18} aria-hidden /> Tirar do Painel
+                </Botao>
+              ) : (
+                <Botao aria-pressed={q?.fora === false} onClick={() => muda({ ...q, fora: q?.fora === false ? undefined : false })}>
+                  {q?.fora === false ? <EyeOff size={18} aria-hidden /> : <Eye size={18} aria-hidden />} {q?.fora === false ? 'Tirar do Painel' : 'Mostrar também no Painel'}
+                </Botao>
+              )}
             </p>
           </div>
         </Dialogo>

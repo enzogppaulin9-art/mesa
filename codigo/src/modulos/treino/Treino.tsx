@@ -69,7 +69,7 @@ function Semanal({ T, aj }: { T: Linha[]; aj: AjusteTreino }) {
             </span>
           )}
         </Passador>
-        <ul className="mb-6 grid grid-cols-7 gap-1 md:gap-2">
+        <ul className="vidro mb-4 grid grid-cols-7 gap-1 p-1.5 md:gap-2">
           {D.map(d => {
             const l = doDia(T, d).filter(x => estadoDe(x) !== 'pulado')
             const sim = d === dia
@@ -82,8 +82,8 @@ function Semanal({ T, aj }: { T: Linha[]; aj: AjusteTreino }) {
                   onClick={() => poeDia(d)}
                   className={`flex min-h-24 w-full flex-col items-center gap-1 rounded-xl pt-2 pb-2 md:min-h-28 ${sim ? 'bg-forte' : 'hover:bg-suave'}`}
                 >
-                  <span className="text-[14px] text-ink2">{semanaLonga(d).slice(0, 3)}</span>
-                  <span className={`grid size-8 place-items-center rounded-full text-lg font-bold tabular-nums ${d === hoje ? 'bg-azul text-white' : ''}`}>{dataDe(d).getDate()}</span>
+                  <span className={`text-[14px] ${sim ? '' : 'text-ink2'}`}>{semanaLonga(d).slice(0, 3)}</span>
+                  <span className={`grid size-8 place-items-center rounded-full text-lg font-bold tabular-nums ${d === hoje ? 'bg-acento text-sobre' : ''}`}>{dataDe(d).getDate()}</span>
                   <span className="flex flex-wrap items-center justify-center gap-1">
                     {l.map(x => (
                       <Sinal key={x.id} l={x} />
@@ -106,7 +106,7 @@ function Semanal({ T, aj }: { T: Linha[]; aj: AjusteTreino }) {
           ))}
           {!L.length && <Nada>Nenhum treino neste dia.</Nada>}
         </section>
-        <nav aria-label="Mais do treino" className="mt-8 flex flex-wrap gap-2">
+        <nav aria-label="Mais do treino" className="mt-4 flex flex-wrap gap-2">
           <Botao onClick={() => ir('treino/evolucao')}>
             <ChartLine size={18} aria-hidden /> Evolução
           </Botao>
@@ -146,7 +146,7 @@ function Cartao({ l, hoje, agora, mover, correr, ver }: { l: Linha; hoje: Dia; a
   const min = numeroDe(l.v.min)
   const esforco = numeroDe(l.v.esforco)
   return (
-    <article className={`mb-3 rounded-2xl border-[1.5px] border-linha p-4 ${e === 'pulado' ? 'text-ink2' : ''}`}>
+    <article className={`vidro mb-3 p-4 ${e === 'pulado' ? 'text-ink2' : ''}`}>
       <div className="flex items-start gap-3">
         <I size={24} aria-hidden className={`mt-0.5 flex-none ${e === 'feito' ? 'text-tinta' : 'text-ink2'}`} />
         <div className="min-w-0 flex-1">
@@ -329,7 +329,7 @@ function MontarSemana({ T, aj }: { T: Linha[]; aj: AjusteTreino }) {
     <>
       <Cabeca titulo={aj.semana ? 'Mudar a semana' : 'Monte a sua semana'} sobre={aj.semana ? 'Vale de hoje em diante. O que você já fez não muda.' : 'Toque nos treinos de cada dia. A Mesa repete toda semana, e dá para mudar um dia só quando precisar.'} />
       <div className="max-w-2xl">
-        <ul>
+        <ul className="vidro px-4 py-1">
           {ORDEM.map(d => (
             <li key={d} className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-linha py-2.5 last:border-0">
               <span className="w-20 font-semibold">{NOMES_DIA[d]}</span>
@@ -337,7 +337,7 @@ function MontarSemana({ T, aj }: { T: Linha[]; aj: AjusteTreino }) {
                 {(['a', 'b', 'c', 'corrida'] as Tipo[]).map(t => {
                   const sim = !!s[d]?.includes(t)
                   return (
-                    <button key={t} type="button" aria-pressed={sim} aria-label={`${NOME[t]} ${d === 0 || d === 6 ? 'no' : 'na'} ${NOMES_DIA[d]!.toLowerCase()}`} onClick={() => poe(o => ({ ...o, [d]: sim ? o[d]!.filter(x => x !== t) : [...(o[d] ?? []), t] }))} className={`min-h-11 rounded-xl px-3 font-semibold ${sim ? 'bg-azul text-white' : 'bg-suave hover:bg-forte'}`}>
+                    <button key={t} type="button" aria-pressed={sim} aria-label={`${NOME[t]} ${d === 0 || d === 6 ? 'no' : 'na'} ${NOMES_DIA[d]!.toLowerCase()}`} onClick={() => poe(o => ({ ...o, [d]: sim ? o[d]!.filter(x => x !== t) : [...(o[d] ?? []), t] }))} className={`min-h-11 rounded-xl px-3 font-semibold ${sim ? 'bg-acento text-sobre' : 'bg-suave hover:bg-forte'}`}>
                       {t === 'corrida' ? 'Corrida' : t.toUpperCase()}
                     </button>
                   )
@@ -393,7 +393,7 @@ function Exercicios() {
           [true, false].map(aq => {
             const G = E.filter(x => x.e.dia === t && x.e.aq === aq)
             return (
-              <section key={t + aq} className="mb-7">
+              <section key={t + aq} className="vidro mb-4 px-4 pt-3 pb-2">
                 <header className="flex min-h-11 items-center justify-between gap-3">
                   <h2 className="text-xl font-bold">
                     {NOME[t]}, {aq ? 'aquecimento' : 'treino'}

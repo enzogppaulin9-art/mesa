@@ -1,14 +1,16 @@
-import { ArrowDown, ArrowUp, Copy, CornerUpRight, Ellipsis, LayoutTemplate, Plus, Star, Tag, Trash2, X } from 'lucide-react'
-import { NOMES_MODULO } from '../nucleo/telas'
+import { ArrowDown, ArrowUp, Copy, CornerUpRight, Ellipsis, Files, LayoutTemplate, Plus, Star, Tag, Trash2, X } from 'lucide-react'
+import { COM_PLANILHAS, ICONE_MODULO, NOMES_MODULO } from '../nucleo/telas'
 import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { aviso, fazer } from '../../app/avisos'
 import { daqui, ir } from '../../app/rota'
+import { fechado } from '../../app/tranca'
+import type { Modulo } from '../../dados/esquema'
 import { mudar } from '../../dados/gravar'
 import { excluirPagina } from '../../dados/lixeira'
 import type { Ficha } from '../../dados/vivo'
 import { plano, quantos } from '../../motor/texto'
 import { Dialogo, Lista, Nada, SoIcone } from '../../ui/ui'
-import { abre, caminho, copiar, deslocar, destinos, filhas, limpaTag, mover, nomeDe, tagsDe, type Todas } from './arvore'
+import { abre, caminho, copiar, deFabrica, deslocar, destinos, filhas, limpaTag, mover, nomeDe, tagsDe, type Todas } from './arvore'
 import { IconePagina } from './Arvore'
 import { novaAqui } from './Nova'
 
@@ -27,11 +29,14 @@ export function Topo({ p, P, mais }: { p: Ficha; P: Todas; mais?: (fechar: () =>
   const [move, poeMove] = useState(false)
   const [tag, poeTag] = useState(false)
   const C = caminho(P, p.id)
+  // As planilhas que vêm com um módulo ficam onde estão; as que a pessoa pôs lá são dela
+  const fixa = deFabrica(p.id)
+  const volta = p.modulo ? p.modulo + (fixa ? '' : '/planilhas') : 'paginas'
   return (
     <header className="mb-4">
       <div className="flex min-h-11 items-center gap-1">
         <nav aria-label="Caminho" className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto text-[15px] whitespace-nowrap text-ink2">
-          <a href={'#/' + (p.modulo ?? 'paginas')} className="rounded-lg px-1.5 py-2 hover:bg-suave hover:text-ink">
+          <a href={'#/' + volta} className="rounded-lg px-1.5 py-2 hover:bg-suave hover:text-ink">
             {p.modulo ? NOMES_MODULO[p.modulo] : 'Páginas'}
           </a>
           {C.map(x => (
@@ -66,7 +71,7 @@ export function Topo({ p, P, mais }: { p: Ficha; P: Todas; mais?: (fechar: () =>
         <Dialogo titulo={nomeDe(p).slice(0, 60)} aoFechar={() => poeMenu(false)}>
           <ul className="-mx-2">
             {mais?.(() => poeMenu(false))}
-            {!p.modelo && !p.modulo && (
+            {!p.modelo && !fixa && (
               <>
                 <ItemMenu icone={<Plus size={20} aria-hidden />} faz={() => (poeMenu(false), novaAqui(p.id))}>
                   Nova página dentro desta
@@ -114,7 +119,7 @@ export function Topo({ p, P, mais }: { p: Ficha; P: Todas; mais?: (fechar: () =>
                 Guardar como modelo
               </ItemMenu>
             )}
-            {!p.modulo && (
+            {!fixa && (
               <ItemMenu
                 risco
                 icone={<Trash2 size={20} aria-hidden />}
@@ -122,8 +127,8 @@ export function Topo({ p, P, mais }: { p: Ficha; P: Todas; mais?: (fechar: () =>
                   poeMenu(false)
                   const n = (F => (function anda(i: string): number {
                     return (F.get(i) ?? []).reduce((s, x) => s + 1 + anda(x.id), 0)
-                  })(p.id))(filhas(P))
-                  if (await fazer(excluirPagina(p.id), n ? `Na lixeira, com ${quantos(n, 'página', 'páginas')} dentro.` : 'Na lixeira por 30 dias.')) ir(C.length ? abre(C.at(-1)!.id) : 'paginas')
+                  })(p.id))(filhas(P, p.modulo))
+                  if (await fazer(excluirPagina(p.id), n ? `Na lixeira, com ${quantos(n, 'página', 'páginas')} dentro.` : 'Na lixeira por 30 dias.')) ir(C.length ? abre(C.at(-1)!.id) : volta)
                 }}
               >
                 Excluir
@@ -185,17 +190,27 @@ function Nome({ p }: { p: Ficha }) {
 export function Mover({ p, P, aoFechar }: { p: Ficha; P: Todas; aoFechar: () => void }) {
   const [q, poeQ] = useState('')
   const D = useMemo(() => destinos(P, p.id).filter(x => plano([...caminho(P, x.id), x].map(nomeDe).join(' ')).includes(plano(q.trim()))).sort((a, b) => nomeDe(a).localeCompare(nomeDe(b), 'pt-BR')), [P, q])
-  const vai = async (pai?: string) => {
-    if (await fazer(mover(p.id, pai), pai ? `Agora está em ${nomeDe(P.get(pai))}.` : 'Agora está no começo da árvore.')) aoFechar()
+  const vai = async (pai?: string, m?: Modulo) => {
+    if (await fazer(mover(p.id, pai, m), `Agora está em ${m ? NOMES_MODULO[m] : pai ? nomeDe(P.get(pai)) : 'Páginas'}.`)) aoFechar()
   }
+  const lugar = 'flex min-h-12 w-full items-center gap-2.5 rounded-xl px-3 text-left font-semibold hover:bg-suave'
   return (
     <Dialogo titulo="Mover para" aoFechar={aoFechar}>
       <input data-foco className="campo mb-2" aria-label="Procurar página" placeholder="Procurar página" value={q} onChange={e => poeQ(e.target.value)} />
-      {!q && p.pai && (
-        <button type="button" onClick={() => vai()} className="flex min-h-12 w-full items-center rounded-xl px-3 text-left font-semibold hover:bg-suave">
-          Começo da árvore
+      {!q && (p.pai || p.modulo) && (
+        <button type="button" onClick={() => vai()} className={lugar}>
+          <Files size={19} aria-hidden className="flex-none text-tinta" /> {p.modulo ? 'Páginas' : 'Começo da árvore'}
         </button>
       )}
+      {!q &&
+        COM_PLANILHAS.filter(m => (p.modulo !== m || p.pai) && !fechado(m)).map(m => {
+          const I = ICONE_MODULO[m]
+          return (
+            <button key={m} type="button" onClick={() => vai(undefined, m)} className={lugar}>
+              <I size={19} aria-hidden className="flex-none text-tinta" /> {NOMES_MODULO[m]}
+            </button>
+          )
+        })}
       <Lista
         key={q}
         L={D}
@@ -233,7 +248,7 @@ function Tags({ p, P, aoFechar }: { p: Ficha; P: Todas; aoFechar: () => void }) 
         }}
       >
         <input data-foco className="campo" aria-label="Nova etiqueta" placeholder="Escreva e toque em Pôr" maxLength={41} value={q} onChange={e => poeQ(e.target.value)} />
-        <button type="submit" className="min-h-11 flex-none rounded-xl bg-azul px-4 font-semibold text-white">
+        <button type="submit" className="min-h-11 flex-none rounded-xl bg-acento px-4 font-semibold text-sobre">
           Pôr
         </button>
       </form>

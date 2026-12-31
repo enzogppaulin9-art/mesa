@@ -167,8 +167,8 @@ if (canal) {
 }
 
 /** O PIN abriu ou fechou: o que está na memória das planilhas protegidas não vale mais */
-export const trocouCofre = () => {
-  for (const b of folhas.keys()) if (PROTEGIDAS.has(b)) carregarLinhas(b, true)
+export const trocouCofre = (mais: string[] = []) => {
+  for (const b of folhas.keys()) if (PROTEGIDAS.has(b) || mais.includes(b)) carregarLinhas(b, true)
 }
 
 export const useVersao = () =>

@@ -79,7 +79,7 @@ export function eventos(de: Dia, n: number, { T, cad, marcados, treinos }: Fonte
   for (const t of T)
     if (t.vence && cabe(t.vence)) {
       const m = mat(t.mat)
-      R.push({ k: t.id, tipo: 'tarefa', titulo: t.titulo, dia: t.vence, ...(t.hora && { ini: minutos(t.hora), fim: Math.min(1440, minutos(t.hora) + CURTO) }), cor: m ? `var(--m${m.cor})` : 'var(--azul)', mat: m?.nome, feito: t.estado === 'feita', tarefa: t })
+      R.push({ k: t.id, tipo: 'tarefa', titulo: t.titulo, dia: t.vence, ...(t.hora && { ini: minutos(t.hora), fim: Math.min(1440, minutos(t.hora) + CURTO) }), cor: m ? `var(--m${m.cor})` : 'var(--acento)', mat: m?.nome, feito: t.estado === 'feita', tarefa: t })
     }
   const peso: Record<Evento['tipo'], number> = { prova: 0, entrega: 1, aula: 2, outro: 3, treino: 4, atende: 5, tarefa: 6 }
   return R.sort((a, b) => diasEntre(b.dia, a.dia) || (a.ini ?? -1) - (b.ini ?? -1) || +!!a.feito - +!!b.feito || peso[a.tipo] - peso[b.tipo] || a.titulo.localeCompare(b.titulo, 'pt-BR'))

@@ -23,8 +23,10 @@ import { Tarefas } from '../modulos/tarefas/Tarefas'
 import { useHoje } from './aparelho'
 import { Avisos } from './avisos'
 import { Abas, Lateral } from './Barra'
+import { Cena } from './Cena'
 import { abrirBusca, abrirCaptura, ligaJanelas, type Janela } from './janelas'
 import { TELAS, ir, trocar, useRota, type Tela } from './rota'
+import { MARCA_PLANILHA } from '../dados/recado'
 import { PROTEGIDOS, useFechado } from './tranca'
 
 const Importar = lazy(() => import('../modulos/importar/Importar').then(m => ({ default: m.Importar })))
@@ -117,11 +119,16 @@ export function App() {
     }
   }, [])
 
+  // Onde se escreve ou se confere muita coisa, a cena fica só turva
+  // Trazer uma planilha para Dinheiro ou Músicas ainda é estar no Painel
+  const menu: Tela = tela === 'importar' && arg.startsWith('no-') ? 'painel' : tela
+  const calma = ['p', 'importar', 'receber', 'conflitos'].includes(tela)
   return (
     <>
+      <Cena calma={calma} />
       <div className="flex min-h-full" inert={fac}>
-        <Lateral tela={tela} pagina={tela === 'p' ? arg : undefined} />
-        <main ref={principal} tabIndex={-1} className={`mx-auto min-w-0 flex-1 ${tela === 'p' ? 'max-w-[1700px]' : 'max-w-[1180px]'} px-4 pt-[max(18px,env(safe-area-inset-top))] pb-44 md:px-10 md:pt-9 md:pb-16`}>
+        <Lateral tela={menu === tela ? tela : (arg.slice(3) as Tela)} pagina={tela === 'p' ? arg : undefined} />
+        <main ref={principal} tabIndex={-1} data-calma-tela={calma || undefined} className={`mx-auto min-w-0 flex-1 ${calma ? '' : 'sobre-cena'} ${tela === 'p' ? 'max-w-[1700px]' : 'max-w-[1180px]'} px-4 pt-[max(18px,env(safe-area-inset-top))] pb-44 md:px-8 md:pt-8 md:pb-16`}>
           {tela === 'hoje' && <Hoje />}
           {tela === 'painel' && (
             <Suspense fallback={null}>
@@ -134,7 +141,8 @@ export function App() {
           {tela === 'p' && <Pagina key={arg} id={arg} />}
           {tela === 'importar' && (
             <Suspense fallback={null}>
-              <Importar key={arg} arg={arg} />
+              {/* A planilha que chega pelo endereço sai dele logo depois: continua sendo a mesma tela */}
+              <Importar key={arg.startsWith(MARCA_PLANILHA) ? '' : arg} arg={arg} />
             </Suspense>
           )}
           {tela === 'receber' && (
@@ -161,7 +169,7 @@ export function App() {
           {tela === 'ajustes' && <Ajustes />}
           {tela === 'lixeira' && <Lixeira />}
         </main>
-        {!fac && !fazendo && <Abas tela={tela} />}
+        {!fac && !fazendo && <Abas tela={menu} />}
       </div>
       <Moldura visivel={fac} arg={fac ? arg : ''} />
       <FocoAndando longe={tela !== 'foco' && !fac && !fazendo} />

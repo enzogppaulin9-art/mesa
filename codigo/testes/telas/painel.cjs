@@ -71,7 +71,7 @@ const semear = p => p.evaluate(async () => {
   const gr = await W.locator('[role=grid]').boundingBox(), h0 = W.locator('[role=row]:has-text("30/12/2026")').first(), hb = await h0.boundingBox(); ok(hb && hb.y > gr.y && hb.y < gr.y + gr.height, 'já abre no dia de hoje', [gr, hb]); ok(cel ? hb.height < 31 : hb.height > 30, 'linhas menores no celular', hb.height)
   // Cabeçalho e casas alinhados, mesmo com a coluna de texto esticada
   const X = await W.locator('[role=columnheader]').evaluateAll(L => L.map(e => Math.round(e.getBoundingClientRect().left))), Y = await h0.locator('[role=gridcell]').evaluateAll(L => L.map(e => Math.round(e.getBoundingClientRect().left))); ok(X.length === Y.length && X.every((x, i) => Math.abs(x - Y[i]) <= 1), 'colunas alinhadas', [X, Y])
-  if (cel) ok(gr.y < 420, 'a planilha já aparece sem rolar', gr.y)
+  if (cel) ok(gr.y < 500, 'com os quatro blocos em cima, a planilha já aparece sem rolar', gr.y)
   // Editar dentro do quadro
   const cel1 = h0.locator('[aria-colindex="2"]'); await (tela === 'pc' ? cel1.dblclick() : cel1.tap()); await h0.locator('input').fill('Escala menor'); await p.keyboard.press('Enter'); await p.waitForTimeout(200); ok(/Escala menor/.test(await h0.innerText()), 'edita a célula ali mesmo', await h0.innerText())
   await h0.locator('[aria-label^="Abrir linha"]').click(); await p.waitForSelector('dialog'); const lg = await p.locator('dialog').boundingBox(); ok(lg.width > 330, 'a ficha da linha abre em tamanho normal', lg); await p.click('dialog >> button:text-is("Pronto")')

@@ -64,12 +64,12 @@ export function Foco() {
           ]}
         />
         {G.size > 0 && (
-          <div className="mb-8">
+          <div className="vidro mb-4 p-4">
             <Tracado P={[...G].sort((a, b) => b[1] - a[1]).map(([k, v]) => ({ k, nome: k, v }))} forma="deitado" titulo="Esta semana, por assunto" fala={horas} colunas={['Assunto', 'Tempo']} />
           </div>
         )}
         {L.length > 0 && (
-          <div className="mb-8">
+          <div className="vidro mb-4 p-4">
             <Tracado P={quatorze.map(d => ({ k: d, nome: dataFalada(d), v: soma(L.filter(l => l.v.data === d)) }))} forma="barras" titulo="Minutos por dia, últimas duas semanas" fala={horas} curto={v => String(v)} rotulo={p => `${semanaLonga(p.k).slice(0, 3)} ${p.k.slice(8)}`} colunas={['Dia', 'Tempo']} />
           </div>
         )}
@@ -115,13 +115,13 @@ function Andando({ f }: { f: Relogio }) {
   useTelaAcesa(!f.desde)
   const resta = falta(f)
   return (
-    <section data-ocupado className={`mb-8 rounded-3xl px-5 py-8 text-center ${f.fase === 'foco' ? 'bg-suave' : 'bg-marca'}`}>
+    <section data-ocupado className={`mb-4 rounded-3xl px-5 py-8 text-center ${f.fase === 'foco' ? 'vidro' : 'bg-marca'}`}>
       <h2 className="text-xl font-bold wrap-anywhere">{f.fase === 'pausa' ? 'Descanso' : f.sobre || 'Foco'}</h2>
       <p role="timer" className="my-2 font-tit text-[clamp(72px,24vw,132px)] leading-none font-extrabold tabular-nums">
         {mostraFalta(resta)}
       </p>
       <div className="mx-auto mb-6 h-2 max-w-sm overflow-hidden rounded-full bg-forte">
-        <div className="h-full rounded-full bg-azul" style={{ width: `${Math.min(100, 100 - (resta / (f.min * 6e4)) * 100)}%` }} />
+        <div className="h-full rounded-full bg-acento" style={{ width: `${Math.min(100, 100 - (resta / (f.min * 6e4)) * 100)}%` }} />
       </div>
       <div className="flex flex-wrap justify-center gap-3">
         {f.desde ? (
@@ -130,12 +130,12 @@ function Andando({ f }: { f: Relogio }) {
           </Botao>
         ) : (
           f.fase === 'foco' && (
-            <Botao className="min-h-14! bg-papel! px-6" onClick={() => pausar()}>
+            <Botao className="min-h-14! px-6" onClick={() => pausar()}>
               <Pause size={20} aria-hidden /> Pausar
             </Botao>
           )
         )}
-        <Botao className="min-h-14! bg-papel! px-6" onClick={() => parar()}>
+        <Botao className="min-h-14! px-6" onClick={() => parar()}>
           <Square size={20} aria-hidden /> {f.fase === 'pausa' ? 'Pular descanso' : 'Terminar'}
         </Botao>
       </div>
@@ -158,9 +158,9 @@ function Preparar({ aj, assuntos }: { aj: AjusteFoco; assuntos: Assunto[] }) {
     poeAjuste('foco', v).catch(console.error)
     comecar({ fase: 'foco', min: +min, sobre: s, mat: v.mat })
   }
-  const marca = (sim: boolean) => `inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl px-3.5 text-left font-semibold wrap-anywhere ${sim ? 'bg-azul text-white' : 'bg-suave hover:bg-forte'}`
+  const marca = (sim: boolean) => `inline-flex min-h-11 max-w-full items-center gap-2 rounded-xl px-3.5 text-left font-semibold wrap-anywhere ${sim ? 'bg-acento text-sobre' : 'bg-suave hover:bg-forte'}`
   return (
-    <section className="mb-9 grid gap-5">
+    <section className="vidro mb-4 grid gap-5 p-4">
       <fieldset>
         <legend className="mb-1 text-[15px] font-semibold">Em quê</legend>
         <div className="flex flex-wrap gap-1.5">

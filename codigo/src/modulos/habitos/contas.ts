@@ -186,3 +186,13 @@ export function marcar(h: Pick<Habito, 'id'>, d: Dia, n: number, M: Linha[]): Mu
   return n > 0 ? [...tira, novaLinhaDe('m-marcas', { data: d, habito: [h.id], n }, id)] : tira
 }
 export const aMao = (h: Pick<Habito, 'id'>, d: Dia, M: Linha[]) => M.filter(l => l.v.data === d && um(l.v.habito) === h.id).reduce((s, l) => s + (numeroDe(l.v.n) ?? 1), 0)
+
+/** Os hábitos que contam hoje: os esperados, os já marcados e os de “x vezes por semana” que ainda não chegaram lá */
+export const deHoje = (x: { H: Habito[]; G: Folga[]; R: Map<string, Feitos> }, hoje: Dia) =>
+  x.H.filter(h => {
+    const F = x.R.get(h.id)!
+    if (bateu(h, F, hoje)) return true
+    if (h.jeito !== 'vezes') return esperado(h, x.G, hoje)
+    const s = semanaDe(h, F, x.G, segunda(hoje))
+    return hoje >= h.ini && !descansa(h, x.G, hoje) && s.fez < s.alvo
+  })

@@ -5,7 +5,7 @@ import { Cabeca } from '../../app/Cabeca'
 import { useTranca } from '../../app/tranca'
 import { DIAS_LIXO, apagarDeVez, noLixo, restaurarDoLixo } from '../../dados/lixeira'
 import { quantos } from '../../motor/texto'
-import { Botao, Dialogo, Lista, Nada } from '../../ui/ui'
+import { Botao, CARTAO, Dialogo, Lista, Nada } from '../../ui/ui'
 
 export function Lixeira() {
   const L = useLiveQuery(noLixo, [useTranca()])
@@ -23,6 +23,7 @@ export function Lixeira() {
       <div className="max-w-3xl">
         {L.length ? (
           <Lista
+            className={CARTAO}
             L={L}
             item={x => {
               const resta = Math.max(0, DIAS_LIXO - Math.floor((Date.now() - x.o.lixo!) / 864e5))

@@ -86,7 +86,7 @@ const [parte = 'treino', pc] = process.argv.slice(2)
     await p.reload(); await vai('dinheiro'); await b('Trazer').click(); await p.waitForTimeout(300)
     const E = (await L()).entrada; D = await linhas('m-dinheiro'); ok(!E.length && D.some(l => l.v.valor === -500 && l.v.categoria === 'transporte') && D.some(l => l.v.valor === 900), 'gastos que estavam na Entrada vieram', [E, D.map(l => l.v)])
     // A planilha do módulo abre e tem os mesmos dados
-    await p.click('a:has-text("Dinheiro") >> nth=-1'); await p.waitForSelector('[role=grid], table'); ok(/Ônibus/.test(await texto()), 'ver como planilha')
+    await vai('dinheiro/planilhas'); await p.click('main a:has-text("Dinheiro") >> nth=-1'); await p.waitForSelector('[role=grid], table'); ok(/Ônibus/.test(await texto()), 'ver como planilha')
   }
 
   if (parte === 'musicas') {

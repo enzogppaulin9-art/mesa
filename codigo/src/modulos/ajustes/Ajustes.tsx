@@ -20,7 +20,7 @@ import { salvarBackup } from './backup'
 import { Pin } from './Pin'
 
 const Parte = ({ titulo, children }: { titulo: string; children: ReactNode }) => (
-  <section className="border-t border-linha py-6 first:border-0 first:pt-0">
+  <section className="vidro mb-4 p-4 md:p-5">
     <h2 className="mb-2 text-xl font-bold">{titulo}</h2>
     {children}
   </section>
@@ -110,7 +110,7 @@ export function Ajustes() {
 
         <Parte titulo="Atendimentos">
           <label className="flex min-h-11 items-center gap-3">
-            <input type="checkbox" className="size-6 flex-none accent-(--azul)" checked={!!atende?.ligado} onChange={e => fazer(poeAjuste('atendimentos', { ligado: e.target.checked }))} />
+            <input type="checkbox" className="size-6 flex-none accent-(--acento)" checked={!!atende?.ligado} onChange={e => fazer(poeAjuste('atendimentos', { ligado: e.target.checked }))} />
             <span>Mostrar a agenda de clientes e serviços no menu</span>
           </label>
           <p className="mt-1 text-ink2">Desligar só esconde: horários, clientes e serviços continuam guardados.</p>
@@ -205,7 +205,7 @@ export function Ajustes() {
           </div>
           {emTelaCheia() && (
             <label className="mt-4 flex min-h-11 items-center gap-3">
-              <input type="checkbox" className="size-6 flex-none accent-(--azul)" checked={reserva} onChange={e => poeReserva(e.target.checked)} />
+              <input type="checkbox" className="size-6 flex-none accent-(--acento)" checked={reserva} onChange={e => poeReserva(e.target.checked)} />
               <span>O teclado cobre o que eu escrevo. Reservar espaço para ele.</span>
             </label>
           )}
@@ -233,7 +233,7 @@ export function Ajustes() {
           </Botao>
         </Parte>
 
-        <section className="hidden border-t border-linha py-6 md:block">
+        <section className="vidro mb-4 hidden p-5 md:block">
           <h2 className="mb-2 text-xl font-bold">Atalhos do teclado</h2>
           <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-1.5">
             {[

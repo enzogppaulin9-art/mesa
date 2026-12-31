@@ -68,13 +68,13 @@ export function Atendimentos({ arg }: { arg: string }) {
               />
             )}
             {x.esquecidos.length > 0 && (
-              <section className="mb-6">
+              <section className="vidro mb-4 px-4 py-3">
                 <h2 className="text-xl font-bold">Faltou dizer como foi</h2>
                 <ul>{x.esquecidos.map(linha)}</ul>
               </section>
             )}
             {dias.map(d => (
-              <section key={d} className="mb-6">
+              <section key={d} className="vidro mb-4 px-4 py-3">
                 <h2 className="text-xl font-bold">{['hoje', 'amanhã'].includes(diaRelativo(d, hoje)) ? maiuscula(diaRelativo(d, hoje)) : dataFalada(d)}</h2>
                 <ul>{x.proximos.filter(l => l.v.data === d).map(linha)}</ul>
               </section>
@@ -189,7 +189,7 @@ function Editar({ l, A, C, S, aoFechar }: { l?: Linha; A: Linha[]; C: Linha[]; S
             {S.map(s => {
               const sim = d.servicos.includes(s.id)
               return (
-                <button key={s.id} type="button" aria-pressed={sim} onClick={() => muda({ servicos: sim ? d.servicos.filter(x => x !== s.id) : [...d.servicos, s.id] })} className={`min-h-11 rounded-xl px-3.5 text-left font-semibold wrap-anywhere ${sim ? 'bg-azul text-white' : 'bg-suave hover:bg-forte'}`}>
+                <button key={s.id} type="button" aria-pressed={sim} onClick={() => muda({ servicos: sim ? d.servicos.filter(x => x !== s.id) : [...d.servicos, s.id] })} className={`min-h-11 rounded-xl px-3.5 text-left font-semibold wrap-anywhere ${sim ? 'bg-acento text-sobre' : 'bg-suave hover:bg-forte'}`}>
                   {nomeDe(s) || 'Sem nome'}
                 </button>
               )

@@ -71,7 +71,7 @@ export function CamposTarefa({ v, muda, hoje }: { v: Rascunho; muda: (m: Rascunh
                   const N = tem ? L.filter(x => x !== d) : [...L, d]
                   if (N.length) repetir({ t: 'semana', d: N })
                 }}
-                className={`min-h-11 flex-1 rounded-xl font-semibold ${tem ? 'bg-azul text-white' : 'bg-suave text-ink2'}`}
+                className={`min-h-11 flex-1 rounded-xl font-semibold ${tem ? 'bg-acento text-sobre' : 'bg-suave text-ink2'}`}
               >
                 {SEMANA[d]!.charAt(0).toUpperCase()}
               </button>

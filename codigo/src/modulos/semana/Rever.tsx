@@ -75,7 +75,7 @@ export function Rever({ seg, passo, x }: { seg: string; passo: number; x: X }) {
           {PASSOS.map((n, i) => (
             <li key={n}>
               <button type="button" aria-label={`Passo ${i + 1} de 5: ${n}`} aria-current={i + 1 === passo ? 'step' : undefined} onClick={() => vai(i + 1)} className="flex min-h-11 w-full items-center">
-                <span className={`h-2 w-full rounded-full ${i + 1 <= passo ? 'bg-azul' : 'bg-forte'}`} />
+                <span className={`h-2 w-full rounded-full ${i + 1 <= passo ? 'bg-acento' : 'bg-forte'}`} />
               </button>
             </li>
           ))}

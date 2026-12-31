@@ -28,7 +28,7 @@ export function Mostra({ m, b, i, c, inteiro }: { m: Motor; b: string; i: number
   const x = p.linhas[i]?.v[c.id]
   if (c.tipo === 'caixa')
     return (
-      <span className={`inline-grid size-5 place-items-center rounded-md border-2 ${x === true ? 'border-azul bg-azul text-white' : 'border-ink2'}`}>
+      <span className={`inline-grid size-5 place-items-center rounded-md border-2 ${x === true ? 'border-acento bg-acento text-sobre' : 'border-ink2'}`}>
         {x === true && <Check size={14} strokeWidth={3.5} aria-hidden />}
         <span className="sr-only">{x === true ? 'marcada' : 'desmarcada'}</span>
       </span>
@@ -212,7 +212,7 @@ export function Campo({ m, b, i, c }: { m: Motor; b: string; i: number; c: Colun
   if (c.tipo === 'caixa')
     return (
       <label className="flex min-h-11 items-center gap-3 font-semibold">
-        <input type="checkbox" className="size-6 accent-(--azul)" checked={x === true} onChange={e => fazer(mudarCelula(l.id, c.id, e.target.checked || undefined))} />
+        <input type="checkbox" className="size-6 accent-(--acento)" checked={x === true} onChange={e => fazer(mudarCelula(l.id, c.id, e.target.checked || undefined))} />
         {c.nome}
       </label>
     )

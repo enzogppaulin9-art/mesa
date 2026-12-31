@@ -75,7 +75,7 @@ Celular, tablet e computador iguais, sem conta nova. Banco na versão 4 (`confli
 As cinco fases do plano estão prontas.
 
 ## Hoje e Painel: prontos (pedido depois das cinco fases)
-Ele pediu as tarefas e uma agenda parecida com a do Google na primeira aba, e treino, músicas e planilhas à vista na segunda, com tudo proporcionalmente menor no celular.
+Ele pediu as tarefas e uma agenda parecida com a do Google na primeira aba e, na segunda, quatro blocos menores (treino, músicas, dinheiro e hábitos) com as planilhas à vista logo abaixo, tudo proporcionalmente menor no celular.
 - **Hoje** (`src/modulos/hoje`): no celular, a ordem é agenda, tarefas (a lista inteira) e o resto. A tela `#/tarefas` continua existindo, mas fora do menu.
 - **Agenda** (`src/modulos/agenda`): `eventos.ts` junta aulas do Google Agenda (vindas do Caderno), provas, tarefas, treinos e atendimentos; o dia vai da meia-noite à meia-noite. `ladoALado` divide a largura entre os que batem. Dia e semana; tocar em um horário vazio cria uma tarefa. A Mesa só lê o Google Agenda. O resumo do Caderno traz `agenda: {em, de, ate}`, e o rodapé diz até onde foi lido.
 - **Painel** (`src/modulos/painel`): `grupos.ts` faz um quadro por arquivo importado (página com planilhas dentro), com uma aba por planilha; abre na que tem as linhas do dia. A grade é a mesma da planilha, com `mini` (altura e `zoom` do CSS só na caixa que rola: as janelas ficam em tamanho normal). O que aparece, a ordem, a altura e a letra ficam em `ajustes.painel` e viajam entre os aparelhos; a aba aberta fica só no aparelho.
@@ -83,4 +83,19 @@ Ele pediu as tarefas e uma agenda parecida com a do Google na primeira aba, e tr
 - Título de dia em que a pessoa também marcou o status ("SEXTA · 11/12" com "Feito" ao lado) entra como título na importação, com a marca no fim do nome. Quem importou antes disso fica como está: `restaurar` no modo juntar mantém o que é mais novo no aparelho.
 - Listas de ligar e desligar gravadas inteiras (filtro, ordem, colunas escondidas, gráfico, quadros do Painel) usam `useJa` (`src/app/ja.ts`): a escolha vale na hora, e a próxima parte dela. Sem isso, dois toques rápidos partiam do mesmo estado e o segundo apagava o primeiro.
 - Nos testes de celular, medir a sobra contra `screen.width`: o conteúdo largo aumenta o `innerWidth` e esconde o erro. `testes/telas/comprido2.cjs` enche todos os módulos de palavras enormes.
+- Os quatro blocos ficam em `painel/Quadros.tsx`: 2 por 2 no celular, um ao lado do outro na tela larga. O ícone some quando o bloco fica estreito, para o nome não ser cortado. Com o PIN fechado, o de dinheiro só mostra o cadeado.
 - Testes: `testes/agenda.test.ts` e `testes/telas/painel.cjs` (cel, tab, pc).
+
+## Planilhas dentro de Dinheiro e de Músicas: prontas
+- Uma planilha da pessoa entra em um módulo pelo campo `modulo` da página (`COM_PLANILHAS` em `nucleo/sementes.ts` diz quais aceitam). Ela sai da árvore das Páginas e aparece em `#/dinheiro/planilhas` ou `#/musicas/planilhas` (`nucleo/DoModulo.tsx`), nos mesmos quadros do Painel (`painel/Quadro.tsx`). No Painel, só se a pessoa pedir; a que já estava lá continua.
+- Três entradas em `#/importar/no-<modulo>`: arquivo baixado, uma que já está na Mesa e o Google Drive. A Mesa não fala com o Google: o botão abre o caderno online em `#mesa-planilha-<modulo>`, ele lê o arquivo do Drive (`ParaMesa`, em js/planilha.js de lá), tira o que a Mesa não usa e devolve um link `#/importar/XLS1.<texto>` (`dados/recado.ts`, `lerPartes` em `planilha/xlsx.ts`). A planilha sai do endereço na hora e fica em `sessionStorage` até ser guardada, para não se perder se a página recarregar.
+- `App.tsx` usa a mesma `key` para `#/importar` e para o link: sem isso, qualquer redesenho (o PIN, por exemplo) recriava a tela e a planilha sumia.
+- **PIN**: as linhas de uma planilha em Dinheiro são cifradas como os lançamentos (`poeProtegidas` em `dados/cofre.ts`, `arruma` em `app/tranca.ts`). Quem sai do módulo é aberta de novo; se sair com o PIN fechado (de outro aparelho), abre quando ele entrar. Importar para um módulo fechado pede o PIN antes.
+- Testes: `testes/cofre.test.ts`, `testes/importa.test.ts` e `testes/telas/modplan.cjs` (arquivo, link, pin). O Chromium de teste não abre arquivo com acento no caminho: mandar o conteúdo direto.
+
+## Visual: pronto
+Ele pediu um visual parecido com o de um app de nutrição que mandou em um print: fundo ilustrado que some em verde escuro, cartões de vidro, um número grande no alto com a barra, botões redondos e menu flutuante. A imagem do print é de outro app e serviu só de referência; a cena daqui é própria (`arte-fonte/`).
+- Cena em `src/arte` (manhã no tema claro, tarde no escuro; em pé, deitada e turva), posta por `app/Cena.tsx`. A versão nítida some ao rolar a tela; nas telas de escrever e nas planilhas fica só a turva (`calma`). Com mais contraste pedido no aparelho, não há imagem.
+- Peças em `estilo.css`: `.vidro` (cartão), `.leve` (controle sobre vidro), `.barra` (menu do celular), `.sobre-cena` (sombra do texto solto na cena). Vidro dentro de vidro perde o desfoque. Janelas são opacas, e a grade também: as partes presas dela não podem ser transparentes.
+- `ui/ui.tsx`: `Destaque` (número grande com barra), `Medida` (cartão de um número), `CARTAO` e `Lista`.
+- O menu flutuante cobre uns 90 px no pé: `main` tem folga embaixo, e a grade desconta 134 px no celular.

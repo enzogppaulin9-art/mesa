@@ -37,15 +37,15 @@ function Inicio({ x }: { x: Dados }) {
   return (
     <>
       <Cabeca titulo="Semana" />
-      <section className="mb-9 max-w-3xl rounded-2xl bg-pes p-5">
+      <section className="vidro mb-4 max-w-3xl p-5">
         <h2 className="text-2xl font-extrabold">{feita ? `Você já reviu ${nomeDaVez(seg, hoje)}` : `Rever ${nomeDaVez(seg, hoje)}`}</h2>
         <p className="mt-1 line-clamp-4 wrap-anywhere">{feita ? textoDe(daVez!.v.reflexao) || 'Dá para abrir de novo e completar.' : 'Vitórias, números, atrasadas, metas paradas e uma reflexão curta. Uns cinco minutos.'}</p>
         <p className="mt-4 flex flex-wrap gap-2">
-          <Botao jeito="pes" onClick={() => ir(`semana/rever-${seg}/1`)}>
+          <Botao jeito="cheio" onClick={() => ir(`semana/rever-${seg}/1`)}>
             {feita ? 'Abrir de novo' : daVez ? 'Continuar' : 'Começar'}
           </Botao>
           {seg !== segunda(hoje) && (
-            <Botao className="bg-pes2! hover:brightness-95" onClick={() => ir(`semana/rever-${segunda(hoje)}/1`)}>
+            <Botao onClick={() => ir(`semana/rever-${segunda(hoje)}/1`)}>
               Rever esta semana
             </Botao>
           )}
@@ -92,7 +92,7 @@ function Comentario({ x, seg }: { x: Dados; seg: string }) {
   if (!L || (!ligada && !p)) return null
   const pede = () => fazer(pedirSemana(x, seg), 'Pedido guardado.')
   return (
-    <section className="mb-9 max-w-3xl">
+    <section className="vidro mb-4 max-w-3xl p-5">
       <h2 className="mb-2 text-xl font-bold">Comentário do Claude</h2>
       {p?.estado === 'pronto' || p?.estado === 'visto' ? (
         <>
@@ -122,13 +122,13 @@ function Graficos({ x }: { x: Dados }) {
   const P = useMemo(() => faixas(f, x.hoje).map(p => ({ ...p, s: somar(x, p.de, p.ate) })), [f, x])
   const G = MEDIDORES.filter(m => P.some(p => p.s[m.k]))
   return (
-    <section className="mb-9">
-      <header className="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <section className="mb-4">
+      <header className="mb-3 flex flex-wrap items-center justify-between gap-3">
         <h2 className="text-xl font-bold">Gráficos</h2>
         <Escolha rotulo="Período dos gráficos" valor={f} opcoes={[['semanas', '8\u00a0semanas'], ['semestre', '6\u00a0meses'], ['ano', '1\u00a0ano']]} muda={poeF} />
       </header>
       {G.length ? (
-        <div className="grid grid-cols-[minmax(0,1fr)] gap-x-12 gap-y-9 lg:grid-cols-2">
+        <div className="grid grid-cols-[minmax(0,1fr)] gap-4 lg:grid-cols-2">
           {G.map(m => (
             <Tracado
               key={m.k}
@@ -140,6 +140,7 @@ function Graficos({ x }: { x: Dados }) {
               rotulo={p => (f === 'ano' ? mesCurto(p.k) : dataCurta(p.k))}
               colunas={[f === 'ano' ? 'Mês' : 'Semana', m.nome]}
               altura={210}
+              className="vidro p-4"
             />
           ))}
         </div>

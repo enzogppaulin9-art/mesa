@@ -18,7 +18,7 @@ export function poeTema(t: Tema) {
   ouvintes.forEach(f => f())
 }
 // A barra de cima do celular acompanha o fundo do app
-export const barra = () => document.querySelector('meta[name=theme-color]')?.setAttribute('content', temaVisto() === 'dark' ? '#15152b' : '#ffffff')
+export const barra = () => document.querySelector('meta[name=theme-color]')?.setAttribute('content', temaVisto() === 'dark' ? '#0d2a29' : '#eaf3ec')
 escuro.addEventListener('change', () => {
   barra()
   ouvintes.forEach(f => f())

@@ -49,7 +49,7 @@ function DoDia({ id, nome, base }: { id: string; nome: string; base: Base }) {
           const v = e && l.v[e.id]
           return (
             <li key={l.id} className="flex min-h-13 items-center gap-3 border-b border-linha py-1.5 last:border-0">
-              {e?.tipo === 'caixa' && <input type="checkbox" aria-label={`${m.titulo(id, i)}: ${e.nome}`} className="size-6 flex-none accent-(--azul)" checked={v === true} onChange={x => fazer(mudarCelula(l.id, e.id, x.target.checked || undefined))} />}
+              {e?.tipo === 'caixa' && <input type="checkbox" aria-label={`${m.titulo(id, i)}: ${e.nome}`} className="size-6 flex-none accent-(--acento)" checked={v === true} onChange={x => fazer(mudarCelula(l.id, e.id, x.target.checked || undefined))} />}
               <button type="button" onClick={() => poe(l.id)} className="min-h-11 min-w-0 flex-1 text-left">
                 <span className="block wrap-anywhere">{m.titulo(id, i) || 'Sem nome'}</span>
                 <span className="block text-[14.5px] text-ink2">{mais.map(c => { const s = mostrar(m.valor(id, i, c.id), c); return c.tipo === 'escolha' ? s : s && (/^min(utos)?$/i.test(c.nome) ? `${s} min` : `${c.nome} ${s}`) }).filter(Boolean).join(', ')}</span>

@@ -233,4 +233,60 @@ describe('cofre', () => {
     expect(b.cofre.abreCelula('g1', 'valor', c!.outro as never)).toBe(1111)
     expect(JSON.stringify(await b.bd.conflitos.toArray())).not.toMatch(/1111|2222/)
   })
+  it('planilha posta no Dinheiro é cifrada como as dele, e abre de novo quando sai', async () => {
+    const a = await aparelho()
+    await a.gravar([
+      { tabela: 'paginas', id: 'p1', campos: { nome: 'Contas da casa', tipo: 'planilha', ordem: 1 } },
+      { tabela: 'bases', id: 'p1', campos: { colunas: [{ id: 'x', nome: 'Conta', tipo: 'texto' }] } },
+      { tabela: 'linhas', id: 'l1', campos: { base: 'p1', ordem: 1, v: { x: 'Aluguel' } } },
+    ])
+    await a.fotografar('antes')
+    await a.ligar('4321')
+    expect((await a.cru('l1'))!.x).toBe('Aluguel')
+    const { mover, filhas } = await import('../src/modulos/paginas/arvore')
+    const desfaz = await mover('p1', undefined, 'dinheiro')
+    await espera()
+    expect(a.cofre.cifrada((await a.cru('l1'))!.x)).toBe(true)
+    expect(await a.ve('l1')).toEqual({ x: 'Aluguel' })
+    // A cópia que já estava no aparelho também fecha
+    for (const f of await a.bd.fotos.toArray()) expect(JSON.stringify((await a.copiaDaFoto(f)).dados)).not.toContain('Aluguel')
+    // Continua no Painel, onde já estava, e sai da árvore das páginas
+    expect(((await a.bd.ajustes.get('painel'))!.v as Record<string, unknown>).p1).toEqual({ fora: false })
+    const P = new Map((await a.bd.paginas.toArray()).map(p => [p.id, p]))
+    expect(filhas(P as never).get('')?.some(p => p.id === 'p1')).toBeFalsy()
+    expect(filhas(P as never, 'dinheiro').get('')!.map(p => p.id)).toEqual(['p1'])
+    // Fechado o PIN, nada dela aparece; linha nova entra e é cifrada ao abrir
+    a.fechar()
+    await espera()
+    expect((await a.linhasDe('p1')).map(l => l.v)).toEqual([{}])
+    await a.gravar([{ tabela: 'linhas', id: 'l2', campos: { base: 'p1', ordem: 2, v: { x: 'Luz' } } }])
+    expect(await a.tentar('4321')).toBe('sim')
+    expect(a.cofre.cifrada((await a.cru('l2'))!.x)).toBe(true)
+    // O app abre de novo e ainda sabe que ela é protegida
+    a.cofre.poeProtegidas([])
+    await a.comecarTranca()
+    expect(a.cofre.PROTEGIDAS.has('p1')).toBe(true)
+    expect(await a.tentar('4321')).toBe('sim')
+    await desfaz()
+    await espera()
+    expect((await a.cru('l1'))!.x).toBe('Aluguel')
+    expect((await a.cru('l2'))!.x).toBe('Luz')
+  })
+  it('planilha tirada do Dinheiro com o PIN fechado abre assim que ele entra', async () => {
+    const a = await aparelho()
+    await a.gravar([
+      { tabela: 'paginas', id: 'p1', campos: { nome: 'Contas', tipo: 'planilha', ordem: 1, modulo: 'dinheiro' } },
+      { tabela: 'linhas', id: 'l1', campos: { base: 'p1', ordem: 1, v: { x: 'Aluguel' } } },
+    ])
+    await a.ligar('4321')
+    expect(a.cofre.cifrada((await a.cru('l1'))!.x)).toBe(true)
+    a.fechar()
+    await espera()
+    // Como chega de outro aparelho: só a página muda
+    await a.gravar([{ tabela: 'paginas', id: 'p1', campos: { modulo: undefined } }])
+    await espera()
+    expect(a.cofre.cifrada((await a.cru('l1'))!.x)).toBe(true)
+    expect(await a.tentar('4321')).toBe('sim')
+    expect((await a.cru('l1'))!.x).toBe('Aluguel')
+  })
 })

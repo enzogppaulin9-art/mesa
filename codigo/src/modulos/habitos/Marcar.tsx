@@ -45,7 +45,7 @@ export function Quadrado({ h, d, hoje, x, quanto }: { h: Habito; d: Dia; hoje: D
         poeMarca(h, d, sim ? 0 : 1, x)
       }}
       className={`grid min-h-13 min-w-0 content-center justify-items-center gap-0.5 rounded-xl text-[14px] leading-none disabled:opacity-45 ${
-        sim ? 'bg-azul font-bold text-white' : pausa ? 'border-2 border-dashed border-linha text-ink2' : n ? 'bg-forte font-semibold' : falta ? 'bg-suave text-ink2 ring-1 ring-linha ring-inset' : 'bg-suave text-ink2 hover:bg-forte'
+        sim ? 'bg-acento font-bold text-sobre' : pausa ? 'border-2 border-dashed border-linha text-ink2' : n ? 'bg-forte font-semibold' : falta ? 'bg-suave text-ink2 ring-1 ring-linha ring-inset' : 'bg-suave text-ink2 hover:bg-forte'
       } ${d === hoje && !sim ? 'ring-2! ring-tinta! ring-inset' : ''}`}
     >
       <span>{semanaLonga(d).slice(0, 3)}</span>

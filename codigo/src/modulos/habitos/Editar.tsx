@@ -73,7 +73,7 @@ export function EditarHabito({ h, hoje, metas, aoFechar, aoCriar }: { h: Partial
             {[1, 2, 3, 4, 5, 6, 0].map(d => {
               const sim = !!v.dias?.includes(d)
               return (
-                <button key={d} type="button" aria-pressed={sim} aria-label={SEMANA[d]} onClick={() => muda({ dias: sim ? v.dias!.filter(x => x !== d) : [...(v.dias ?? []), d] })} className={`min-h-11 flex-1 rounded-xl font-semibold ${sim ? 'bg-azul text-white' : 'bg-suave text-ink2'}`}>
+                <button key={d} type="button" aria-pressed={sim} aria-label={SEMANA[d]} onClick={() => muda({ dias: sim ? v.dias!.filter(x => x !== d) : [...(v.dias ?? []), d] })} className={`min-h-11 flex-1 rounded-xl font-semibold ${sim ? 'bg-acento text-sobre' : 'bg-suave text-ink2'}`}>
                   {SEMANA[d]!.charAt(0).toUpperCase()}
                 </button>
               )
@@ -84,7 +84,7 @@ export function EditarHabito({ h, hoje, metas, aoFechar, aoCriar }: { h: Partial
         {jeito === 'vezes' && (
           <div role="group" aria-label="Quantas vezes por semana" className="flex gap-1.5">
             {[1, 2, 3, 4, 5, 6].map(n => (
-              <button key={n} type="button" aria-pressed={v.vezes === n} onClick={() => muda({ vezes: n })} className={`min-h-11 flex-1 rounded-xl font-semibold tabular-nums ${v.vezes === n ? 'bg-azul text-white' : 'bg-suave text-ink2'}`}>
+              <button key={n} type="button" aria-pressed={v.vezes === n} onClick={() => muda({ vezes: n })} className={`min-h-11 flex-1 rounded-xl font-semibold tabular-nums ${v.vezes === n ? 'bg-acento text-sobre' : 'bg-suave text-ink2'}`}>
                 {n}
               </button>
             ))}

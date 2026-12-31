@@ -120,7 +120,7 @@ function Quanto({ c, v, poe }: { c: Coluna; v?: Valor; poe: (v: Valor | undefine
     return (
       <div role="group" aria-label={`Opções de ${c.nome}`} className="flex flex-wrap gap-1.5">
         {c.opcoes?.map(o => (
-          <label key={o.id} className={`flex min-h-10 items-center gap-2 rounded-lg border-[1.5px] px-2.5 text-[15px] has-focus-visible:outline-3 has-focus-visible:outline-tinta ${tem.has(o.id) ? 'border-azul bg-forte font-semibold' : 'border-linha'}`}>
+          <label key={o.id} className={`flex min-h-10 items-center gap-2 rounded-lg border-[1.5px] px-2.5 text-[15px] has-focus-visible:outline-3 has-focus-visible:outline-tinta ${tem.has(o.id) ? 'border-acento bg-forte font-semibold' : 'border-linha'}`}>
             <input type="checkbox" className="sr-only" checked={tem.has(o.id)} onChange={() => poe(tem.has(o.id) ? [...tem].filter(x => x !== o.id) : [...tem, o.id])} />
             <i aria-hidden className="size-2.5 rounded-[4px]" style={{ background: `var(--m${o.cor})` }} />
             {o.nome}

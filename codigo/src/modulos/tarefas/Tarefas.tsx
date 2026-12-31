@@ -95,7 +95,7 @@ export function Tarefas() {
           Nova
         </Botao>
       </Cabeca>
-      <div className="max-w-3xl">
+      <div className="vidro max-w-3xl px-4 py-3">
         <ListaTarefas L={L} hoje={hoje} mats={mats} abre={abre} mat={mat} poeMat={poeMat} />
       </div>
       {aberta && <Editar t={aberta} hoje={hoje} aoFechar={() => abre(null)} />}

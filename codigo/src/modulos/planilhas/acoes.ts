@@ -7,6 +7,7 @@ import type { Motor } from '../../motor/base'
 import { ErroEscrita, guardarFormula, mostrarFormula, refsDe } from '../../motor/formula'
 import { ehGrupo } from '../../motor/filtro'
 import { nomeLimpo } from '../../planilha/importa'
+import { moduloDe } from '../paginas/arvore'
 
 export const NOMES_TIPO: Record<Tipo, string> = {
   texto: 'Texto',
@@ -40,7 +41,7 @@ export const desfazerUltimo = async () => {
 export async function novaPlanilha(nome: string, pai: string | undefined, ordem: number): Promise<string> {
   const id = novoId()
   await gravar([
-    { tabela: 'paginas', id, campos: { nome, tipo: 'planilha', pai, ordem } },
+    { tabela: 'paginas', id, campos: { nome, tipo: 'planilha', pai, modulo: moduloDe(pai), ordem } },
     { tabela: 'bases', id, campos: { colunas: [{ id: novoId(), nome: 'Nome', tipo: 'texto' }, { id: novoId(), nome: 'Situação', tipo: 'escolha', opcoes: ['A fazer', 'Fazendo', 'Feito'].map((n, i) => ({ id: novoId(), nome: n, cor: [0, 2, 1][i]! })) }, { id: novoId(), nome: 'Data', tipo: 'data' }] } },
     { tabela: 'visoes', id: novoId(), campos: { base: id, nome: 'Tabela', jeito: 'tabela', ordem: 0 } },
     ...[0, 1, 2].map(i => ({ tabela: 'linhas', id: novoId(), campos: { base: id, ordem: i, v: {} } }) as Mudanca),

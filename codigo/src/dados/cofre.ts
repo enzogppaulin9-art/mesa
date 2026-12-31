@@ -6,7 +6,18 @@ import type { Linha, Valor } from './esquema'
    Quem lê e grava linhas pelo Dexie não percebe: com o cofre aberto, os valores entram fechados e saem abertos;
    com ele fechado, saem como estão guardados. A cifra é célula a célula para dois aparelhos juntarem mudanças sem abrir.
    Uma célula cifrada é um texto: \u0001 + nome da chave (6) + ":" + base64(12 bytes sorteados + valor cifrado). */
-export const PROTEGIDAS = new Set(['m-dinheiro', 'm-atendimentos', 'm-clientes', 'm-servicos'])
+const DE_SEMPRE = ['m-dinheiro', 'm-atendimentos', 'm-clientes', 'm-servicos']
+/** As planilhas cujas células o PIN cifra: as destes módulos e as que a pessoa pôs dentro deles (app/tranca.ts) */
+export const PROTEGIDAS = new Set(DE_SEMPRE)
+/** Troca a lista das que a pessoa pôs lá dentro. Diz quais entraram e quais saíram */
+export function poeProtegidas(ids: string[]): { entrou: string[]; saiu: string[] } {
+  const N = new Set([...DE_SEMPRE, ...ids])
+  const entrou = [...N].filter(i => !PROTEGIDAS.has(i))
+  const saiu = [...PROTEGIDAS].filter(i => !N.has(i))
+  entrou.forEach(i => PROTEGIDAS.add(i))
+  saiu.forEach(i => PROTEGIDAS.delete(i))
+  return { entrou, saiu }
+}
 const MARCA = '\u0001'
 export const cifrada = (v: unknown): v is string => typeof v === 'string' && v.startsWith(MARCA)
 const chaveDe = (v: string) => v.slice(1, 7)
@@ -67,14 +78,22 @@ const cada = <T extends ComCelulas>(l: T, f: (id: string, c: string, v: Valor) =
   }
   return mudou ? { ...l, v } : l
 }
-export const abreLinha = <T extends ComCelulas>(l: T, com = chaves): T => (l && PROTEGIDAS.has(l.base) && com.size ? cada(l, (i, c, v) => abreCelula(i, c, v, com)) : l)
+const temCifrada = (l: ComCelulas) => {
+  for (const c in l.v) if (cifrada(l.v[c])) return true
+  return false
+}
+// Quem decide é a célula, não a planilha: uma que acabou de sair do Dinheiro ainda pode ter células fechadas
+export const abreLinha = <T extends ComCelulas>(l: T, com = chaves): T => (l && com.size && temCifrada(l) ? cada(l, (i, c, v) => abreCelula(i, c, v, com)) : l)
 export const fechaLinha = <T extends ComCelulas>(l: T): T => (l && atual && PROTEGIDAS.has(l.base) ? cada(l, fechaCelula) : l)
 /** Células que não estão do jeito certo: abertas com o PIN ligado, ou cifradas com outra chave ou sem PIN. Só as que dá para acertar agora */
-export const fora = (l: ComCelulas): string[] =>
-  !PROTEGIDAS.has(l.base) || (atual && !chaves.has(atual)) ? [] : Object.keys(l.v).filter(c => (cifrada(l.v[c]) ? chaveDe(l.v[c] as string) !== atual && chaves.has(chaveDe(l.v[c] as string)) : !!atual))
+export const fora = (l: ComCelulas): string[] => {
+  const quer = PROTEGIDAS.has(l.base) ? atual : ''
+  if (quer && !chaves.has(quer)) return []
+  return Object.keys(l.v).filter(c => (cifrada(l.v[c]) ? chaveDe(l.v[c] as string) !== quer && chaves.has(chaveDe(l.v[c] as string)) : !!quer))
+}
 /** Para a memória e as telas: o que está fechado não existe */
-export const semFechadas = <T extends ComCelulas>(l: T): T => (PROTEGIDAS.has(l.base) && Object.values(l.v).some(cifrada) ? { ...l, v: Object.fromEntries(Object.entries(l.v).filter(([, v]) => !cifrada(v))) } : l)
-export const temFechada = (l: ComCelulas) => PROTEGIDAS.has(l.base) && Object.values(l.v).some(cifrada)
+export const semFechadas = <T extends ComCelulas>(l: T): T => (temCifrada(l) ? { ...l, v: Object.fromEntries(Object.entries(l.v).filter(([, v]) => !cifrada(v))) } : l)
+export const temFechada = temCifrada
 export const nomesFechados = (L: ComCelulas[]) => new Set(L.flatMap(l => Object.values(l.v).filter(cifrada).map(chaveDe)))
 
 /** Transações que querem os valores como estão guardados: backup, envio e troca de chave */

@@ -9,10 +9,11 @@ import { dataCompleta } from '../../dados/datas'
 import type { Linha, Valor } from '../../dados/esquema'
 import { excluir, gravar } from '../../dados/gravar'
 import { plano, quantos } from '../../motor/texto'
-import { Botao, Dialogo, Lista, Nada, Ponto, Rotulo, SoIcone } from '../../ui/ui'
+import { Botao, CARTAO, Dialogo, Lista, Nada, Ponto, Rotulo, SoIcone } from '../../ui/ui'
 import { useLinhas, useModulo, useOpcoes } from '../nucleo/ganchos'
 import { celulas, novaLinhaDe, textoDe } from '../nucleo/modulo'
-import { Fichas, Planilhas } from '../nucleo/pecas'
+import { DoModulo, DuasPartes } from '../nucleo/DoModulo'
+import { Fichas } from '../nucleo/pecas'
 import { GRAUS, haQuanto, juntarLista, lerLista, praticar, semTocar, sortear } from './lista'
 
 type Ordem = 'parada' | 'nome' | 'nivel' | 'bh'
@@ -22,7 +23,8 @@ interface Sessao {
 }
 const compara = (a: Linha, b: Linha) => textoDe(a.v.titulo).localeCompare(textoDe(b.v.titulo), 'pt-BR', { numeric: true })
 
-export function Musicas({ arg }: { arg: string }) {
+export const Musicas = ({ arg }: { arg: string }) => (arg === 'planilhas' ? <DoModulo m="musicas" /> : <Repertorio arg={arg} />)
+function Repertorio({ arg }: { arg: string }) {
   const hoje = useHoje()
   const pronto = useModulo('musicas')
   const L = useLinhas('m-musicas')
@@ -63,11 +65,15 @@ export function Musicas({ arg }: { arg: string }) {
   return (
     <>
       <Cabeca titulo="Músicas" sobre={L.length ? quantos(L.length, 'música no repertório', 'músicas no repertório') : undefined} />
+      <DuasPartes m="musicas" em="tela" />
       <div className="max-w-3xl">
-        <div className="mb-5 flex flex-wrap gap-2">
+        <div className="mb-4 flex flex-wrap gap-2">
           {L.length > 0 && (
             <Botao jeito="cheio" onClick={() => poeSorteia(true)}>
-              <Dices size={18} aria-hidden /> Sortear o que tocar
+              <Dices size={18} aria-hidden />
+              <span>
+                Sortear<span className="max-sm:sr-only"> o que tocar</span>
+              </span>
             </Botao>
           )}
           <Botao jeito={L.length ? 'leve' : 'cheio'} onClick={() => abre('nova')}>
@@ -78,7 +84,7 @@ export function Musicas({ arg }: { arg: string }) {
           </Botao>
         </div>
         {S.length > 0 && (
-          <section className="mb-7 rounded-2xl bg-suave p-4">
+          <section className="vidro mb-4 px-4 pt-2 pb-2">
             <header className="flex min-h-11 items-center justify-between gap-3">
               <h2 className="text-xl font-bold">Sessão de hoje</h2>
               <Botao jeito="texto" onClick={() => poeConf('sessao-musicas', null)}>
@@ -94,10 +100,10 @@ export function Musicas({ arg }: { arg: string }) {
                   </button>
                   {!tocada(l) && (
                     <>
-                      <SoIcone rotulo={`Trocar ${textoDe(l.v.titulo)} por outra`} className="hover:bg-forte!" onClick={() => troca(l)}>
+                      <SoIcone rotulo={`Trocar ${textoDe(l.v.titulo)} por outra`} onClick={() => troca(l)}>
                         <RefreshCw size={19} aria-hidden />
                       </SoIcone>
-                      <Botao className="bg-papel!" onClick={() => toca(l)}>
+                      <Botao onClick={() => toca(l)}>
                         Pratiquei
                       </Botao>
                     </>
@@ -109,7 +115,7 @@ export function Musicas({ arg }: { arg: string }) {
         )}
         {L.length > 0 ? (
           <>
-            <div className="mb-4 grid gap-3">
+            <div className="vidro mb-4 grid gap-3 p-4">
               <input type="search" aria-label="Procurar música, artista, tom ou progressão" placeholder="Música, artista ou tom" className="campo" value={q} onChange={e => poeQ(e.target.value)} />
               <Fichas some rotulo="Nível" valor={nivel} opcoes={niveis} muda={poeNivel} />
               <Fichas some rotulo="Base harmônica" valor={bh} opcoes={bhs} muda={poeBh} />
@@ -125,6 +131,7 @@ export function Musicas({ arg }: { arg: string }) {
             </div>
             <Lista
               key={[nivel, bh, ordem, busca].join()}
+              className={CARTAO}
               L={V}
               item={l => {
                 const n = niveis.find(o => o.id === l.v.nivel)
@@ -166,7 +173,6 @@ export function Musicas({ arg }: { arg: string }) {
         ) : (
           <Nada>Coloque a primeira música, ou cole a lista inteira de uma vez: uma por linha, como “Música - Artista - Tom”, ou copiada de uma planilha.</Nada>
         )}
-        <Planilhas m="musicas" />
       </div>
       {(id === 'nova' || naMao) && <Editar key={naMao?.id ?? 'nova'} l={naMao} aoFechar={() => (abre(null), arg && location.replace('#/musicas'))} />}
       {cola && <Colar L={L} aoFechar={() => poeCola(false)} />}

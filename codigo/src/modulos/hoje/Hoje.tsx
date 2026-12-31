@@ -27,6 +27,7 @@ import { useConflitos } from '../sinc/conflitos'
 import { useLigar, usePonte } from '../sinc/Sincronia'
 import { TreinoDeHoje } from '../treino/DeHoje'
 import { DasPlanilhas } from './DasPlanilhas'
+import { Resto } from './Resto'
 
 const DIAS_COPIA = 7
 // Com a sincronização, os outros aparelhos já têm tudo
@@ -50,11 +51,12 @@ export function Hoje() {
   return (
     <>
       <Cabeca curta titulo={dataFalada(hoje)} />
+      {!vazio && <Resto T={L} hoje={hoje} />}
       <Recados copia={copia ?? null} instala={!!instala && !instalado} />
       {vazio ? (
         <Comeco />
       ) : (
-        <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start lg:gap-x-12">
+        <div className="flex flex-col lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)] lg:items-start lg:gap-x-5">
           <div className={COLUNA}>
             <div className="max-lg:order-1">
               <ConviteDaSemana />
@@ -103,7 +105,7 @@ function Faculdade({ r, hoje, criar }: { r: Resumo; hoje: Dia; criar: (t: Rascun
   const datas = [...r.datas].filter(d => d.tipo === 'entrega' || d.data >= hoje).sort((a, b) => (a.data < b.data ? -1 : 1)).slice(0, 3)
   const mat = (id: string) => r.mats.find(m => m.id === id)
   return (
-    <section className="mb-8 rounded-2xl bg-pes p-5">
+    <section className="vidro vidro-pes mb-4 p-5 md:mb-5">
       <h2 className="text-2xl font-extrabold">{v.total ? `${quantos(v.total, 'cartão', 'cartões')} para revisar` : 'Revisão em dia'}</h2>
       {v.total > 0 && (
         <p className="mt-1">
@@ -194,7 +196,7 @@ function Recados({ copia, instala }: { copia: number | null; instala: boolean })
   const mats = useCaderno()?.mats ?? []
   const conflitos = useConflitos(mats)?.length ?? 0
   const respostas = usePedidos()?.filter(p => p.estado === 'pronto').length ?? 0
-  const caixa = 'mb-5 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-marca px-4 py-3'
+  const caixa = 'vidro mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5 pr-2.5 pl-4 md:mb-5'
   return (
     <>
       {instala && (
@@ -280,7 +282,7 @@ function Comeco() {
       <ul className="mt-4 grid gap-2">
         {['Comprar corda de violão sexta', 'Almoço 32,50 pix', 'Regar as plantas toda segunda e quinta'].map(t => (
           <li key={t}>
-            <button type="button" onClick={() => abrirCaptura(t)} className="min-h-12 w-full rounded-xl bg-suave px-4 text-left hover:bg-forte">
+            <button type="button" onClick={() => abrirCaptura(t)} className="vidro min-h-12 w-full px-4 text-left">
               {t}
             </button>
           </li>

@@ -14,12 +14,12 @@ exports.abrir = async (o = {}) => {
   await new Promise(k => w.listen(0, k))
   const O = 'http://localhost:' + w.address().port, b = await chromium.launch(o.fora ? { proxy: { server: o.fora, bypass: 'localhost' } } : {}), erros = []
   const cel = { viewport: { width: 384, height: 800 }, isMobile: true, hasTouch: true }
-  const x = await b.newContext({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', acceptDownloads: true, ...(o.pc ? { viewport: { width: 1280, height: 860 } } : cel), ...o.contexto })
+  const x = await b.newContext({ locale: 'pt-BR', timezoneId: process.env.FUSO || 'America/Sao_Paulo', acceptDownloads: true, ...(o.pc ? { viewport: { width: 1280, height: 860 } } : cel), ...o.contexto })
   const vigia = p => { p.on('pageerror', e => erros.push(e.message)); p.on('console', m => { if (m.type() !== 'error' || /Failed to load resource|ERR_/.test(m.text())) return; const i = erros.push(m.text()) - 1; m.args()[0]?.evaluate(e => e?.issues && JSON.stringify(e.issues)).then(x => x && (erros[i] = x), () => {}) }) }
   const nova = async (u = '/mesa/', antes) => { const p = await x.newPage(); p.setDefaultTimeout(8000); vigia(p); if (antes) await antes(p); await p.goto(O + u); return p }
   // Outro aparelho: navegador com armazenamento separado, no mesmo endereço
   const aparelho = async (c = {}) => {
-    const y = await b.newContext({ locale: 'pt-BR', timezoneId: 'America/Sao_Paulo', acceptDownloads: true, serviceWorkers: 'block', ...(c.pc ? { viewport: { width: 1280, height: 860 } } : cel), ...c.contexto })
+    const y = await b.newContext({ locale: 'pt-BR', timezoneId: process.env.FUSO || 'America/Sao_Paulo', acceptDownloads: true, serviceWorkers: 'block', ...(c.pc ? { viewport: { width: 1280, height: 860 } } : cel), ...c.contexto })
     return { x: y, nova: async (u = '/mesa/', antes) => { const p = await y.newPage(); p.setDefaultTimeout(8000); vigia(p); if (antes) await antes(p); await p.goto(O + u); return p } }
   }
   return {

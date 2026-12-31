@@ -69,7 +69,7 @@ export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColu
       const e = caixa.current
       if (!e) return
       const y = e.getBoundingClientRect().top + scrollY
-      poeAlt(Math.max(300, innerHeight - y - (innerWidth < 768 ? 90 : 34)))
+      poeAlt(Math.max(300, innerHeight - y - (innerWidth < 768 ? 134 : 34)))
     }
     mede()
     addEventListener('resize', mede)
@@ -352,17 +352,17 @@ export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColu
         style={{ maxHeight: alt, zoom: mini?.zoom }}
       >
         <div style={{ width: total, minWidth: mini && '100%', height: (itens.length + 1) * ALT + ALT * (Object.keys(totais).length ? 2 : 1) }} className="relative">
-          <div role="row" aria-rowindex={1} className="sticky top-0 z-20 flex border-b border-linha bg-suave" style={{ height: ALT }}>
-            <span className="sticky left-0 z-20 flex-none bg-suave" style={{ width: CALHA }} />
+          <div role="row" aria-rowindex={1} className="sticky top-0 z-20 flex border-b border-linha bg-solido" style={{ height: ALT }}>
+            <span className="sticky left-0 z-20 flex-none bg-solido" style={{ width: CALHA }} />
             {C.map((c, k) => {
               const o = ordem.get(c.id)
               return (
-                <div key={c.id} role="columnheader" aria-colindex={k + 1} aria-sort={o ? (o.desc ? 'descending' : 'ascending') : undefined} className={`relative flex flex-none bg-suave ${k ? '' : 'z-10 md:sticky md:left-12'}`} style={tam(k)}>
+                <div key={c.id} role="columnheader" aria-colindex={k + 1} aria-sort={o ? (o.desc ? 'descending' : 'ascending') : undefined} className={`relative flex flex-none bg-solido ${k ? '' : 'z-10 md:sticky md:left-12'}`} style={tam(k)}>
                   <button type="button" onClick={() => abrirColuna(c.id)} className="flex min-w-0 flex-1 items-center gap-1 px-3 text-left text-[15px] font-semibold hover:bg-forte">
                     <span className="truncate">{c.nome}</span>
                     {o && (o.desc ? <ArrowDown size={15} aria-hidden className="flex-none" /> : <ArrowUp size={15} aria-hidden className="flex-none" />)}
                   </button>
-                  <span aria-hidden onPointerDown={redimensiona(c)} className="absolute inset-y-0 -right-1 z-10 hidden w-2.5 cursor-col-resize touch-none hover:bg-azul md:block" />
+                  <span aria-hidden onPointerDown={redimensiona(c)} className="absolute inset-y-0 -right-1 z-10 hidden w-2.5 cursor-col-resize touch-none hover:bg-acento md:block" />
                 </div>
               )
             })}
@@ -418,10 +418,10 @@ export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColu
             </button>
           </div>
           {Object.keys(totais).length > 0 && (
-            <div role="row" className="sticky z-20 flex border-t border-linha bg-suave font-semibold" style={{ bottom: 0, height: ALT, marginTop: (itens.length + 1) * ALT }}>
-              <span className="sticky left-0 z-20 flex-none bg-suave" style={{ width: CALHA }} />
+            <div role="row" className="sticky z-20 flex border-t border-linha bg-solido font-semibold" style={{ bottom: 0, height: ALT, marginTop: (itens.length + 1) * ALT }}>
+              <span className="sticky left-0 z-20 flex-none bg-solido" style={{ width: CALHA }} />
               {C.map((c, k) => (
-                <button key={c.id} type="button" role="gridcell" aria-label={`Total de ${c.nome}: ${verTotal(c) || 'nenhum'}. Mudar`} onClick={() => abrirTotal(c.id)} className={`flex flex-none items-center bg-suave px-3 hover:bg-forte ${k ? '' : 'md:sticky md:left-12'} ${k ? 'justify-end text-right' : ''}`} style={tam(k)}>
+                <button key={c.id} type="button" role="gridcell" aria-label={`Total de ${c.nome}: ${verTotal(c) || 'nenhum'}. Mudar`} onClick={() => abrirTotal(c.id)} className={`flex flex-none items-center bg-solido px-3 hover:bg-forte ${k ? '' : 'md:sticky md:left-12'} ${k ? 'justify-end text-right' : ''}`} style={tam(k)}>
                   <span className="truncate tabular-nums">{verTotal(c)}</span>
                 </button>
               ))}
@@ -464,7 +464,7 @@ const LinhaGrade = memo(
   function LinhaGrade({ m, b, i, l, y, C, W, cresce, c1, c2, foco, edita, s, id, h }: PropsLinha) {
     const larg = W.split(',').map(Number)
     return (
-      <div role="row" aria-rowindex={l + 2} className="group absolute left-0 flex w-full border-b border-linha" style={{ top: y, height: ALT }}>
+      <div role="row" aria-rowindex={l + 2} className="group absolute left-0 flex w-full after:pointer-events-none after:absolute after:inset-x-0 after:bottom-0 after:z-11 after:h-px after:bg-linha" style={{ top: y, height: ALT }}>
         <button type="button" tabIndex={-1} aria-label={`Abrir linha ${l + 1}`} onClick={() => h.current.abrir(id)} className="sticky left-0 z-10 grid flex-none place-items-center bg-papel text-ink2 hover:text-tinta" style={{ width: CALHA }}>
           <Maximize2 size={16} aria-hidden />
         </button>
@@ -477,7 +477,7 @@ const LinhaGrade = memo(
               aria-colindex={k + 1}
               aria-selected={dentro}
               onClick={e => edita !== c.id && h.current.toca(l, k, e)}
-              className={`flex flex-none items-center overflow-hidden ${edita === c.id ? '' : 'px-3'} ${k ? '' : 'md:sticky md:left-12 md:z-5'} ${dentro && !(foco === k && c1 === c2) ? 'bg-forte' : 'bg-papel'} ${foco === k ? 'outline-2 -outline-offset-2 outline-azul' : ''} ${c.tipo === 'caixa' ? 'justify-center' : aDireita(m.valor(b, i, c.id), c) ? 'justify-end tabular-nums' : ''}`}
+              className={`flex flex-none items-center overflow-hidden ${edita === c.id ? '' : 'px-3'} ${k ? '' : 'md:sticky md:left-12 md:z-5'} ${dentro && !(foco === k && c1 === c2) ? 'bg-solido' : 'bg-papel'} ${foco === k ? 'outline-2 -outline-offset-2 outline-acento' : ''} ${c.tipo === 'caixa' ? 'justify-center' : aDireita(m.valor(b, i, c.id), c) ? 'justify-end tabular-nums' : ''}`}
               style={k === cresce ? { flex: `1 0 ${larg[k]}px` } : { width: larg[k] }}
             >
               {edita === c.id ? (

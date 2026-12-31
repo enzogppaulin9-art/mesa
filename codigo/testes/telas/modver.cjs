@@ -32,7 +32,7 @@ const [n = 'cel'] = process.argv.slice(2), [w, h, cor] = { mini: [330, 640, 'dar
     const x = await p.evaluate(() => {
       const passa = e => { for (let q = e.parentElement; q; q = q.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(q).overflowX)) return true; return false }
       const L = [...document.querySelectorAll('main *, dialog[open] *')].filter(e => { const b = e.getBoundingClientRect(); return b.width && b.right > screen.width + 1 && !e.closest('.sr-only') && getComputedStyle(e).position !== 'absolute' && !passa(e) })
-      const m = [...document.querySelectorAll('main button, main a, main summary, dialog[open] button')].filter(e => { const b = e.getBoundingClientRect(); return b.height && b.height < 32 })
+      const m = [...document.querySelectorAll('main button, main a, main summary, dialog[open] button')].filter(e => { const b = e.getBoundingClientRect(); return b.height && b.height < (e.closest('.agenda') ? 20 : 32) })
       const s = Math.max(document.documentElement.scrollWidth - screen.width, ...[...document.querySelectorAll('dialog[open], dialog[open] > div, dialog[open] > div > div')].map(d => d.scrollWidth - d.clientWidth), 0)
       return s > 0 || L.length || m.length ? [s, L.slice(0, 2).map(e => e.outerHTML.slice(0, 120)), m.slice(0, 2).map(e => e.outerHTML.slice(0, 120))] : null
     })

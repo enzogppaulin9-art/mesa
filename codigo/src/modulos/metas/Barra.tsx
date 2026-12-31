@@ -11,7 +11,7 @@ export function Barra({ m, a, hoje, grande = false }: { m: Meta; a: Andamento; h
   const marca = m.estado === 'ativa' && (limite || a.pct < 1) && t > 0.02 && t < 0.98 && !a.erro
   return (
     <span className={`relative block w-full overflow-hidden rounded-full bg-forte ${grande ? 'h-4' : 'h-2.5'}`}>
-      <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${p * 100}%`, minWidth: p > 0 ? 6 : 0, background: limite && a.pct > 1 ? 'var(--alerta)' : 'var(--m0)' }} />
+      <span className="absolute inset-y-0 left-0 rounded-full" style={{ width: `${p * 100}%`, minWidth: p > 0 ? 6 : 0, background: limite && a.pct > 1 ? 'var(--alerta)' : 'var(--acento)' }} />
       {marca && <i aria-hidden className="absolute inset-y-0 w-[3px] bg-ink ring-1 ring-papel" style={{ left: `calc(${t * 100}% - 1px)` }} />}
     </span>
   )
@@ -20,7 +20,7 @@ export function Barra({ m, a, hoje, grande = false }: { m: Meta; a: Andamento; h
 export function Etiqueta({ f }: { f: Fase }) {
   const t = NOME_FASE[f]
   if (!t) return null
-  return <span className={`inline-block flex-none rounded-lg px-2 py-0.5 text-[14px] font-semibold ${f === 'chegou' || f === 'feita' || f === 'batida' ? 'bg-azul text-white' : f === 'passou' || f === 'parada' || f === 'estourou' ? 'bg-marca' : 'bg-suave text-ink2'}`}>{t}</span>
+  return <span className={`inline-block flex-none rounded-lg px-2 py-0.5 text-[14px] font-semibold ${f === 'chegou' || f === 'feita' || f === 'batida' ? 'bg-acento text-sobre' : f === 'passou' || f === 'parada' || f === 'estourou' ? 'bg-marca' : 'bg-suave text-ink2'}`}>{t}</span>
 }
 export const pctFalado = (m: Meta, a: Andamento) => `${Math.floor(Math.min(m.medida === 'gasto' ? 9.99 : 1, a.pct) * 100 + 1e-6)}%`
 

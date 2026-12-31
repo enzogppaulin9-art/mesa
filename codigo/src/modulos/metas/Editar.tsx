@@ -136,7 +136,7 @@ export function EditarMeta({ m, x, aoFechar, aoCriar }: { m: Partial<Meta>; x: T
         )}
         {alcance !== 'livre' && !SO_FOTO.includes(medida) && (
           <label className="flex min-h-11 items-center gap-3">
-            <input type="checkbox" className="size-6 flex-none accent-(--azul)" checked={repete} onChange={e => muda({ repete: e.target.checked })} />
+            <input type="checkbox" className="size-6 flex-none accent-(--acento)" checked={repete} onChange={e => muda({ repete: e.target.checked })} />
             Recomeçar {alcance === 'semana' ? 'toda semana' : `todo ${NOME_ALCANCE[alcance].toLowerCase()}`}
           </label>
         )}
@@ -223,11 +223,11 @@ function Detalhe({ medida, cfg, muda, x, mats }: { medida: Medida; cfg: Cfg; mud
           {escala('Base harmônica', bhs, cfg.bh, bh => muda({ bh }))}
         </div>
         <label className="flex min-h-11 items-center gap-3">
-          <input type="checkbox" className="size-6 flex-none accent-(--azul)" checked={!!cfg.pronta} onChange={e => muda({ pronta: e.target.checked || undefined })} />
+          <input type="checkbox" className="size-6 flex-none accent-(--acento)" checked={!!cfg.pronta} onChange={e => muda({ pronta: e.target.checked || undefined })} />
           Só com solo e percepção harmônica prontos
         </label>
         <label className="flex min-h-11 items-center gap-3">
-          <input type="checkbox" className="size-6 flex-none accent-(--azul)" checked={!!cfg.pct} onChange={e => muda({ pct: e.target.checked || undefined })} />
+          <input type="checkbox" className="size-6 flex-none accent-(--acento)" checked={!!cfg.pct} onChange={e => muda({ pct: e.target.checked || undefined })} />
           Contar em % do repertório
         </label>
       </div>

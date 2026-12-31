@@ -29,13 +29,14 @@ export interface PropsTracado {
   /** Nas barras deitadas, tocar em uma delas */
   aoTocar?: (p: PontoG) => void
   altura?: number
+  className?: string
 }
-export function Tracado({ P, forma, titulo, fala, curto = fala, rotulo = q => q.nome, colunas, deZero = true, aoTocar, altura = 300 }: PropsTracado) {
+export function Tracado({ P, forma, titulo, fala, curto = fala, rotulo = q => q.nome, colunas, deZero = true, aoTocar, altura = 300, className }: PropsTracado) {
   const r = useRef<HTMLDivElement>(null)
   const [W, poeW] = useState(640)
   const [em, poeEm] = useState<number | null>(null)
   useEffect(() => {
-    const o = new ResizeObserver(([e]) => poeW(Math.max(260, e!.contentRect.width)))
+    const o = new ResizeObserver(([e]) => poeW(Math.max(200, e!.contentRect.width)))
     if (r.current) o.observe(r.current)
     return () => o.disconnect()
   }, [])
@@ -47,7 +48,7 @@ export function Tracado({ P, forma, titulo, fala, curto = fala, rotulo = q => q.
   const lo = Math.floor(min / e) * e
   const hi = Math.max(Math.ceil(max / e) * e, lo + e)
   return (
-    <figure ref={r}>
+    <figure ref={r} className={className}>
       <figcaption className="mb-3 text-lg font-bold">{titulo}</figcaption>
       {forma === 'deitado' ? (
         <Deitado P={P} lo={min} hi={max} W={W} fala={fala} aoTocar={aoTocar} />
@@ -99,8 +100,8 @@ export function Tracado({ P, forma, titulo, fala, curto = fala, rotulo = q => q.
                 {s && <line x1={X(em!)} x2={X(em!)} y1={topo} y2={base} stroke="var(--ink2)" strokeWidth={1} />}
                 {forma === 'linha' ? (
                   <>
-                    <path d={P.map((q, i) => `${i ? 'L' : 'M'}${X(i)},${Y(q.v)}`).join('')} fill="none" stroke="var(--m0)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
-                    {P.map((q, i) => (i === em || i === P.length - 1 || P.length <= 14 ? <circle key={q.k} cx={X(i)} cy={Y(q.v)} r={i === em ? 6 : 4} fill="var(--m0)" stroke="var(--papel)" strokeWidth={2} /> : null))}
+                    <path d={P.map((q, i) => `${i ? 'L' : 'M'}${X(i)},${Y(q.v)}`).join('')} fill="none" stroke="var(--acento)" strokeWidth={2} strokeLinejoin="round" strokeLinecap="round" />
+                    {P.map((q, i) => (i === em || i === P.length - 1 || P.length <= 14 ? <circle key={q.k} cx={X(i)} cy={Y(q.v)} r={i === em ? 6 : 4} fill="var(--acento)" stroke="var(--papel)" strokeWidth={2} /> : null))}
                     <text x={Math.min(W - 6, X(P.length - 1))} y={Math.max(16, Y(P.at(-1)!.v) - 12)} textAnchor="end" fontSize={15} fontWeight={700} fill="var(--ink)">
                       {fala(P.at(-1)!.v)}
                     </text>
@@ -114,7 +115,7 @@ export function Tracado({ P, forma, titulo, fala, curto = fala, rotulo = q => q.
                     const y0 = Y(0)
                     const y1 = Y(q.v)
                     const k = cima ? 1 : -1
-                    return <path key={q.k} opacity={em === null || em === i ? 1 : 0.55} fill="var(--m0)" d={`M${x0},${y0}V${y1 + k * rr}Q${x0},${y1} ${x0 + rr},${y1}H${x0 + barra - rr}Q${x0 + barra},${y1} ${x0 + barra},${y1 + k * rr}V${y0}Z`} />
+                    return <path key={q.k} opacity={em === null || em === i ? 1 : 0.55} fill="var(--acento)" d={`M${x0},${y0}V${y1 + k * rr}Q${x0},${y1} ${x0 + rr},${y1}H${x0 + barra - rr}Q${x0 + barra},${y1} ${x0 + barra},${y1 + k * rr}V${y0}Z`} />
                   })
                 )}
               </svg>
@@ -168,7 +169,7 @@ function Deitado({ P, lo, hi, W, fala, aoTocar }: { aoTocar?: (p: PontoG) => voi
               {q.nome}
             </span>
             <span className="relative h-5 flex-none" style={{ width: larg }}>
-              <i aria-hidden className={`absolute inset-y-0 bg-(--m0) ${q.v < 0 ? 'rounded-l-[4px]' : 'rounded-r-[4px]'}`} style={{ left: q.v < 0 ? zero - w : zero, width: Math.max(q.v ? 2 : 0, w) }} />
+              <i aria-hidden className={`absolute inset-y-0 bg-acento ${q.v < 0 ? 'rounded-l-[4px]' : 'rounded-r-[4px]'}`} style={{ left: q.v < 0 ? zero - w : zero, width: Math.max(q.v ? 2 : 0, w) }} />
             </span>
             <span className="flex-1 pl-2 text-right text-[15px] tabular-nums">{fala(q.v)}</span>
             </X>

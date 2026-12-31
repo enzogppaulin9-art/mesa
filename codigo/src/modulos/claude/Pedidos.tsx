@@ -28,7 +28,7 @@ export function Pedidos() {
       <Cabeca titulo="Pedidos ao Claude" sobre="Você pede aqui, e o Claude responde pelo caderno online, na sua conta. Nada muda na Mesa sem você aceitar." />
       <div className="max-w-3xl">
         {espera.length > 0 && (
-          <section className="mb-8 rounded-2xl bg-suave p-4">
+          <section className="vidro mb-4 p-4">
             <p>
               {quantos(espera.length, 'pedido espera', 'pedidos esperam')}: {espera.map(p => NOMES[p.tipo].toLocaleLowerCase('pt-BR')).join(', ')}. {s.falta > 0 && s.erro ? 'Falta internet para enviar.' : 'O Claude responde quando o caderno online for aberto.'}
             </p>
@@ -47,14 +47,14 @@ export function Online() {
   const { url } = useSinc()
   if (!url) return null
   return (
-    <a href={url} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-xl bg-azul px-4 font-semibold text-white hover:brightness-110">
+    <a href={url} target="_blank" rel="noopener" className="inline-flex min-h-11 items-center rounded-xl bg-acento px-4 font-semibold text-sobre hover:brightness-110">
       Abrir o caderno online
     </a>
   )
 }
 function Resposta({ p }: { p: Pedido }) {
   return (
-    <section className="border-t border-linha py-6 first:border-0 first:pt-0">
+    <section className="vidro mb-4 p-4">
       <header className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="text-xl font-bold">{NOMES[p.tipo]}</h2>
         <span className="text-[14.5px] text-ink2">{momento(p.criado)}</span>
@@ -132,7 +132,7 @@ function Organizar({ p }: { p: Pedido }) {
             <label className="flex min-h-14 items-start gap-3 py-3">
               <input
                 type="checkbox"
-                className="mt-0.5 size-6 flex-none accent-(--azul)"
+                className="mt-0.5 size-6 flex-none accent-(--acento)"
                 checked={!fora.has(s.ids[0]!)}
                 onChange={e => poeFora(f => { const n = new Set(f); e.target.checked ? n.delete(s.ids[0]!) : n.add(s.ids[0]!); return n })}
               />

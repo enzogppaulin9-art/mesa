@@ -24,13 +24,13 @@ export function ConviteDaSemana() {
   }, [seg])
   if (!convida(hoje) || !aj || aj.pulou === seg || !ha || ha === 'feita' || ha === 'vazia') return null
   return (
-    <section className="mb-8 flex flex-wrap items-center justify-between gap-x-4 gap-y-3 rounded-2xl bg-suave px-5 py-4">
+    <section className="vidro mb-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2 pr-3 pl-4 md:mb-5 md:py-3">
       <div>
-        <h2 className="text-xl font-bold">Rever {nomeDaVez(seg, hoje)}</h2>
-        <p className="text-ink2">Cinco passos, uns cinco minutos.</p>
+        <h2 className="text-[17px] font-bold md:text-xl">Rever {nomeDaVez(seg, hoje)}</h2>
+        <p className="text-ink2 max-md:sr-only">Cinco passos, uns cinco minutos.</p>
       </div>
       <p className="flex gap-2">
-        <Botao jeito="cheio" onClick={() => ir(`semana/rever-${seg}/1`)}>
+        <Botao jeito="cheio" className="max-md:min-h-10" onClick={() => ir(`semana/rever-${seg}/1`)}>
           {ha === 'comecou' ? 'Continuar' : 'Começar'}
         </Botao>
         <Botao jeito="texto" onClick={() => poeAjuste('semana', { pulou: seg })}>

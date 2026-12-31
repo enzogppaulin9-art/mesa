@@ -1,7 +1,10 @@
-import { expect, test } from 'vitest'
+import { deflateSync, strFromU8, strToU8, unzipSync } from 'fflate'
+import { describe, expect, it, test } from 'vitest'
 import type { Coluna, Linha } from '../src/dados/esquema'
 import { lerCsv } from '../src/planilha/csv'
 import { abaDeTabela, anexar, combinar, detectar, gravaveis, montar } from '../src/planilha/importa'
+import { ehPlanilha, lerPlanilhaMandada } from '../src/dados/recado'
+import { escreverXlsx, lerPartes, lerXlsx } from '../src/planilha/xlsx'
 
 const ler = (t: string) => detectar([abaDeTabela('Teste', lerCsv(t))])
 const CONTAS = 'Data;Tipo;Valor;Saldo;Pago\n01/12/2026;Mercado;-150,00;-150,00;sim\n03/12/2026;Salário;2.000,00;1.850,00;sim\n05/12/2026;Mercado;-900,00;950,00;não\n'
@@ -61,4 +64,23 @@ test('título de dia em que a pessoa marcou o status continua título, e o que e
   const t = detectar([abaDeTabela('plano', L)]).tabelas[0]!
   expect(t.linhas).toHaveLength(6)
   expect([...new Set(t.grupos.values())]).toEqual(['TERÇA · 08/12 · 90 min · semana 1', 'SEXTA · 11/12 · 90 min · semana 1 · Feito', 'SÁBADO · 12/12 · 60 min · semana 1'])
+})
+
+describe('planilha que vem do Google Drive pelo Caderno', () => {
+  const arquivo = escreverXlsx([{ nome: 'Contas', colunas: [{ nome: 'Conta' }, { nome: 'Valor' }], linhas: [[{ v: 'Luz' }, { v: 80.5, fmt: 'moeda' }], [{ v: 'Água' }, { v: 40, fmt: 'moeda' }]] }])
+  const manda = (x: object) => 'XLS1.' + btoa(String.fromCharCode(...deflateSync(strToU8(JSON.stringify(x))))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '')
+  it('as partes soltas dão a mesma planilha que o arquivo', () => {
+    const Z = unzipSync(arquivo)
+    const s = manda({ n: 'Contas', d: 'dinheiro', f: Object.fromEntries(Object.entries(Z).map(([k, b]) => [k, strFromU8(b)])) })
+    expect(ehPlanilha(s) && ehPlanilha('https://exemplo.com/mesa/#/importar/' + s) && !ehPlanilha('MESA1.abc')).toBe(true)
+    const x = lerPlanilhaMandada('https://exemplo.com/mesa/#/importar/' + s)
+    expect([x.n, x.d]).toEqual(['Contas', 'dinheiro'])
+    expect(lerPartes(k => x.f![k])).toEqual(lerXlsx(arquivo))
+  })
+  it('cortada no caminho ou de outro tipo, avisa', () => {
+    const s = manda({ n: 'Contas', csv: 'a;b\n1;2' })
+    expect(lerPlanilhaMandada(s).csv).toBe('a;b\n1;2')
+    expect(() => lerPlanilhaMandada(s.slice(0, -12))).toThrow(/incompleta/)
+    expect(() => lerPlanilhaMandada(manda({ n: 1 }))).toThrow(/Não reconheci/)
+  })
 })

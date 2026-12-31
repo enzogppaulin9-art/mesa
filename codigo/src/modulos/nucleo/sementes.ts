@@ -10,6 +10,8 @@ export interface Semente {
   visoes: (Pick<Visao, 'nome' | 'jeito'> & Partial<Visao>)[]
   linhas?: Record<string, Valor>[]
 }
+/** Módulos em que cabem também as planilhas da própria pessoa */
+export const COM_PLANILHAS: Modulo[] = ['dinheiro', 'musicas']
 const col = (id: string, nome: string, tipo: Tipo, x: Partial<Coluna> = {}): Coluna => ({ id, nome, tipo, ...x })
 const ops = (L: [string, string, number][]) => ({ opcoes: L.map(([id, nome, cor]) => ({ id, nome, cor })) })
 

@@ -53,7 +53,7 @@ bd.open().then(
       <main className="mx-auto max-w-xl px-6 py-16">
         <h1 className="text-3xl font-bold">Não consegui abrir seus dados</h1>
         <p className="mt-3">O navegador não deixou a Mesa usar o armazenamento. Se esta é uma janela anônima, abra em uma normal. Se não, feche as outras abas da Mesa e tente de novo.</p>
-        <button type="button" className="mt-5 min-h-11 rounded-xl bg-azul px-4 font-semibold text-white" onClick={() => location.reload()}>
+        <button type="button" className="mt-5 min-h-11 rounded-xl bg-acento px-4 font-semibold text-sobre" onClick={() => location.reload()}>
           Tentar de novo
         </button>
       </main>,

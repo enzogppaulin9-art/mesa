@@ -1,6 +1,8 @@
 /* Dinheiro é sempre um número inteiro de centavos, para a soma não errar. */
 const F = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' })
 export const reais = (centavos: number) => F.format(centavos / 100).replace(/\u00a0/g, ' ')
+/** Sem os centavos, para onde o espaço é pouco */
+export const curto = (centavos: number) => (Math.abs(centavos) < 1e4 ? reais(centavos) : reais(centavos).replace(/,\d\d$/, ''))
 
 /** Lê '1.234,56', '32,5', '1500' e '12.50'. Devolve null se não for um valor. */
 export function centavosDe(s: string): number | null {

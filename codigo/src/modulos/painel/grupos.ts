@@ -1,4 +1,4 @@
-import type { Base } from '../../dados/esquema'
+import type { Base, Modulo } from '../../dados/esquema'
 import type { Ficha } from '../../dados/vivo'
 import { filhas, nomeDe, type Todas } from '../paginas/arvore'
 
@@ -8,7 +8,10 @@ export interface Grupo {
   id: string
   nome: string
   abas: Ficha[]
+  m?: Modulo
 }
+/** As de um módulo só entram no Painel quando a pessoa pede */
+export const naTela = (g: Grupo, aj: AjustePainel) => (g.m ? aj[g.id]?.fora === false : !aj[g.id]?.fora)
 /** Guardado em ajustes.painel, por quadro. Vale nos outros aparelhos: o tamanho é relativo, e cada tela tem o dela */
 export interface DoQuadro {
   fora?: boolean
@@ -18,8 +21,9 @@ export interface DoQuadro {
 }
 export type AjustePainel = Record<string, DoQuadro>
 
-export function grupos(P: Todas, B: Map<string, Base>, aj: AjustePainel): Grupo[] {
-  const F = filhas(P)
+/** Os quadros das planilhas soltas ou, com `m`, os das que estão dentro daquele módulo */
+export function grupos(P: Todas, B: Map<string, Base>, aj: AjustePainel, m?: Modulo): Grupo[] {
+  const F = filhas(P, m)
   const G = new Map<string, Grupo>()
   const vistas = new Set<string>()
   const anda = (k: string) => {
@@ -29,7 +33,7 @@ export function grupos(P: Todas, B: Map<string, Base>, aj: AjustePainel): Grupo[
       if (p.tipo === 'planilha' && B.has(p.id)) {
         const g = G.get(k)
         if (g && k) g.abas.push(p)
-        else G.set(k || p.id, { id: k || p.id, nome: nomeDe(k ? P.get(k) : p), abas: [p] })
+        else G.set(k || p.id, { id: k || p.id, nome: nomeDe(k ? P.get(k) : p), abas: [p], m })
       }
       anda(p.id)
     }

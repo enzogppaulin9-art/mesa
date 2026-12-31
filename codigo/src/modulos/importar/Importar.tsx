@@ -1,27 +1,40 @@
-import { CircleCheck, ClipboardPaste, FileUp, TriangleAlert } from 'lucide-react'
-import { useDeferredValue, useEffect, useMemo, useState, type ReactNode } from 'react'
+import { CircleCheck, ClipboardPaste, CloudDownload, FileUp, Table2, TriangleAlert } from 'lucide-react'
+import { useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import { useHoje } from '../../app/aparelho'
 import { aviso, fazer } from '../../app/avisos'
 import { Cabeca } from '../../app/Cabeca'
 import { ir, trocar } from '../../app/rota'
+import { useFechado } from '../../app/tranca'
 import { ErroCopia, fotografar } from '../../dados/copia'
-import type { Coluna, Tipo } from '../../dados/esquema'
+import type { Coluna, Modulo, Tipo } from '../../dados/esquema'
 import { gravar, type Mudanca } from '../../dados/gravar'
 import { novoId } from '../../dados/relogio'
-import { deixar, lerRecado, pareceCopia } from '../../dados/recado'
+import { deixar, ehPlanilha, lerPlanilhaMandada, lerRecado, MARCA_PLANILHA, pareceCopia } from '../../dados/recado'
 import { useMotor, type Aberta } from '../../dados/useMotor'
-import { lojaPaginas, usePaginas } from '../../dados/vivo'
+import { lojaPaginas, useBases, usePaginas } from '../../dados/vivo'
 import { mostrar, Motor } from '../../motor/base'
 import { quantos } from '../../motor/texto'
 import { lerCsv, textoDe } from '../../planilha/csv'
 import { abaDeTabela, anexar, combinar, detectar, gravaveis, montar, type ColImp, type Lido, type Mapa, type Tab } from '../../planilha/importa'
-import { ErroPlanilha, lerXlsx } from '../../planilha/xlsx'
-import { Botao, Nada } from '../../ui/ui'
-import { abre, nomeDe, ordemNova } from '../paginas/arvore'
+import { ErroPlanilha, lerPartes, lerXlsx, type Aba } from '../../planilha/xlsx'
+import { Botao, CARTAO, Lista, Nada } from '../../ui/ui'
+import { COM_PLANILHAS, NOMES_MODULO } from '../nucleo/telas'
+import { Trancado } from '../nucleo/Trancado'
+import { abre, moduloDe, mover, nomeDe, ordemNova } from '../paginas/arvore'
+import { grupos } from '../painel/grupos'
 import { NOMES_TIPO } from '../planilhas/acoes'
+import { usePonte } from '../sinc/Sincronia'
 import { trazerMarkdown } from './markdown'
 
 const MAX = 60 * 1024 * 1024
+function espera(t?: string | null): string | null {
+  try {
+    if (t === undefined) return sessionStorage.getItem('planilha-chegou')
+    if (t === null) sessionStorage.removeItem('planilha-chegou')
+    else sessionStorage.setItem('planilha-chegou', t)
+  } catch {}
+  return null
+}
 interface Planilhas {
   arquivo: string
   lido: Lido
@@ -32,15 +45,38 @@ export function Importar({ arg }: { arg: string }) {
   const [x, poe] = useState<Planilhas | null>(null)
   const [lendo, poeLendo] = useState(false)
   const [erro, poeErro] = useState('')
+  // De dentro de Dinheiro ou de Músicas: a planilha fica lá
+  const [no, poeNo] = useState<Modulo | undefined>(() => COM_PLANILHAS.find(m => arg === 'no-' + m))
   const para = arg.startsWith('para-') ? arg.slice(5) : undefined
   const pai = arg.startsWith('em-') ? arg.slice(3) : undefined
 
+  const mostra = (nome: string, abas: Aba[]) => {
+    const lido = detectar(abas)
+    if (!lido.tabelas.length) throw new ErroPlanilha('Não achei nenhuma tabela neste arquivo. Ela precisa de uma linha com os nomes das colunas.')
+    poe({ arquivo: nome, lido })
+  }
+  /** A que veio do Google Drive, pelo caderno online */
+  const daNuvem = (s: string) => {
+    poeErro('')
+    try {
+      const x = lerPlanilhaMandada(s)
+      const nome = x.n.replace(/\.(xlsx|xlsm|csv|tsv)$/i, '').trim().slice(0, 200) || 'Planilha'
+      const F = new Map(Object.entries(x.f ?? {}).map(([k, v]) => [k.toLowerCase(), v]))
+      mostra(nome, x.csv !== undefined ? [abaDeTabela(nome.slice(0, 80), lerCsv(x.csv))] : lerPartes(k => F.get(k.toLowerCase())))
+      poeNo(COM_PLANILHAS.find(m => m === x.d))
+      espera(s)
+    } catch (e) {
+      if (!(e instanceof ErroPlanilha)) console.error(e)
+      espera(null)
+      poeErro(e instanceof ErroPlanilha ? e.message : 'Não consegui ler esta planilha.')
+    }
+  }
   const abrir = async (A: File[]) => {
     if (!A.length) return
     poeErro('')
     poeLendo(true)
     try {
-      const md = A.filter(f => /\.(md|markdown|txt)$/i.test(f.name) || f.type === 'text/markdown')
+      const md = no ? [] : A.filter(f => /\.(md|markdown|txt)$/i.test(f.name) || f.type === 'text/markdown')
       if (md.length && !para) {
         const r = await trazerMarkdown(await Promise.all(md.map(async f => ({ nome: f.name, texto: textoDe(new Uint8Array(await f.arrayBuffer())) }))), pai)
         aviso(`${quantos(md.length, 'página trazida', 'páginas trazidas')}.`, 'Desfazer', r.desfazer)
@@ -58,18 +94,16 @@ export function Importar({ arg }: { arg: string }) {
         return trocar('receber')
       }
       const nome = f.name.replace(/\.\w+$/, '').trim() || 'Planilha'
-      const abas = b[0] === 0x50 && b[1] === 0x4b ? lerXlsx(b) : [abaDeTabela(nome.slice(0, 80), lerCsv(textoDe(b)))]
-      const lido = detectar(abas)
-      if (!lido.tabelas.length) throw new ErroPlanilha('Não achei nenhuma tabela neste arquivo. Ela precisa de uma linha com os nomes das colunas.')
-      poe({ arquivo: nome, lido })
+      mostra(nome, b[0] === 0x50 && b[1] === 0x4b ? lerXlsx(b) : [abaDeTabela(nome.slice(0, 80), lerCsv(textoDe(b)))])
     } catch (e) {
-      console.error(e)
+      if (!(e instanceof ErroPlanilha)) console.error(e)
       poeErro(e instanceof ErroPlanilha ? e.message : 'Não consegui ler este arquivo. Confira se ele abre no Excel ou no Google Planilhas.')
     } finally {
       poeLendo(false)
     }
   }
   const colar = (s: string) => {
+    if (ehPlanilha(s)) return daNuvem(s)
     try {
       deixar(lerRecado(s))
       trocar('receber')
@@ -78,6 +112,19 @@ export function Importar({ arg }: { arg: string }) {
     }
   }
   const [aMao, poeAMao] = useState(false)
+  // A mesma planilha não é lida duas vezes quando o endereço muda
+  const veio = useRef('')
+  const fechada = useFechado(no)
+  // A planilha sai do endereço na hora e não fica no histórico. Se a página recarregar antes de guardar, ela volta
+  useEffect(() => {
+    const t = arg.startsWith(MARCA_PLANILHA) ? arg : espera()
+    if (arg.startsWith(MARCA_PLANILHA)) history.replaceState(null, '', '#/importar')
+    if (!t || para || pai || t === veio.current) return
+    veio.current = t
+    daNuvem(t)
+  }, [arg])
+  // Sair da tela sem guardar é desistir
+  useEffect(() => () => void espera(null), [])
   // Arquivo que chegou pelo "Compartilhar" do celular
   useEffect(() => {
     if (arg !== 'recebido') return
@@ -92,9 +139,11 @@ export function Importar({ arg }: { arg: string }) {
     })().catch(console.error)
   }, [arg])
 
+  // Com o PIN fechado, a planilha entraria às claras: primeiro ele
+  if (fechada) return <Trancado nome={NOMES_MODULO[no!]} />
   return (
     <>
-      <Cabeca titulo={para ? 'Trazer linhas' : 'Importar'} sobre={x ? x.arquivo : undefined} />
+      <Cabeca titulo={para ? 'Trazer linhas' : no ? `Planilha em ${NOMES_MODULO[no]}` : 'Importar'} sobre={x ? x.arquivo : undefined} />
       {!x ? (
         <div className="max-w-2xl">
           <label
@@ -103,11 +152,11 @@ export function Importar({ arg }: { arg: string }) {
               e.preventDefault()
               abrir([...e.dataTransfer.files])
             }}
-            className="flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-ink2 p-6 text-center hover:bg-suave has-focus-visible:outline-3 has-focus-visible:outline-tinta"
+            className="flex min-h-44 cursor-pointer flex-col items-center justify-center gap-2 rounded-3xl border-2 border-dashed border-ink2 bg-suave p-6 text-center hover:bg-forte has-focus-visible:outline-3 has-focus-visible:outline-tinta"
           >
             <FileUp size={30} aria-hidden className="text-tinta" />
             <span className="text-lg font-bold">{lendo ? 'Lendo o arquivo…' : 'Escolher arquivo'}</span>
-            <span className="text-ink2">{para ? '.xlsx ou .csv' : '.xlsx, .csv ou .md'}</span>
+            <span className="text-ink2">{para ? '.xlsx ou .csv' : no ? 'Uma planilha que você já baixou: .xlsx ou .csv' : '.xlsx, .csv ou .md'}</span>
             <input type="file" className="sr-only" multiple={!para} disabled={lendo} onChange={e => (abrir([...(e.target.files ?? [])]), (e.target.value = ''))} />
           </label>
           {erro && (
@@ -115,10 +164,12 @@ export function Importar({ arg }: { arg: string }) {
               {erro}
             </p>
           )}
+          {!para && <DoGoogle no={no} />}
+          {no && <DaMesa m={no} />}
           {!para && (
             <>
-              <h2 className="mt-7 mb-1 text-xl font-bold">Do Claude</h2>
-              <p>Copiou algo que o Claude preparou para a Mesa? Traga por aqui.</p>
+              <h2 className="mt-7 mb-1 text-xl font-bold">Colar</h2>
+              <p>Copiou algo que o Claude ou o Caderno preparou para a Mesa? Traga por aqui.</p>
               {aMao ? (
                 <textarea
                   autoFocus
@@ -145,22 +196,77 @@ export function Importar({ arg }: { arg: string }) {
               )}
             </>
           )}
-          <h2 className="mt-7 mb-1 text-xl font-bold">Do Google Planilhas</h2>
-          <p>
-            Abra a planilha, toque em Arquivo, Fazer download e Microsoft Excel (.xlsx). No celular: Compartilhar e exportar, Enviar uma cópia, Excel, e escolha a Mesa.
-          </p>
         </div>
       ) : para ? (
         <Juntar x={x} para={para} volta={() => poe(null)} />
       ) : (
-        <Conferir x={x} pai={pai} volta={() => poe(null)} />
+        <Conferir x={x} pai={pai} no={no} volta={() => (espera(null), poe(null))} />
       )}
     </>
   )
 }
 
+/** O Google Drive só abre dentro do claude.ai: o caderno online escolhe a planilha e a manda para cá */
+function DoGoogle({ no }: { no?: Modulo }) {
+  const p = usePonte()
+  if (p === undefined) return null
+  return (
+    <>
+      <h2 className="mt-7 mb-1 text-xl font-bold">Do Google Drive</h2>
+      {p?.url && (
+        <>
+          <p>O caderno online abre com a lista das suas planilhas. Toque em uma, depois em “Abrir na Mesa”, e ela chega aqui. Precisa de internet.</p>
+          <a href={`${p.url}#mesa-planilha${no ? '-' + no : ''}`} target="_blank" rel="noopener" className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-acento px-4 font-semibold text-sobre">
+            <CloudDownload size={18} aria-hidden /> Escolher no Google Drive
+          </a>
+        </>
+      )}
+      <p className={p?.url ? 'mt-3 text-[15px] text-ink2' : ''}>{p?.url ? 'Outro jeito, no' : 'No'} app Google Planilhas: abra a planilha, toque nos três pontos, Compartilhar e exportar, Enviar uma cópia, Excel, e escolha a Mesa. No computador: Arquivo, Fazer download, Microsoft Excel (.xlsx).</p>
+    </>
+  )
+}
+/** Uma que já está em Páginas também pode passar para dentro do módulo */
+function DaMesa({ m }: { m: Modulo }) {
+  const P = usePaginas()
+  const B = useBases()
+  const G = useMemo(() => (P && B ? grupos(P, B, {}) : []), [P, B])
+  if (!G.length) return null
+  return (
+    <>
+      <h2 className="mt-7 mb-1 text-xl font-bold">Já está na Mesa</h2>
+      <p>Toque em uma para levar para {NOMES_MODULO[m]}. No Painel, ela continua onde está.</p>
+      <Lista
+        className={CARTAO + ' mt-3'}
+        L={G}
+        passo={12}
+        item={g => (
+          <li key={g.id} className="border-b border-linha last:border-0">
+            <button
+              type="button"
+              className="flex min-h-12 w-full items-center gap-2.5 py-1.5 text-left"
+              onClick={async () => {
+                try {
+                  const volta = await mover(g.id, undefined, m)
+                  aviso(`Agora está em ${NOMES_MODULO[m]}.`, 'Desfazer', volta)
+                  trocar(m + '/planilhas')
+                } catch (e) {
+                  console.error(e)
+                  aviso('Não consegui levar. Nada mudou.')
+                }
+              }}
+            >
+              <Table2 size={19} aria-hidden className="flex-none text-tinta" />
+              <span className="min-w-0 wrap-anywhere">{g.nome}</span>
+            </button>
+          </li>
+        )}
+      />
+    </>
+  )
+}
+
 /** Antes de guardar: o que entra, com que tipo, e a conferência das contas */
-function Conferir({ x, pai, volta }: { x: Planilhas; pai?: string; volta: () => void }) {
+function Conferir({ x, pai, no, volta }: { x: Planilhas; pai?: string; no?: Modulo; volta: () => void }) {
   const hoje = useHoje()
   const [T, poeT] = useState(x.lido.tabelas)
   const [N, poeN] = useState(x.lido.notas)
@@ -179,13 +285,14 @@ function Conferir({ x, pai, volta }: { x: Planilhas; pai?: string; volta: () => 
     try {
       await fotografar('antes')
       const g = gravaveis(lido, montar(lido, hoje), nome.trim() || x.arquivo, ordemNova(lojaPaginas.dados, pai))
-      const M = pai ? g.M.map(m => (m.tabela === 'paginas' && m.campos && !m.campos.pai ? { ...m, campos: { ...m.campos, pai } } : m)) : g.M
+      const modulo = no ?? moduloDe(pai)
+      const M = pai || modulo ? g.M.map(m => (m.tabela === 'paginas' && m.campos ? { ...m, campos: { ...m.campos, pai: m.campos.pai ?? pai, modulo } } : m)) : g.M
       const desfaz = await gravar(M)
       aviso(`${quantos(pronto.linhas, 'linha importada', 'linhas importadas')}.`, 'Desfazer', async () => {
         await desfaz()
-        ir('paginas')
+        ir(modulo ? modulo + '/planilhas' : 'paginas')
       })
-      trocar(abre(g.abrir))
+      trocar(no ? no + '/planilhas' : abre(g.abrir))
     } catch (e) {
       console.error(e)
       aviso('Não consegui importar. Nada foi mudado.')
@@ -204,7 +311,7 @@ function Conferir({ x, pai, volta }: { x: Planilhas; pai?: string; volta: () => 
           return (
             <li key={t.id} className="rounded-2xl border border-linha p-4">
               <label className="flex min-h-9 items-center gap-3">
-                <input type="checkbox" className="size-6 flex-none accent-(--azul)" checked={t.usa} onChange={e => muda(t, { usa: e.target.checked })} />
+                <input type="checkbox" className="size-6 flex-none accent-(--acento)" checked={t.usa} onChange={e => muda(t, { usa: e.target.checked })} />
                 <span className="min-w-0 flex-1">
                   <span className="block text-lg font-bold wrap-anywhere">{t.nome}</span>
                   <span className="block text-[15px] text-ink2">
@@ -233,7 +340,7 @@ function Conferir({ x, pai, volta }: { x: Planilhas; pai?: string; volta: () => 
                     <ul className="grid gap-2">
                       {t.colunas.map(k => (
                         <li key={k.id} className="grid grid-cols-[28px_minmax(0,1fr)_minmax(0,1fr)] items-center gap-2">
-                          <input type="checkbox" className="size-6 accent-(--azul)" aria-label={`Trazer ${k.nome}`} checked={k.usa} disabled={k.usa && t.colunas.filter(z => z.usa).length === 1} onChange={e => mudaC(t, k, { usa: e.target.checked })} />
+                          <input type="checkbox" className="size-6 accent-(--acento)" aria-label={`Trazer ${k.nome}`} checked={k.usa} disabled={k.usa && t.colunas.filter(z => z.usa).length === 1} onChange={e => mudaC(t, k, { usa: e.target.checked })} />
                           <input className="campo" aria-label="Nome da coluna" value={k.nome} maxLength={120} disabled={!k.usa} onChange={e => mudaC(t, k, { nome: e.target.value.replace(/[[\]]/g, '') })} />
                           <select className="campo" aria-label={`Tipo de ${k.nome}`} value={k.tipo} disabled={!k.usa} onChange={e => mudaC(t, k, { tipo: e.target.value as Tipo, ...(['escolha', 'varias'].includes(e.target.value) ? { opcoes: k.opcoes ?? [] } : {}) })}>
                             {(Object.keys(NOMES_TIPO) as Tipo[]).filter(z => !['relacao', 'resumo'].includes(z) && (z !== 'formula' || k.formulas > 0 || k.saldo)).map(z => (
@@ -254,7 +361,7 @@ function Conferir({ x, pai, volta }: { x: Planilhas; pai?: string; volta: () => 
         {N.map(n => (
           <li key={n.aba} className="rounded-2xl border border-linha p-4">
             <label className="flex min-h-9 items-center gap-3">
-              <input type="checkbox" className="size-6 flex-none accent-(--azul)" checked={n.usa} onChange={e => poeN(N.map(z => (z.aba === n.aba ? { ...z, usa: e.target.checked } : z)))} />
+              <input type="checkbox" className="size-6 flex-none accent-(--acento)" checked={n.usa} onChange={e => poeN(N.map(z => (z.aba === n.aba ? { ...z, usa: e.target.checked } : z)))} />
               <span className="min-w-0">
                 <span className="block text-lg font-bold">Textos soltos de {n.aba}</span>
                 <span className="block text-[15px] text-ink2">Viram uma página. Começa com “{n.blocos[0]![0]!.slice(0, 70)}”</span>
@@ -385,7 +492,7 @@ function JuntarEm({ x, a, volta }: { x: Planilhas; a: Aberta; volta: () => void 
         ))}
       </ul>
       <label className="mt-4 flex min-h-11 items-center gap-3">
-        <input type="checkbox" className="size-6 accent-(--azul)" checked={pula} onChange={e => poePula(e.target.checked)} />
+        <input type="checkbox" className="size-6 accent-(--acento)" checked={pula} onChange={e => poePula(e.target.checked)} />
         Pular linhas iguais às que já existem{r.iguais > 0 && ` (${r.iguais})`}
       </label>
       {r.linhas.length > 0 && usadas.length > 0 && <Previa C={usadas} n={Math.min(5, r.linhas.length)} cel={(i, c) => mostrar(m.valor(b.id, i, c.id), c)} />}

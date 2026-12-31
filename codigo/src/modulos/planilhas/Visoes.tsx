@@ -183,7 +183,7 @@ export function Calendario({ a, visao, L, colunas, abrirLinha, criar }: PropsVis
               aria-label={`${dataFalada(d)}: ${quantos(I.length, 'linha', 'linhas')}`}
               className={`flex min-h-[74px] min-w-0 flex-col items-stretch gap-1 border-linha p-1 text-left hover:bg-suave md:min-h-[112px] md:p-1.5 ${k % 7 < 6 ? 'border-r' : ''} ${k < (semanas - 1) * 7 ? 'border-b' : ''}`}
             >
-              <span className={`grid size-7 place-items-center self-start rounded-full text-[15px] tabular-nums ${d === hoje ? 'bg-azul font-bold text-white' : fora ? 'text-ink2' : 'font-semibold'}`}>{+d.slice(8)}</span>
+              <span className={`grid size-7 place-items-center self-start rounded-full text-[15px] tabular-nums ${d === hoje ? 'bg-acento font-bold text-sobre' : fora ? 'text-ink2' : 'font-semibold'}`}>{+d.slice(8)}</span>
               <span className="flex flex-wrap gap-1 md:hidden">
                 {I.slice(0, 6).map(i => (
                   <i key={i} className="size-2 rounded-[3px]" style={{ background: cor(i) }} />

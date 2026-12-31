@@ -106,10 +106,13 @@ export function lerXlsx(b: Uint8Array): Aba[] {
   } catch (e) {
     throw e instanceof ErroPlanilha ? e : new ErroPlanilha('Não consegui abrir este arquivo. Confira se ele é .xlsx e baixe de novo.')
   }
-  const le = (n: string) => {
+  return lerPartes(n => {
     const k = Object.keys(Z).find(x => x.toLowerCase() === n.toLowerCase())
     return k ? strFromU8(Z[k]!) : undefined
-  }
+  })
+}
+/** A planilha a partir das partes já soltas. O Caderno manda assim as que vêm do Google Drive */
+export function lerPartes(le: (nome: string) => string | undefined): Aba[] {
   const wb = le('xl/workbook.xml')
   if (!wb) throw new ErroPlanilha('Este arquivo não é uma planilha do Excel.')
   const rels = new Map([...tags(le('xl/_rels/workbook.xml.rels') ?? '', 'Relationship')].map(t => [t.a.Id!, t.a.Target ?? '']))

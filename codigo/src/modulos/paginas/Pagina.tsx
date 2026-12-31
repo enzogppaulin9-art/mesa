@@ -79,14 +79,14 @@ function Texto({ p, P }: Props) {
           </ItemMenu>
         )}
       />
-      {c && <Editor id={p.id} inicial={c.blocos} marca={c.marca} curta={!!filhas(P).get(p.id)?.length && !soTexto((c.blocos ?? []) as Bloco[]).trim()} />}
+      {c && <Editor id={p.id} inicial={c.blocos} marca={c.marca} curta={!!filhas(P, p.modulo).get(p.id)?.length && !soTexto((c.blocos ?? []) as Bloco[]).trim()} />}
     </div>
   )
 }
 
 /** Subpáginas e páginas que apontam para esta */
 function Dentro({ p, P }: Props) {
-  const F = useMemo(() => filhas(P).get(p.id) ?? [], [P, p.id])
+  const F = useMemo(() => filhas(P, p.modulo).get(p.id) ?? [], [P, p.id])
   const citam = useMemo(() => [...P.values()].filter(x => !x.lixo && !x.modelo && x.id !== p.id && x.liga?.includes(p.id)).sort((a, b) => b.mod - a.mod), [P, p.id])
   if (!F.length && !citam.length) return null
   const lista = (L: typeof F, onde: boolean) => (

@@ -8,7 +8,7 @@ export interface NoMapa {
   diz: string
 }
 const TONS = [0.25, 0.5, 0.75, 1]
-const cor = (v: number) => `color-mix(in oklab, var(--m0) ${Math.round((TONS.find(t => v <= t + 1e-9) ?? 1) * 100)}%, var(--papel))`
+const cor = (v: number) => `color-mix(in oklab, var(--acento) ${Math.round((TONS.find(t => v <= t + 1e-9) ?? 1) * 100)}%, var(--papel))`
 
 /** Um quadrado por dia, uma coluna por semana. Tocar ou usar as setas diz o que houve no dia */
 export function Mapa({ titulo, hoje, dia, inteiro = false }: { titulo: string; hoje: Dia; dia: (d: Dia) => NoMapa; inteiro?: boolean }) {
@@ -37,7 +37,7 @@ export function Mapa({ titulo, hoje, dia, inteiro = false }: { titulo: string; h
     return [{ i, s }]
   })
   return (
-    <figure ref={r} className="mb-8">
+    <figure ref={r} className="vidro mb-4 p-4">
       <figcaption className="mb-2 text-lg font-bold">{titulo}</figcaption>
       <svg
         width={W}

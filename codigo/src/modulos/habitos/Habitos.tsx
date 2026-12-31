@@ -93,11 +93,11 @@ function Todos({ x, hoje, novo }: { x: TudoHabitos; hoje: Dia; novo: boolean }) 
                 <Plus size={18} aria-hidden /> Novo
               </Botao>
             </Passador>
-            <ul className="mb-8">
+            <ul className="mb-4">
               {ativos.map(h => {
                 const q = sequencia(h, x.R.get(h.id)!, x.G, hoje)
                 return (
-                  <li key={h.id} className="border-b border-linha py-3 last:border-0">
+                  <li key={h.id} className="vidro mb-3 px-4 pt-2 pb-4">
                     <button type="button" onClick={() => ir('habitos/' + h.id)} className="mb-2 flex min-h-11 w-full items-center justify-between gap-3 text-left">
                       <span className="min-w-0">
                         <span className="block text-lg font-semibold wrap-anywhere">{h.nome}</span>
@@ -157,7 +157,7 @@ function Todos({ x, hoje, novo }: { x: TudoHabitos; hoje: Dia; novo: boolean }) 
               </Bloco>
             )}
             {sugestoes && (
-              <details className="mb-8">
+              <details className="vidro mb-4 px-4 py-1">
                 <summary className="flex min-h-11 items-center text-xl font-bold">Sugestões<Seta /></summary>
                 <div className="pt-2">{sugestoes}</div>
               </details>
@@ -213,7 +213,7 @@ function Um({ h, x, hoje }: { h: Habito; x: TudoHabitos; hoje: Dia }) {
           ]}
         />
         {[seg, somaDias(seg, -7)].map((s, i) => (
-          <section key={s} className="mb-4">
+          <section key={s} className="vidro mb-4 px-4 pt-2.5 pb-4">
             <h2 className="mb-1.5 font-sans text-[15px] font-semibold text-ink2">{i ? 'Semana passada' : 'Esta semana'}</h2>
             <div className="grid grid-cols-7 gap-1.5">
               {daSemana(s).map(d => (
@@ -222,7 +222,7 @@ function Um({ h, x, hoje }: { h: Habito; x: TudoHabitos; hoje: Dia }) {
             </div>
           </section>
         ))}
-        <div className="mt-8">
+        <div>
           <Mapa
             titulo="Constância"
             hoje={hoje}
@@ -241,7 +241,7 @@ function Um({ h, x, hoje }: { h: Habito; x: TudoHabitos; hoje: Dia }) {
           />
         </div>
         {(meta || h.notas) && (
-          <p className="mb-8 whitespace-pre-wrap wrap-anywhere">
+          <p className="vidro mb-4 px-4 py-3 whitespace-pre-wrap wrap-anywhere">
             {meta && (
               <a href={'#/metas/' + meta.id} className="mb-2 block font-semibold text-tinta underline underline-offset-4">
                 Ajuda na meta {meta.nome}

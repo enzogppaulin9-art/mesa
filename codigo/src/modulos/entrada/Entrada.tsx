@@ -19,7 +19,7 @@ import { lojaPaginas } from '../../dados/vivo'
 import { ir } from '../../app/rota'
 import { useSinc } from '../../sync/estado'
 import { MAX_ENTRADA, pedirEntrada, usePedidos } from '../claude/pedidos'
-import { Botao, Dialogo, Escolha, Lista, Nada, Rotulo, SoIcone } from '../../ui/ui'
+import { Botao, CARTAO, Dialogo, Escolha, Lista, Nada, Rotulo, SoIcone } from '../../ui/ui'
 
 type Filtro = 'tudo' | Item['tipo']
 const NOME = { nota: 'Nota', ideia: 'Ideia', despesa: 'Gasto' }
@@ -104,6 +104,7 @@ export function Entrada() {
         {V.length ? (
           <Lista
             key={f}
+            className={CARTAO}
             L={V}
             item={e => (
               <li key={e.id} className="flex flex-wrap items-center gap-x-2 border-b border-linha py-2.5 last:border-0">

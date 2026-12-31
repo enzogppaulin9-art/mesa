@@ -1,8 +1,8 @@
 import { useSyncExternalStore } from 'react'
 import { bd, leConf, poeConf } from '../dados/banco'
-import { abertas, b64, crua, deB64, fechaCelula, abreCelula, cifrada, fora, nomesFechados, poeChaves, PROTEGIDAS } from '../dados/cofre'
+import { abertas, b64, crua, deB64, fechaCelula, abreCelula, cifrada, fora, nomesFechados, poeChaves, poeProtegidas, PROTEGIDAS, temFechada } from '../dados/cofre'
 import { fechaFotos } from '../dados/copia'
-import type { Linha, Modulo, Valor } from '../dados/esquema'
+import type { Linha, Modulo, Pagina, Valor } from '../dados/esquema'
 import { aoGravar, gravar, sinc } from '../dados/gravar'
 import { novoId, relogioDe } from '../dados/relogio'
 import { trocouCofre } from '../dados/vivo'
@@ -117,7 +117,7 @@ export async function abrirCofre(c: Cofre, segredo: string, codigo = false, ja =
 // ---- estado ----
 const lerCofre = async () => ((await bd.ajustes.get('cofre'))?.v as Cofre | undefined) ?? null
 const guardar = (c: Cofre) => gravar([{ tabela: 'ajustes', id: 'cofre', campos: { v: c, lixo: undefined } }])
-const linhasProtegidas = async () => (await Promise.all([...PROTEGIDAS].map(b => bd.linhas.where('[base+ordem]').between([b, -Infinity], [b, Infinity]).toArray()))).flat()
+const linhasProtegidas = async (mais: string[] = []) => (await Promise.all([...PROTEGIDAS, ...mais].map(b => bd.linhas.where('[base+ordem]').between([b, -Infinity], [b, Infinity]).toArray()))).flat()
 const usadas = () =>
   bd.transaction('r', bd.linhas, async t => {
     crua(t)
@@ -129,12 +129,23 @@ async function acertar(K: Map<string, Uint8Array>) {
   poeChaves(K, cofre?.atual ?? '')
   trocouCofre()
 }
+/** A pessoa pode pôr as planilhas dela dentro do Dinheiro: com PIN, elas são cifradas também */
+const acharProtegidas = async () => poeProtegidas((await bd.paginas.filter(p => p.tipo === 'planilha' && !!p.modulo && PROTEGIDOS.includes(p.modulo)).primaryKeys()) as string[])
+/** Planilhas que saíram do Dinheiro enquanto o PIN estava fechado aqui: ainda têm células cifradas */
+const esquecidas = () =>
+  bd.transaction('r', bd.linhas, async t => {
+    crua(t)
+    const S = new Set<string>()
+    await bd.linhas.each(l => void (!PROTEGIDAS.has(l.base) && temFechada(l) && S.add(l.base)))
+    return [...S]
+  })
 export async function comecarTranca() {
   cofre = await lerCofre()
+  if (cofre) await acharProtegidas()
   antigo = cofre?.atual ? null : ((await leConf<Antigo | null>('tranca')) ?? null)
   if (cofre) await acertar(await abrirCofre(cofre, ''))
   poe({ pronta: true, ligada: !!cofre?.atual || !!antigo, antiga: !!antigo, aberta: false })
-  if (cofre) await arruma()
+  if (cofre) await arruma(await esquecidas())
 }
 // O cofre pode chegar ou mudar pela sincronização
 let mexendo = false
@@ -142,6 +153,7 @@ aoGravar(async A => {
   if (mexendo || !estado.pronta || !A.some(a => a.tabela === 'ajustes' && a.id === 'cofre')) return
   const antes = cofre?.atual
   cofre = await lerCofre()
+  if (cofre) await acharProtegidas()
   const K = cofre ? await abrirCofre(cofre, '', false, new Map(abertas())) : new Map<string, Uint8Array>()
   if (cofre?.atual) {
     antigo = null
@@ -155,19 +167,34 @@ aoGravar(async A => {
   if (aberta) poe({ outra: await faltaChave(K) })
 })
 
-/** Deixa todas as células como o PIN manda: cifradas com a chave de agora, ou abertas quando não há PIN */
-export async function arruma(): Promise<number> {
+// Uma planilha entrou no Dinheiro ou saiu dele
+aoGravar(async A => {
+  if (!estado.pronta || !cofre) return
+  const mudou = A.some(a => {
+    const p = a.novo as Pagina | null | undefined
+    return a.tabela === 'paginas' && p?.tipo === 'planilha' && PROTEGIDAS.has(a.id) !== (!!p.modulo && PROTEGIDOS.includes(p.modulo))
+  })
+  if (!mudou) return
+  const { entrou, saiu } = await acharProtegidas()
+  await arruma(saiu)
+  trocouCofre(saiu)
+  if (entrou.length) await fechaFotos()
+})
+
+/** Deixa todas as células como o PIN manda: cifradas com a chave de agora, ou abertas quando não há PIN.
+    `mais`: planilhas que deixaram de ser protegidas e podem ter células fechadas */
+export async function arruma(mais?: string[]): Promise<number> {
   let n = 0
   await bd.transaction('rw', bd.linhas, bd.fila, async t => {
     crua(t)
     const M: [Linha, string[]][] = []
-    for (const l of await linhasProtegidas()) {
+    for (const l of await linhasProtegidas(mais)) {
       const F = fora(l)
       if (F.length) M.push([l, F])
     }
     if (!(n = M.length)) return
     const qual = cofre?.atual ?? ''
-    await bd.linhas.bulkPut(M.map(([l, F]) => ({ ...l, v: { ...l.v, ...Object.fromEntries(F.map(c => [c, qual ? fechaCelula(l.id, c, l.v[c]!) : abreCelula(l.id, c, l.v[c]!)])) } })))
+    await bd.linhas.bulkPut(M.map(([l, F]) => ({ ...l, v: { ...l.v, ...Object.fromEntries(F.map(c => [c, qual && PROTEGIDAS.has(l.base) ? fechaCelula(l.id, c, l.v[c]!) : abreCelula(l.id, c, l.v[c]!)])) } })))
     if (!sinc.ligada) return
     // O valor é o mesmo, então o relógio também: só o jeito de guardar muda, e o servidor precisa receber
     const naFila = new Map((await bd.fila.where('[tabela+id]').anyOf(M.map(([l]) => ['linhas', l.id])).toArray()).map(f => [f.id, f]))
@@ -208,6 +235,7 @@ export async function ligar(pin: string): Promise<string> {
     const qual = cofre?.atual && K.has(cofre.atual) ? cofre.atual : novoId().slice(0, 6)
     if (!K.has(qual)) K.set(qual, crypto.getRandomValues(new Uint8Array(32)))
     const chave = K.get(qual)!
+    await acharProtegidas()
     const novo: Cofre = { atual: qual, K: { ...cofre?.K, [qual]: { pin: await embrulhar(pin, chave), rec: await embrulhar(cod, chave) } } }
     await prender(novo, K)
     await guardar(novo)
@@ -289,7 +317,8 @@ export async function tentar(s: string, codigo = false): Promise<'sim' | 'nao' |
       cofre = c
     }
     await acertar(K)
-    await arruma()
+    const E = await esquecidas()
+    if ((await arruma(E)) && E.length) trocouCofre(E)
     poe({ outra })
   }
   if (codigo) {

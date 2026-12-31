@@ -2,56 +2,75 @@
 @import '@fontsource-variable/figtree/wght.css';
 @import '@fontsource-variable/gabarito/wght.css';
 
-/* Mesa: tampo branco, tinta azul e o pêssego do Caderno só onde o assunto é o Caderno */
+/* Mesa: a escrivaninha junto da janela. De dia, manhã clara; à noite, o fim da tarde. Os cartões são de vidro por cima da cena,
+   e o destaque é um verde-água só. O pêssego do Caderno aparece apenas onde o assunto é o Caderno */
 :root {
   color-scheme: light dark;
   --teclado: 0px;
-  --papel: light-dark(#ffffff, #15152b);
-  --suave: light-dark(#f2f4ff, #1f2040);
-  --forte: light-dark(#e3e8ff, #2b2d57);
-  --ink: light-dark(#1a2050, #eeeefb);
-  --ink2: light-dark(#525879, #b3b5d6);
-  --linha: light-dark(#d9def7, #34365e);
-  --azul: light-dark(#2b3fe0, #5a6bff);
-  --tinta: light-dark(#2b3fe0, #a3aeff);
-  --pes: light-dark(#ffc9b5, #55383d);
-  --pes2: light-dark(#ffb89f, #6b474c);
-  --marca: light-dark(#ffe872, #5e5113);
-  --alerta: light-dark(#b3261e, #ff9d92);
-  --m0: light-dark(#3046e0, #7385ff);
-  --m1: light-dark(#0f9d78, #22a884);
-  --m2: light-dark(#ef7d2d, #dc6c26);
-  --m3: light-dark(#c2378f, #d957a8);
-  --m4: light-dark(#2a93d5, #3f9fdc);
-  --m5: light-dark(#d5a100, #b98a08);
-  --m6: light-dark(#8a4fd0, #a27be8);
-  --m7: light-dark(#d8344f, #e5566a);
+  /* fundo: atrás de tudo. papel e solido: opacos, para o que passa por cima de outra coisa. suave e forte: véus sobre qualquer fundo */
+  --fundo: light-dark(#eaf3ec, #0d2a29);
+  --papel: light-dark(#fbfefb, #133634);
+  --solido: light-dark(#e1eee6, #1c4643);
+  --suave: light-dark(rgb(12 88 74 / 0.08), rgb(226 255 244 / 0.11));
+  --forte: light-dark(rgb(12 88 74 / 0.15), rgb(226 255 244 / 0.2));
+  --vidro: light-dark(rgb(250 255 251 / 0.7), rgb(27 71 67 / 0.62));
+  --vidro2: light-dark(rgb(240 250 244 / 0.56), rgb(16 52 50 / 0.66));
+  --borda: light-dark(rgb(255 255 255 / 0.95), rgb(214 246 233 / 0.26));
+  --veu: light-dark(rgb(240 248 242 / 0.34), rgb(9 38 37 / 0.46));
+  --trilho: light-dark(rgb(12 88 74 / 0.18), rgb(232 255 246 / 0.28));
+  --ink: light-dark(#10312d, #f4fbf7);
+  --ink2: light-dark(#3f5b54, #c0d6cd);
+  --linha: light-dark(rgb(14 72 62 / 0.17), rgb(214 246 233 / 0.18));
+  --acento: light-dark(#0c6a5b, #88e8d0);
+  --sobre: light-dark(#ffffff, #0a312d);
+  --tinta: light-dark(#0a6153, #94ecd6);
+  --pes: light-dark(#ffd8c4, #60423c);
+  --pes2: light-dark(#ffc3a8, #7c544a);
+  --marca: light-dark(#ffe6a3, #5a4c1d);
+  --alerta: light-dark(#ab2a1c, #ffb3a5);
+  --m0: light-dark(#3046e0, #8796ff);
+  --m1: light-dark(#0f9d78, #2dbd95);
+  --m2: light-dark(#ef7d2d, #ee8038);
+  --m3: light-dark(#c2378f, #e56cb6);
+  --m4: light-dark(#2a93d5, #4fb0ec);
+  --m5: light-dark(#d5a100, #d3a417);
+  --m6: light-dark(#8a4fd0, #b590f2);
+  --m7: light-dark(#d8344f, #f0697c);
 }
 :root[data-tema='claro'] { color-scheme: light }
 :root[data-tema='escuro'] { color-scheme: dark }
 
 @theme inline {
   --color-*: initial;
+  --color-fundo: var(--fundo);
   --color-papel: var(--papel);
+  --color-solido: var(--solido);
   --color-suave: var(--suave);
   --color-forte: var(--forte);
   --color-ink: var(--ink);
   --color-ink2: var(--ink2);
   --color-linha: var(--linha);
-  --color-azul: var(--azul);
+  --color-acento: var(--acento);
+  --color-sobre: var(--sobre);
+  --color-trilho: var(--trilho);
+  --color-borda: var(--borda);
   --color-tinta: var(--tinta);
   --color-pes: var(--pes);
   --color-pes2: var(--pes2);
   --color-marca: var(--marca);
   --color-alerta: var(--alerta);
-  --color-white: #fff;
+  --radius-lg: 11px;
+  --radius-xl: 16px;
+  --radius-2xl: 22px;
+  --radius-3xl: 26px;
   --font-sans: 'Figtree Variable', 'Segoe UI', sans-serif;
   --font-tit: 'Gabarito Variable', 'Trebuchet MS', sans-serif;
 }
 
 @layer base {
   html, body, #raiz { height: 100% }
-  body { background: var(--papel); color: var(--ink); font: 16px/1.5 var(--font-sans); -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; overflow-wrap: break-word }
+  html { background: var(--fundo) }
+  body { color: var(--ink); font: 16px/1.5 var(--font-sans); -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; overflow-wrap: break-word }
   h1, h2, h3 { font-family: var(--font-tit); line-height: 1.15; text-wrap: balance }
   :focus-visible { outline: 3px solid var(--tinta); outline-offset: 2px }
   main:focus { outline: none }
@@ -60,17 +79,55 @@
   ::placeholder { color: var(--ink2); opacity: 1 }
   dialog { margin: auto; color: inherit }
   [data-teclado] dialog { margin-bottom: var(--teclado) }
-  dialog::backdrop { background: rgb(12 14 40 / 0.5) }
+  dialog::backdrop { background: rgb(4 22 21 / 0.55) }
 }
 @layer components {
-  .campo { width: 100%; min-height: 46px; padding: 9px 13px; border: 1.5px solid var(--linha); border-radius: 11px; background: var(--papel); color: var(--ink) }
+  .campo { width: 100%; min-height: 46px; padding: 9px 13px; border: 1.5px solid var(--linha); border-radius: 14px; background: light-dark(rgb(255 255 255 / 0.8), rgb(5 28 27 / 0.42)); color: var(--ink) }
+  select.campo option { background: var(--papel) }
   .campo:focus { outline: 3px solid var(--tinta); outline-offset: -1px; border-color: transparent }
+  /* O cartão de vidro: claro em cima, com um fio de luz na borda */
+  .vidro { border: 1px solid var(--borda); border-radius: var(--radius-3xl); background: linear-gradient(165deg, var(--vidro), var(--vidro2)); backdrop-filter: blur(14px) saturate(1.25) }
+  /* Rolando, a cena já está turva por trás: o vidro não precisa embaçar de novo a cada quadro */
+  [data-rolou] main .vidro, dialog .vidro { backdrop-filter: none }
+  .vidro-pes { background: linear-gradient(165deg, color-mix(in srgb, var(--pes) 80%, transparent), color-mix(in srgb, var(--pes) 66%, transparent)) }
+  /* Botão discreto: véu dentro dos cartões e das janelas; vidro quando está direto sobre a cena */
+  .leve { border-color: var(--linha); background: light-dark(rgb(250 255 251 / 0.78), rgb(24 64 61 / 0.78)) }
+  :is(.vidro, dialog, [data-calma-tela]) .leve { background: var(--suave) }
+  .barra { border: 1px solid var(--borda); border-radius: 40px; background: light-dark(rgb(246 252 248 / 0.84), rgb(24 66 62 / 0.8)); backdrop-filter: blur(18px) saturate(1.3); box-shadow: 0 8px 26px rgb(4 22 21 / 0.28) }
+  /* Direto sobre a cena, o texto secundário fica mais forte */
+  .sobre-cena { --ink2: light-dark(#27433d, #e4f1eb); text-shadow: 0 0 14px light-dark(rgb(246 252 248 / 0.9), rgb(5 26 25 / 0.75)) }
+  :is(.vidro, .bg-marca, .bg-papel, dialog) { --ink2: light-dark(#3f5b54, #c0d6cd) }
+  :is(.vidro, .sobre-cena button, .sobre-cena a) { text-shadow: none }
+  .vidro .vidro { border-radius: var(--radius-2xl); background: var(--suave); backdrop-filter: none }
   textarea.campo { min-height: 84px; resize: vertical; display: block }
+}
+/* A cena atrás do app: nítida no alto da tela; turva embaixo, ao rolar e nas telas de escrever */
+.cena { position: fixed; inset: 0; z-index: -1; overflow: hidden; background: var(--fundo); pointer-events: none }
+.cena i { position: absolute; inset: 0; background-repeat: no-repeat }
+.cena .turva { background-size: 100% 100% }
+.cena .nitida { inset: 0 0 auto; height: min(128vw, 74vh); background-position: 50% 0; background-size: cover; mask-image: linear-gradient(#000 48%, transparent); transition: opacity 0.35s }
+.cena .veu { background: linear-gradient(var(--veu), var(--veu)) }
+[data-rolou] .cena .nitida, .cena[data-calma] .nitida { opacity: 0 }
+.cena .turva { background-image: url(./arte/manha-turva.webp); opacity: 0.3 }
+.cena .nitida { background-image: url(./arte/manha-pe.webp) }
+@media (min-width: 700px) { .cena .nitida { height: max(63vw, 78vh); max-height: 100vh; background-position: 50% 45%; background-image: url(./arte/manha-deitada.webp) } }
+@media (prefers-color-scheme: dark) {
+  :root:not([data-tema='claro']) .cena .turva { background-image: url(./arte/tarde-turva.webp); opacity: 0.24 }
+  :root:not([data-tema='claro']) .cena .nitida { background-image: url(./arte/tarde-pe.webp) }
+}
+@media (prefers-color-scheme: dark) and (min-width: 700px) { :root:not([data-tema='claro']) .cena .nitida { background-image: url(./arte/tarde-deitada.webp) } }
+:root[data-tema='escuro'] .cena .turva { background-image: url(./arte/tarde-turva.webp); opacity: 0.24 }
+:root[data-tema='escuro'] .cena .nitida { background-image: url(./arte/tarde-pe.webp) }
+@media (min-width: 700px) { :root[data-tema='escuro'] .cena .nitida { background-image: url(./arte/tarde-deitada.webp) } }
+/* Quem pede menos transparência ou mais contraste recebe cartões cheios, sem a cena */
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more), (forced-colors: active) {
+  :root { --vidro: var(--papel); --vidro2: var(--papel); --borda: var(--ink2) }
+  .cena i { display: none }
 }
 /* Com o teclado por cima, a tela ganha espaço no fim para rolar até o campo */
 [data-teclado] main { padding-bottom: calc(var(--teclado) + 120px) }
 /* O editor de páginas usa as cores e a letra da Mesa */
-.editor .bn-root.bn-root { --bn-font-family-default: var(--font-sans); --bn-text-color-primary: var(--ink); --bn-background-color-editor: transparent; --bn-text-color-menu: var(--ink); --bn-background-color-menu: var(--papel); --bn-text-color-tooltip: var(--ink); --bn-background-color-tooltip: var(--forte); --bn-text-color-hovered: var(--ink); --bn-background-color-hovered: var(--suave); --bn-text-color-selected: var(--tinta); --bn-background-color-selected: var(--forte); --bn-text-color-muted: var(--ink2); --bn-text-color-secondary: var(--ink2); --bn-text-color-placeholder: var(--ink2); --bn-border-color: var(--linha); --bn-border-color-strong: var(--ink2); --bn-focus-ring-color: var(--tinta); --bn-accent-color: var(--tinta); --bn-text-color-blue: var(--tinta); --bn-background-color-muted: var(--suave); --bn-radius-small: 8px; --bn-radius-medium: 10px; --bn-radius-large: 12px }
+.editor .bn-root.bn-root { --bn-font-family-default: var(--font-sans); --bn-text-color-primary: var(--ink); --bn-background-color-editor: transparent; --bn-text-color-menu: var(--ink); --bn-background-color-menu: var(--papel); --bn-text-color-tooltip: var(--ink); --bn-background-color-tooltip: var(--solido); --bn-text-color-hovered: var(--ink); --bn-background-color-hovered: var(--solido); --bn-text-color-selected: var(--tinta); --bn-background-color-selected: var(--solido); --bn-text-color-muted: var(--ink2); --bn-text-color-secondary: var(--ink2); --bn-text-color-placeholder: var(--ink2); --bn-border-color: var(--linha); --bn-border-color-strong: var(--ink2); --bn-focus-ring-color: var(--tinta); --bn-accent-color: var(--tinta); --bn-text-color-blue: var(--tinta); --bn-background-color-muted: var(--suave); --bn-radius-small: 8px; --bn-radius-medium: 10px; --bn-radius-large: 12px }
 .editor .bn-editor.bn-editor { padding-inline: 0; font-family: var(--font-sans); font-size: 17px; line-height: 1.6; min-height: 38vh; padding-bottom: 80px }
 /* Página vazia que só guarda outras: a lista delas aparece logo */
 .editor[data-curta] .bn-editor.bn-editor { min-height: 0; padding-bottom: 12px }
@@ -79,7 +136,7 @@
 .editor .bn-block-content[data-content-type='heading'][data-level='2'] { --level: 22px }
 .editor .bn-block-content[data-content-type='heading'][data-level='3'] { --level: 18.5px }
 .editor .bn-block-content[data-content-type='checkListItem'] > div { height: 27px }
-.editor .bn-block-content[data-content-type='checkListItem'] > div > input { width: 20px; height: 20px; margin: 3.5px 10px 3.5px 0; accent-color: var(--azul) }
+.editor .bn-block-content[data-content-type='checkListItem'] > div > input { width: 20px; height: 20px; margin: 3.5px 10px 3.5px 0; accent-color: var(--acento) }
 .editor .bn-block-content[data-content-type='codeBlock'] { background: var(--suave); color: var(--ink); border-radius: 10px }
 .editor a { color: var(--tinta) }
 @media (max-width: 767px) { .editor .bn-mt-suggestion-menu-item-title { font-size: 16px } .editor .bn-mt-suggestion-menu-item-subtitle { font-size: 13px } }

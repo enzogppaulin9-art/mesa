@@ -48,7 +48,7 @@ function Todas({ x, hoje, nova }: { x: TudoMetas; hoje: Dia; nova: boolean }) {
     vistas.add(m.id)
     const F = L.filter(o => o.mae === m.id).sort(ordem)
     return (
-      <li key={m.id} className={nivel ? '' : 'border-b border-linha py-1 last:border-0'}>
+      <li key={m.id} className={nivel ? '' : 'vidro mb-3 px-4 py-1'}>
         <LinhaMeta m={m} a={x.A.get(m.id)!} f={x.F.get(m.id)!} hoje={hoje} parada={diasParada(x.A.get(m.id)!, m, hoje, x.criada.get(m.id))} />
         {x.F.get(m.id) === 'chegou' && (
           <Botao jeito="cheio" className="mb-3" onClick={() => encerrar(m, 'feita', hoje)}>
@@ -88,7 +88,7 @@ function Todas({ x, hoje, nova }: { x: TudoMetas; hoje: Dia; nova: boolean }) {
             </ul>
           </Bloco>
         ) : L.length ? (
-          <ul className="mb-6">{raizes}</ul>
+          <ul className="mb-4">{raizes}</ul>
         ) : (
           <Nada>{ver === 'ativa' ? 'Nenhuma meta ativa agora.' : ver === 'feita' ? 'Nenhuma concluída ainda.' : 'Nada arquivado.'}</Nada>
         )}
@@ -158,7 +158,7 @@ function Uma({ m, x, hoje }: { m: Meta; x: TudoMetas; hoje: Dia }) {
           {NOME_MEDIDA[m.medida]}, de {dataCompleta(a.ini)} a {dataCompleta(a.fim)}
           {m.repete && `, recomeça ${m.alcance === 'semana' ? 'toda semana' : m.alcance === 'mes' ? 'todo mês' : 'todo ' + m.alcance}`}
         </p>
-        <div className="mb-6">
+        <div className="vidro mb-4 px-4 py-4">
           <p className="mb-2 flex flex-wrap items-baseline justify-between gap-x-4">
             <b className="font-tit text-[clamp(22px,6vw,30px)] leading-tight wrap-anywhere tabular-nums">{resumo(m, a)}</b>
             <span className="text-lg font-semibold tabular-nums">{pctFalado(m, a)}</span>
@@ -174,7 +174,7 @@ function Uma({ m, x, hoje }: { m: Meta; x: TudoMetas; hoje: Dia }) {
             </span>
           </p>
         </div>
-        <p className="mb-8 flex flex-wrap gap-2">
+        <p className="mb-4 flex flex-wrap gap-2">
           {f === 'chegou' && (
             <Botao jeito="cheio" onClick={() => encerrar(m, 'feita', hoje)}>
               <Check size={18} aria-hidden /> Concluir
@@ -198,17 +198,17 @@ function Uma({ m, x, hoje }: { m: Meta; x: TudoMetas; hoje: Dia }) {
           {ativa ? <Botao onClick={() => encerrar(m, 'guardada', hoje)}>Arquivar</Botao> : <Botao onClick={() => reabrir(m)}>Reabrir</Botao>}
         </p>
         {pontos.length > 1 && (
-          <div className="mb-8">
+          <div className="vidro mb-4 p-4">
             <Tracado P={pontos} forma="linha" titulo="Como andou" fala={v => falar(m, v)} curto={curto} rotulo={p => `${p.k.slice(8)}/${p.k.slice(5, 7)}`} colunas={['Dia', 'Valor']} deZero={!(m.medida === 'mao' && m.cfg.de)} />
           </div>
         )}
         {antes.length > 1 && (
-          <div className="mb-8">
+          <div className="vidro mb-4 p-4">
             <Tracado P={antes} forma="barras" titulo={`${m.alcance === 'semana' ? 'Semanas' : m.alcance === 'mes' ? 'Meses' : m.alcance === 'ano' ? 'Anos' : 'Trimestres'} anteriores e ${m.alcance === 'semana' ? 'esta' : 'este'}`} fala={v => falar(m, v)} curto={curto} rotulo={p => (m.alcance === 'semana' ? `${p.k.slice(8)}/${p.k.slice(5, 7)}` : m.alcance === 'ano' ? p.k.slice(0, 4) : mesFalado(p.k))} colunas={['Período', 'Valor']} />
           </div>
         )}
         {registros.length > 0 && (
-          <details className="mb-8">
+          <details className="vidro mb-4 px-4 py-1">
             <summary className="flex min-h-11 items-center text-xl font-bold">O que você anotou<Seta /></summary>
             <ul>
               {registros.slice(0, 60).map(l => (

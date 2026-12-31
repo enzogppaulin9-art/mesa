@@ -68,7 +68,7 @@ export function Evolucao({ T }: { T: Linha[] }) {
                 {niveis.length > 1 && (
                   <div className="mt-3 flex flex-wrap gap-1.5" role="group" aria-label="Nível">
                     {niveis.map(x => (
-                      <button key={x} type="button" aria-pressed={x === n} onClick={() => poeNivel(x)} className={`min-h-11 rounded-xl px-3.5 font-semibold ${x === n ? 'bg-azul text-white' : 'bg-suave hover:bg-forte'}`}>
+                      <button key={x} type="button" aria-pressed={x === n} onClick={() => poeNivel(x)} className={`min-h-11 rounded-xl px-3.5 font-semibold ${x === n ? 'bg-acento text-sobre' : 'bg-suave hover:bg-forte'}`}>
                         {x || 'Sem nível'}
                       </button>
                     ))}

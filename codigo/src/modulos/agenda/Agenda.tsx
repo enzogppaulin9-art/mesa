@@ -91,8 +91,8 @@ export function Agenda({ T, cad, marcados, hoje, agora, abre }: Props) {
   const colunas = { gridTemplateColumns: `var(--calha) repeat(${D.length}, minmax(0, 1fr))` }
   const comHoje = D.includes(hoje)
   return (
-    <section aria-label="Agenda" className="agenda isolate mb-7 max-md:-mx-4" data-jeito={jeito}>
-      <header className="flex items-center gap-1 pb-1 max-md:px-2">
+    <section aria-label="Agenda" className="agenda vidro isolate mb-4 overflow-hidden max-md:-mx-1.5 md:mb-5" data-jeito={jeito}>
+      <header className="flex items-center gap-1 p-1.5 md:p-2.5">
         <SoIcone rotulo={jeito === 'dia' ? 'Dia anterior' : 'Semana anterior'} className="max-md:size-10!" onClick={() => anda(-1)}>
           <ChevronLeft size={21} aria-hidden />
         </SoIcone>
@@ -104,19 +104,19 @@ export function Agenda({ T, cad, marcados, hoje, agora, abre }: Props) {
           {titulo}
         </h2>
         {!comHoje && (
-          <button type="button" onClick={() => poeSel(hoje)} className="min-h-10 rounded-lg border border-linha px-2.5 text-[14.5px] font-semibold hover:bg-suave">
+          <button type="button" onClick={() => poeSel(hoje)} className="min-h-10 rounded-full border border-linha px-3 text-[14.5px] font-semibold hover:bg-suave">
             Hoje
           </button>
         )}
-        <div role="group" aria-label="Mostrar" className="flex flex-none rounded-lg bg-suave p-0.5">
+        <div role="group" aria-label="Mostrar" className="flex flex-none rounded-full bg-suave p-0.5">
           {(['dia', 'semana'] as const).map(j => (
-            <button key={j} type="button" aria-pressed={j === jeito} onClick={() => muda(j)} className={`min-h-9 rounded-md px-2.5 text-[14.5px] font-semibold ${j === jeito ? 'bg-papel text-tinta shadow-sm' : 'text-ink2'}`}>
+            <button key={j} type="button" aria-pressed={j === jeito} onClick={() => muda(j)} className={`min-h-9 rounded-full px-3 text-[14.5px] font-semibold ${j === jeito ? 'bg-acento text-sobre' : 'text-ink2'}`}>
               {j === 'dia' ? 'Dia' : 'Semana'}
             </button>
           ))}
         </div>
       </header>
-      <div onTouchStart={pega} onTouchEnd={solta} className="overflow-hidden border-y border-linha md:rounded-xl md:border">
+      <div onTouchStart={pega} onTouchEnd={solta} className="overflow-hidden border-y border-linha">
         <div className={`grid border-b border-linha ${jeito === 'dia' ? 'px-1' : ''}`} style={jeito === 'dia' ? { gridTemplateColumns: 'repeat(7, minmax(0, 1fr))' } : colunas}>
           {jeito === 'semana' && <span />}
           {S.map(d => {
@@ -135,7 +135,7 @@ export function Agenda({ T, cad, marcados, hoje, agora, abre }: Props) {
                   <span className="md:hidden">{LETRA[diaDaSemana(d)]}</span>
                   <span className="max-md:hidden">{semanaLonga(d).slice(0, 3)}</span>
                 </span>
-                <span aria-hidden className={`grid size-7 place-items-center rounded-full text-[15.5px] font-semibold tabular-nums ${d === hoje ? 'bg-azul text-white' : aqui ? 'bg-forte text-tinta' : ''} ${aqui && d === hoje ? 'ring-2 ring-tinta ring-offset-1 ring-offset-papel' : ''}`}>
+                <span aria-hidden className={`grid size-7 place-items-center rounded-full text-[15.5px] font-semibold tabular-nums ${d === hoje ? 'bg-acento text-sobre' : aqui ? 'bg-forte text-tinta' : ''} ${aqui && d === hoje ? 'ring-2 ring-tinta ring-offset-1 ring-offset-papel' : ''}`}>
                   {dataDe(d).getDate()}
                 </span>
                 {jeito === 'dia' && (
@@ -207,7 +207,7 @@ export function Agenda({ T, cad, marcados, hoje, agora, abre }: Props) {
           </div>
         </div>
       </div>
-      <footer className="flex items-start justify-between gap-3 pt-1 max-md:px-4">
+      <footer className="flex items-start justify-between gap-3 px-4 py-1.5">
         <Fonte cad={cad} de={de} ate={fim} />
         <button type="button" aria-expanded={inteira} onClick={() => poeInteira(!inteira)} className="min-h-9 flex-none text-[14px] font-semibold text-tinta underline underline-offset-4">
           {inteira ? 'Recolher' : 'Ver as 24 horas'}
@@ -238,7 +238,7 @@ function Marca({ t, hoje }: { t: Tarefa; hoje: Dia }) {
       onClick={() => fazer(feita ? reabrir(t) : concluir(t, hoje), feita ? 'Tarefa reaberta.' : 'Concluída.')}
       className="-my-1 -ml-1 grid w-8 flex-none place-items-center self-stretch"
     >
-      <span className={`grid size-4 place-items-center rounded-[5px] border-[1.5px] ${feita ? 'border-azul bg-azul text-white' : 'border-ink2 bg-papel'}`}>{feita && <Check size={11} strokeWidth={3.5} aria-hidden />}</span>
+      <span className={`grid size-4 place-items-center rounded-[5px] border-[1.5px] ${feita ? 'border-acento bg-acento text-sobre' : 'border-ink2 bg-papel'}`}>{feita && <Check size={11} strokeWidth={3.5} aria-hidden />}</span>
     </button>
   )
 }

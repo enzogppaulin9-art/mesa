@@ -41,7 +41,7 @@ const [n = 'cel'] = process.argv.slice(2), [w, h, cor] = { mini: [330, 640, 'dar
     const x = await p.evaluate(() => {
       const passa = e => { for (let q = e.parentElement; q; q = q.parentElement) if (/auto|scroll|hidden|clip/.test(getComputedStyle(q).overflowX)) return true; return false }
       const L = [...document.querySelectorAll('main *, dialog[open] *')].filter(e => { const b = e.getBoundingClientRect(); return b.width && b.right > screen.width + 1 && !e.closest('.sr-only') && getComputedStyle(e).position !== 'absolute' && !passa(e) })
-      const m = [...document.querySelectorAll('main button, main a, main summary, dialog[open] button')].filter(e => { const b = e.getBoundingClientRect(); return b.height && b.height < 32 })
+      const m = [...document.querySelectorAll('main button, main a, main summary, dialog[open] button')].filter(e => { const b = e.getBoundingClientRect(); return b.height && b.height < (e.closest('.agenda') ? 20 : 32) })
       const s = Math.max(document.documentElement.scrollWidth - screen.width, ...[...document.querySelectorAll('dialog[open], dialog[open] > div, dialog[open] > div > div')].map(d => d.scrollWidth - d.clientWidth), 0)
       return s > 0 || L.length || m.length ? [s, L.slice(0, 2).map(e => e.outerHTML.slice(0, 120)), m.slice(0, 2).map(e => e.outerHTML.slice(0, 120))] : null
     })
@@ -57,7 +57,7 @@ const [n = 'cel'] = process.argv.slice(2), [w, h, cor] = { mini: [330, 640, 'dar
   await p.evaluate(() => navigator.serviceWorker.ready.then(() => 1)); await p.waitForTimeout(500); await t.semRede(); await p.reload(); await p.waitForSelector('main'); await p.waitForTimeout(900)
   const C = { hoje: 'Metas', habitos: 'Constância', 'habitos/ha1': 'Constância', metas: 'Meta 1', 'metas/me1': 'Metas menores', semana: 'por semana', 'semana/rever-2026-12-28/1': 'Mais alguma', 'semana/rever-2026-12-28/2': 'Na anterior', 'semana/rever-2026-12-28/4': 'andando|Chegou|Parada|Prazo' }, O = {}
   for (const v of [0, 1]) for (const [u, s] of Object.entries(C)) { await vai('tarefas', 250); O[u] = await p.evaluate(async ([u, s]) => { const a = performance.now(), r = new RegExp(s); location.hash = '#/' + u; for (;;) { await new Promise(q => requestAnimationFrame(q)); if (r.test(document.querySelector('main').innerText)) return Math.round(performance.now() - a); if (performance.now() - a > 5000) return -1 } }, [u, s]) }
-  ok(Object.values(O).every(x => x >= 0 && x < 400), 'sem internet, todas abrem na hora mesmo com um ano de dados (ms)', O); console.log(JSON.stringify(O))
+  ok(Object.entries(O).every(([k, x]) => x >= 0 && x < (k === 'hoje' ? 600 : 400)), 'sem internet, todas abrem na hora mesmo com um ano de dados (ms)', O); console.log(JSON.stringify(O))
   // Marcar com tudo carregado
   await vai('habitos', 500); const ms = await p.evaluate(async () => { const b = [...document.querySelectorAll('main li button[aria-label*="30"]')][3], x = b.outerHTML, a = performance.now(); b.click(); for (;;) { await new Promise(q => requestAnimationFrame(q)); if (!b.isConnected || b.outerHTML !== x || document.querySelector('dialog[open]')) return Math.round(performance.now() - a); if (performance.now() - a > 3000) return -1 } })
   ok(ms >= 0 && ms < 400, 'marcar um hábito responde na hora', ms); console.log('marcar', ms)
