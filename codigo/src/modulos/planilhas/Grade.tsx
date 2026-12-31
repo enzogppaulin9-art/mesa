@@ -12,6 +12,7 @@ import { lerCsv } from '../../planilha/csv'
 import { anotar, comOpcao, desfazerUltimo, mudarCelula, mudarColunas, novaLinha } from './acoes'
 import { deHoje, justa, largura, queCresce } from './largura'
 import { calculada, guardarTexto, Ligar, Mostra, Opcoes } from './campos'
+import { chaveParada, useParada, type NoAlto } from './useParada'
 
 const ALT = 44
 const CALHA = 48
@@ -28,15 +29,18 @@ interface Props {
   L: number[]
   colunas: Coluna[]
   filtrada: boolean
+  /** Há uma procura escrita */
+  procura?: boolean
   abrirLinha: (id: string) => void
   abrirColuna: (id: string | null) => void
   abrirTotal: (id: string) => void
-  /** Dentro de um quadro do Painel: altura na tela, tamanho em relação ao normal e a coluna de data, para já abrir em hoje */
-  mini?: { alt: number; zoom: number; dia?: string }
+  /** Dentro de um quadro do Painel: altura na tela, tamanho em relação ao normal e a coluna de data, para abrir em hoje enquanto a pessoa não rolar.
+      `ir` muda a cada toque em "Ir para hoje" */
+  mini?: { alt: number; zoom: number; dia?: string; ir?: number }
 }
 
 /** A tabela. Só desenha as linhas que estão na tela, por isso milhares delas não pesam */
-export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColuna, abrirTotal, mini }: Props) {
+export function Grade({ a, visao, L, colunas: C, filtrada, procura, abrirLinha, abrirColuna, abrirTotal, mini }: Props) {
   const { motor: m, p } = a
   const caixa = useRef<HTMLDivElement>(null)
   const [topo, poeTopo] = useState(0)
@@ -75,21 +79,31 @@ export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColu
     addEventListener('resize', mede)
     return () => removeEventListener('resize', mede)
   }, [visao.id, naAltura])
-  // Cronograma: abre já em hoje ou, sem nada hoje, no próximo dia que tiver. O título do grupo aparece junto
-  const foi = useRef(false)
-  useLayoutEffect(() => {
-    if (foi.current || !mini?.dia || a.vindo || !itens.length || !caixa.current) return
-    foi.current = true
-    const k = deHoje(itens.map(x => ('i' in x ? m.valor(p.id, x.i, mini.dia!) : null)).map(v => (v instanceof Data ? v.iso : '')), m.hoje)
-    if (k > 0) caixa.current.scrollTop = (k - 1) * ALT
-  }, [mini?.dia, a.vindo, itens])
-
   // No quadro do Painel, a coluna que a pessoa nunca alargou ocupa só o que o conteúdo dela pede
   const justas = useMemo(() => (mini ? new Map(C.filter(c => !c.larg).map(c => [c.id, justa(c, L.slice(0, 300).map(i => (c.tipo === 'caixa' ? '' : mostrar(m.valor(p.id, i, c.id), c))))])) : null), [!mini, C, L, m, p.linhas])
   const larguras = C.map(c => (arrasta?.id === c.id ? arrasta.larg : (justas?.get(c.id) ?? largura(c))))
   const cresce = justas ? C.findIndex(c => c.id === queCresce(C, justas)) : -1
   const tam = (k: number, w = larguras[k]) => (k === cresce ? { flex: `1 0 ${w}px` } : { width: w })
   const total = CALHA + larguras.reduce((s, x) => s + x, 0) + 56
+  // Reabre onde a pessoa parou. Se ela nunca rolou, um cronograma abre em hoje ou, sem nada hoje, no próximo dia que tiver, com o título do grupo junto
+  const rolou = useParada(
+    {
+      caixa,
+      chave: chaveParada(p.id, visao.id),
+      L: () => itens.map((x): NoAlto => ('i' in x ? { i: p.linhas[x.i]!.id } : { g: x.g })),
+      pronta: !a.vindo && itens.length > 0,
+      procura,
+      quadro: !!mini,
+      hoje: () => {
+        if (!mini?.dia) return 0
+        const k = deHoje(itens.map(x => ('i' in x ? m.valor(p.id, x.i, mini.dia!) : null)).map(v => (v instanceof Data ? v.iso : '')), m.hoje)
+        return k > 0 ? (k - 1) * ALT : 0
+      },
+      ir: mini?.ir,
+      mede: `${alt} ${total}`,
+    },
+    ALT,
+  )
   const de = Math.max(0, Math.floor(topo / ALT) - 6)
   const ate = Math.min(itens.length, Math.ceil((topo + alt) / ALT) + 6)
   const linhaDe = (l: number) => {
@@ -330,7 +344,7 @@ export function Grade({ a, visao, L, colunas: C, filtrada, abrirLinha, abrirColu
         aria-rowcount={itens.length + 1}
         aria-colcount={C.length}
         tabIndex={0}
-        onScroll={e => poeTopo(e.currentTarget.scrollTop)}
+        onScroll={e => (poeTopo(e.currentTarget.scrollTop), rolou(e.currentTarget))}
         onKeyDown={tecla}
         onCopy={e => {
           if (noCampo(e.target) || !faixa) return

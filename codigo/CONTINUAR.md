@@ -43,7 +43,7 @@ Cada módulo é um grupo de planilhas prontas, com ids fixos (`m-...`), mais uma
 - Treino: semana planejada, Dia B nunca no dia de corrida (avisa e oferece o dia livre mais próximo), modo de executar com última marca e descanso pelo relógio, subida de nível, corrida com ritmo, evolução.
 - Músicas: nível (Bronze a Diamante) e base harmônica (BH1 a BH4) são duas escalas separadas. Sorteio de sessão, há mais tempo sem tocar.
 - Dinheiro: valor com sinal (saída negativa), mês, categorias, captura vai direto para lá.
-- Foco: cronômetro por matéria do Caderno. Atendimentos: desligados até ativar em Ajustes; receber lança em Dinheiro. PIN esconde Dinheiro e Atendimentos (`src/app/tranca.ts`; não cifra os dados).
+- Foco: cronômetro por matéria do Caderno. Atendimentos: desligados até ativar em Ajustes; receber lança em Dinheiro. PIN esconde Dinheiro, Atendimentos e Psicóloga (`src/app/tranca.ts`).
 - Telas e lógica ficam em arquivos separados: `modulo.ts`, `plano.ts`, `contas.ts`, `lista.ts` e `agenda.ts` não importam React, para os testes de regra rodarem sem navegador; os ganchos estão em `nucleo/ganchos.ts`.
 - Linhas com id fixo evitam repetição: `tr-<dia>-<tipo>` (treino planejado), `co-<treino>` (corrida), `se-<treino>-<exercício>-<n>` (série), `at-<atendimento>` (recebimento em Dinheiro), `de-<entrada>` (gasto antigo que veio da Entrada).
 - Testes de tela: `modulos.cjs <treino|dinheiro|musicas|foco|atende|pin> [pc]`, `modver.cjs <mini|cel|tab|pc>` (um ano de dados, palavras enormes, sem internet) e `robo.cjs <n> modulos`.
@@ -75,7 +75,7 @@ Celular, tablet e computador iguais, sem conta nova. Banco na versão 4 (`confli
 As cinco fases do plano estão prontas.
 
 ## Hoje e Painel: prontos (pedido depois das cinco fases)
-Ele pediu as tarefas e uma agenda parecida com a do Google na primeira aba e, na segunda, quatro blocos menores (treino, músicas, dinheiro e hábitos) com as planilhas à vista logo abaixo, tudo proporcionalmente menor no celular.
+Ele pediu as tarefas e uma agenda parecida com a do Google na primeira aba e, na segunda, quatro blocos menores (treino, músicas, dinheiro e hábitos, este depois trocado por Psicóloga) com as planilhas à vista logo abaixo, tudo proporcionalmente menor no celular.
 - **Hoje** (`src/modulos/hoje`): no celular, a ordem é agenda, tarefas (a lista inteira) e o resto. A tela `#/tarefas` continua existindo, mas fora do menu.
 - **Agenda** (`src/modulos/agenda`): `eventos.ts` junta aulas do Google Agenda (vindas do Caderno), provas, tarefas, treinos e atendimentos; o dia vai da meia-noite à meia-noite. `ladoALado` divide a largura entre os que batem. Dia e semana; tocar em um horário vazio cria uma tarefa. A Mesa só lê o Google Agenda. O resumo do Caderno traz `agenda: {em, de, ate}`, e o rodapé diz até onde foi lido.
 - **Painel** (`src/modulos/painel`): `grupos.ts` faz um quadro por arquivo importado (página com planilhas dentro), com uma aba por planilha; abre na que tem as linhas do dia. A grade é a mesma da planilha, com `mini` (altura e `zoom` do CSS só na caixa que rola: as janelas ficam em tamanho normal). O que aparece, a ordem, a altura e a letra ficam em `ajustes.painel` e viajam entre os aparelhos; a aba aberta fica só no aparelho.
@@ -92,6 +92,14 @@ Ele pediu as tarefas e uma agenda parecida com a do Google na primeira aba e, na
 - `App.tsx` usa a mesma `key` para `#/importar` e para o link: sem isso, qualquer redesenho (o PIN, por exemplo) recriava a tela e a planilha sumia.
 - **PIN**: as linhas de uma planilha em Dinheiro são cifradas como os lançamentos (`poeProtegidas` em `dados/cofre.ts`, `arruma` em `app/tranca.ts`). Quem sai do módulo é aberta de novo; se sair com o PIN fechado (de outro aparelho), abre quando ele entrar. Importar para um módulo fechado pede o PIN antes.
 - Testes: `testes/cofre.test.ts`, `testes/importa.test.ts` e `testes/telas/modplan.cjs` (arquivo, link, pin). O Chromium de teste não abre arquivo com acento no caminho: mandar o conteúdo direto.
+
+## Altura das planilhas, exclusão, Hábitos no Hoje e Psicóloga: prontos
+- **Altura**: `planilhas/useParada.ts` guarda, por planilha e visão, a linha do alto (e quanto dela já subiu) em `localStorage['rola-…']`. O quadro e a tela cheia dividem a marca. Quem nunca rolou continua abrindo em hoje; "Ir para hoje" apaga a marca. Durante uma procura nada se guarda. `app/rolagem.ts` faz o mesmo com a página do Painel e das planilhas de Dinheiro e Músicas; tocar na aba em que já se está leva ao alto. Fica só no aparelho, fora da sincronização.
+- **Excluir**: `excluirPlanilhas` (`dados/lixeira.ts`) leva a aba, as notas dela e, junto com a última aba, a página que só existia para juntar as abas. O que a pessoa escreveu ou pôs ali fica. O quadro oferece excluir uma aba ou todas; na tela cheia, excluir volta para as planilhas do módulo.
+- **Hábitos** (`habitos/DeHoje.tsx`): quadro largo no Hoje, com quantos já foram e a barra. Saiu do Painel; a tela completa continua em `#/habitos`.
+- **Psicóloga** (`src/modulos/psicologa`): `m-reflexoes` (reflexão ou sessão), `m-blocos` (texto, título, tópicos, "levar" e "falado"; sem reflexão, é recordação ou assunto solto) e `m-topicos`. `contas.ts` só tem funções puras. As linhas são lidas cruas (`useMotor(base).p.linhas`): com `useLinhas`, um texto que começa com "=" viraria conta. `useEscrito` guarda 0,7 s depois da última letra, ao sair do campo, da tela e do app; `limpar` tira o que ficou vazio.
+- Privacidade da Psicóloga: entra no PIN (cifrada no aparelho, no backup e no servidor), nunca vai em pedido ao Claude, não aparece na busca geral, nem na lista de planilhas das metas, e o quadro do Painel só mostra datas e quantidades.
+- Testes: `testes/psicologa.test.ts`, `psi.cjs <escrever|topicos|sessoes|pin> [pc]`, `psiver.cjs <mini|a|cel|tab|deitado|pc>`, `rola.cjs <altura|apaga> [pc]`.
 
 ## Visual: pronto
 Ele pediu um visual parecido com o de um app de nutrição que mandou em um print: fundo ilustrado que some em verde escuro, cartões de vidro, um número grande no alto com a barra, botões redondos e menu flutuante. A imagem do print é de outro app e serviu só de referência; a cena daqui é própria (`arte-fonte/`).

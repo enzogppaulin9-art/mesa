@@ -7,11 +7,11 @@ import { aoGravar, gravar, sinc } from '../dados/gravar'
 import { novoId, relogioDe } from '../dados/relogio'
 import { trocouCofre } from '../dados/vivo'
 
-/* PIN de Dinheiro e Atendimentos. Ele abre uma chave sorteada, e é ela que cifra as células (dados/cofre.ts).
+/* PIN de Dinheiro, Atendimentos e Psicóloga. Ele abre uma chave sorteada, e é ela que cifra as células (dados/cofre.ts).
    A chave, embrulhada pelo PIN e pelo código de recuperação, fica no registro "cofre" dos ajustes: vai no backup
    e nos outros aparelhos, e o mesmo PIN vale em todos. Sem o PIN e sem o código, ninguém abre.
    PIN de antes da fase 5 (conf/tranca) só esconde as telas, até a pessoa mandar cifrar. */
-export const PROTEGIDOS: Modulo[] = ['dinheiro', 'atendimentos']
+export const PROTEGIDOS: Modulo[] = ['dinheiro', 'atendimentos', 'psicologa']
 const FECHA_DEPOIS = 5 * 6e4
 const VOLTAS = 600000
 interface Embrulho {

@@ -290,7 +290,7 @@ function Destrancar({ f, aoFechar }: { f: Fechada; aoFechar: () => void }) {
           poeVendo(false)
         }}
       >
-        {f.diz === 'pin' && <p>Dinheiro e Atendimentos estão cifrados nesta cópia. Digite o PIN que valia quando ela foi feita, ou o código de recuperação daquele PIN.</p>}
+        {f.diz === 'pin' && <p>Dinheiro, Psicóloga e Atendimentos estão cifrados nesta cópia. Digite o PIN que valia quando ela foi feita, ou o código de recuperação daquele PIN.</p>}
         <Rotulo t={f.diz === 'senha' ? 'Senha deste backup' : 'PIN ou código'}>
           <input data-foco className="campo" type={f.diz === 'senha' ? 'password' : 'text'} autoComplete="off" maxLength={200} value={s} onChange={e => (poe(e.target.value), poeErro(''))} />
         </Rotulo>

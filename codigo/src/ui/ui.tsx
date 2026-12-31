@@ -32,7 +32,7 @@ export function Escolha<T extends string>({ rotulo, valor, opcoes, muda, classNa
   return (
     <div role="radiogroup" aria-label={rotulo} className={`leve flex gap-1 rounded-full border p-1 ${className}`}>
       {opcoes.map(([v, t]) => (
-        <label key={v} className={`flex min-h-10 flex-1 items-center justify-center rounded-full px-3 text-center font-semibold has-focus-visible:outline-3 has-focus-visible:outline-tinta ${v === valor ? 'bg-acento text-sobre' : 'text-ink2'}`}>
+        <label key={v} className={`flex min-h-10 flex-1 items-center justify-center rounded-full px-1 text-center font-semibold min-[380px]:px-3 has-focus-visible:outline-3 has-focus-visible:outline-tinta ${v === valor ? 'bg-acento text-sobre' : 'text-ink2'}`}>
           <input type="radio" name={nome} checked={v === valor} onChange={() => muda(v)} className="sr-only" />
           {t}
         </label>

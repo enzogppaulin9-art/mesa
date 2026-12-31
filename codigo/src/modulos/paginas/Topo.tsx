@@ -6,7 +6,7 @@ import { daqui, ir } from '../../app/rota'
 import { fechado } from '../../app/tranca'
 import type { Modulo } from '../../dados/esquema'
 import { mudar } from '../../dados/gravar'
-import { excluirPagina } from '../../dados/lixeira'
+import { excluirPagina, excluirPlanilhas } from '../../dados/lixeira'
 import type { Ficha } from '../../dados/vivo'
 import { plano, quantos } from '../../motor/texto'
 import { Dialogo, Lista, Nada, SoIcone } from '../../ui/ui'
@@ -125,6 +125,8 @@ export function Topo({ p, P, mais }: { p: Ficha; P: Todas; mais?: (fechar: () =>
                 icone={<Trash2 size={20} aria-hidden />}
                 faz={async () => {
                   poeMenu(false)
+                  // Dentro de Dinheiro ou de Músicas não sobra a página vazia que juntava as abas, e a volta é para as planilhas de lá
+                  if (p.modulo && p.tipo === 'planilha') return void ((await fazer(excluirPlanilhas([p.id]), `${nomeDe(p)} foi para a Lixeira.`)) && ir(volta))
                   const n = (F => (function anda(i: string): number {
                     return (F.get(i) ?? []).reduce((s, x) => s + 1 + anda(x.id), 0)
                   })(p.id))(filhas(P, p.modulo))
@@ -134,6 +136,7 @@ export function Topo({ p, P, mais }: { p: Ficha; P: Todas; mais?: (fechar: () =>
                 Excluir
               </ItemMenu>
             )}
+            {fixa && <li className="px-3 py-2 text-[15px] text-ink2">Esta planilha vem com a Mesa, então ela não se exclui. As linhas, sim: abra uma e toque em Excluir.</li>}
           </ul>
         </Dialogo>
       )}

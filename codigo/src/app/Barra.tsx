@@ -10,6 +10,7 @@ import { Arvore } from '../modulos/paginas/Arvore'
 import { useHoje } from './aparelho'
 import { ICONE_MODULO, NOMES_MODULO, useModulos } from '../modulos/nucleo/telas'
 import { abrirBusca, abrirCaptura, abrirNova } from './janelas'
+import { aoAlto } from './rolagem'
 import type { Tela } from './rota'
 
 const ABAS: [Tela, string, typeof Inbox][] = [
@@ -20,7 +21,8 @@ const ABAS: [Tela, string, typeof Inbox][] = [
   ['mais', 'Mais', LayoutGrid],
 ]
 /** Telas que se abrem a partir de cada aba */
-const NO_PAINEL: Tela[] = ['painel', 'treino', 'musicas', 'dinheiro', 'habitos']
+const NO_PAINEL: Tela[] = ['painel', 'treino', 'musicas', 'dinheiro', 'psicologa']
+const NO_HOJE: Tela[] = ['hoje', 'tarefas', 'habitos']
 const NO_MAIS: Tela[] = ['mais', 'entrada', 'foco', 'metas', 'semana', 'atendimentos', 'ajustes', 'lixeira', 'importar', 'receber']
 export const Marca = ({ size = 28 }: { size?: number }) => (
   <svg viewBox="0 0 28 28" width={size} height={size} aria-hidden="true">
@@ -48,7 +50,7 @@ export function Lateral({ tela, pagina }: { tela: Tela; pagina?: string }) {
   const cad = useCaderno()
   const rev = cad ? revisoes(cad, hoje).mat : {}
   const item = (h: string, nome: string, icone: ReactNode, conta?: number, aqui = false) => (
-    <a key={h} href={'#/' + h} aria-current={aqui ? 'page' : undefined} className={`flex min-h-11 pointer-fine:min-h-9 items-center gap-3 rounded-full px-3.5 ${aqui ? 'bg-acento font-bold text-sobre' : 'hover:bg-forte'}`}>
+    <a key={h} href={'#/' + h} onClick={aoAlto(h)} aria-current={aqui ? 'page' : undefined} className={`flex min-h-11 pointer-fine:min-h-9 items-center gap-3 rounded-full px-3.5 ${aqui ? 'bg-acento font-bold text-sobre' : 'hover:bg-forte'}`}>
       {icone}
       <span className="min-w-0 flex-1 truncate">{nome}</span>
       {!!conta && <span className="text-[14px] font-bold tabular-nums">{conta}</span>}
@@ -118,8 +120,8 @@ export function Abas({ tela }: { tela: Tela }) {
   const n = useContas()
   return (
     <>
-      {/* Dentro de uma página ou planilha o botão cobriria o que se escreve */}
-      {tela !== 'p' && tela !== 'importar' && tela !== 'receber' && (
+      {/* Onde se escreve, o botão cobriria o texto */}
+      {tela !== 'p' && tela !== 'psicologa' && tela !== 'importar' && tela !== 'receber' && (
       <button
         type="button"
         aria-label="Capturar"
@@ -131,7 +133,7 @@ export function Abas({ tela }: { tela: Tela }) {
       )}
       <nav aria-label="Principal" className="barra fixed inset-x-3 bottom-[calc(10px+env(safe-area-inset-bottom))] z-10 mx-auto grid max-w-[540px] grid-cols-5 p-1.5 md:hidden in-data-teclado:hidden">
         {ABAS.map(([k, nome, I]) => (
-          <a key={k} href={'#/' + k} aria-current={tela === k ? 'page' : undefined} aria-label={n[k] ? `${nome}, ${n[k]} ${DIZ[k]}` : nome} className={`relative grid h-14 content-center justify-items-center gap-0.5 rounded-full text-[clamp(10.5px,3.3vw,13px)] ${tela === k || (k === 'paginas' && tela === 'p') || (k === 'painel' && NO_PAINEL.includes(tela)) || (k === 'mais' && NO_MAIS.includes(tela)) ? 'bg-acento font-bold text-sobre' : 'text-ink2'}`}>
+          <a key={k} href={'#/' + k} onClick={aoAlto(k)} aria-current={tela === k ? 'page' : undefined} aria-label={n[k] ? `${nome}, ${n[k]} ${DIZ[k]}` : nome} className={`relative grid h-14 content-center justify-items-center gap-0.5 rounded-full text-[clamp(10.5px,3.3vw,13px)] ${tela === k || (k === 'paginas' && tela === 'p') || (k === 'hoje' && NO_HOJE.includes(tela)) || (k === 'painel' && NO_PAINEL.includes(tela)) || (k === 'mais' && NO_MAIS.includes(tela)) ? 'bg-acento font-bold text-sobre' : 'text-ink2'}`}>
             <I size={22} aria-hidden />
             {nome}
             {!!n[k] && <span aria-hidden className="absolute top-0.5 left-[calc(50%+7px)] min-w-[18px] rounded-full bg-ink px-1 text-center text-[11.5px] leading-[18px] font-bold text-papel tabular-nums">{n[k]! > 99 ? '99+' : n[k]}</span>}

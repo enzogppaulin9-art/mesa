@@ -52,7 +52,7 @@ export type Entrada = z.infer<typeof Entrada>
 
 const idSolto = z.string().regex(/^[\w-]{1,60}$/)
 
-export const MODULOS = ['treino', 'musicas', 'dinheiro', 'foco', 'habitos', 'metas', 'semana', 'atendimentos'] as const
+export const MODULOS = ['treino', 'musicas', 'dinheiro', 'foco', 'habitos', 'metas', 'semana', 'atendimentos', 'psicologa'] as const
 export type Modulo = (typeof MODULOS)[number]
 /** Uma página da árvore. Quando é planilha, a tabela `bases` tem um registro com o mesmo id */
 export const Pagina = z.object({

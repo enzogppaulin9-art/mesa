@@ -13,9 +13,6 @@ import { gravar } from '../../dados/gravar'
 import { Botao, Medida, SoIcone } from '../../ui/ui'
 import { doMes } from '../dinheiro/contas'
 import { Lancar } from '../dinheiro/Lancar'
-import { bateu, deHoje } from '../habitos/contas'
-import { paraBater, poeMarca } from '../habitos/Marcar'
-import { useHabitos } from '../habitos/usar'
 import { haQuanto, praticar, semTocar } from '../musicas/lista'
 import { useLinhas } from '../nucleo/ganchos'
 import { textoDe } from '../nucleo/modulo'
@@ -27,7 +24,7 @@ import { choques, doDia, estadoDe, NOME, tipoDe, type Tipo } from '../treino/pla
 import { useAgora, useTreinos } from '../treino/usar'
 
 /* Os quatro quadros do alto do Painel. O nome abre a tela inteira; o que se faz todo dia sai dali mesmo */
-function Quadro({ m, acao, children }: { m: Modulo; acao?: ReactNode; children: ReactNode }) {
+export function Quadro({ m, acao, children }: { m: Modulo; acao?: ReactNode; children: ReactNode }) {
   const I = ICONE_MODULO[m]
   return (
     <section aria-label={NOMES_MODULO[m]} className="vidro @container flex min-w-0 flex-col p-3 text-[14px] leading-snug md:p-4 md:text-[15.5px]">
@@ -45,9 +42,9 @@ function Quadro({ m, acao, children }: { m: Modulo; acao?: ReactNode; children: 
     </section>
   )
 }
-const pequeno = 'min-h-9! px-3! text-[14px]'
-const numero = 'font-tit text-[clamp(20px,6.2vw,28px)] leading-tight font-extrabold tabular-nums wrap-anywhere'
-const Redondo = ({ rotulo, cheio, onClick, children }: { rotulo: string; cheio?: boolean; onClick: () => void; children: ReactNode }) => (
+export const pequeno = 'min-h-9! px-3! text-[14px]'
+export const numero = 'font-tit text-[clamp(20px,6.2vw,28px)] leading-tight font-extrabold tabular-nums wrap-anywhere'
+export const Redondo = ({ rotulo, cheio, onClick, children }: { rotulo: string; cheio?: boolean; onClick: () => void; children: ReactNode }) => (
   <SoIcone rotulo={rotulo} onClick={onClick} className={`relative size-8! after:absolute after:-inset-1.5 ${cheio ? 'bg-acento text-sobre! hover:brightness-110' : 'bg-suave text-tinta! hover:bg-forte'}`}>
     {children}
   </SoIcone>
@@ -235,53 +232,6 @@ export function Dinheiro({ B }: { B: Map<string, unknown> }) {
         </>
       )}
       {lanca && <Lancar T={T ?? []} dia={hoje} aoFechar={() => poe(false)} />}
-    </Quadro>
-  )
-}
-
-/** Quantos hábitos de hoje já foram, e os próximos para marcar ali mesmo */
-export function Habitos() {
-  const hoje = useHoje()
-  const x = useHabitos()
-  if (!x) return <Quadro m="habitos">{null}</Quadro>
-  if (!x.H.length)
-    return (
-      <Quadro m="habitos">
-        <p className="mt-1 mb-2.5">Crie um hábito e marque por aqui.</p>
-        <Botao className={`mt-auto ${pequeno}`} onClick={() => ir('habitos')}>
-          Criar
-        </Botao>
-      </Quadro>
-    )
-  const L = deHoje(x, hoje)
-  if (!L.length)
-    return (
-      <Quadro m="habitos">
-        <p className="mt-1 text-ink2">Nenhum hábito para hoje.</p>
-      </Quadro>
-    )
-  const F = L.filter(h => !bateu(h, x.R.get(h.id)!, hoje))
-  const feitos = L.length - F.length
-  return (
-    <Quadro m="habitos">
-      <p className={numero}>
-        {feitos} <span className="text-[14px] font-semibold text-ink2 md:text-[16px]">de {L.length} hoje</span>
-      </p>
-      <Medida parte={feitos / L.length} rotulo="Hábitos feitos hoje" className="mt-2" />
-      {F.length ? (
-        <ul className="mt-1.5">
-          {F.slice(0, 2).map(h => (
-            <li key={h.id}>
-              <button type="button" role="checkbox" aria-checked={false} aria-label={h.nome} onClick={() => poeMarca(h, hoje, paraBater(h, hoje, x), x)} className="flex min-h-9 w-full items-center gap-2 text-left">
-                <Bola />
-                <span className="min-w-0 truncate font-medium">{h.nome}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-2 text-ink2">Tudo feito.</p>
-      )}
     </Quadro>
   )
 }

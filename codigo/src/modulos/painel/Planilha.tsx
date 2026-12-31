@@ -1,7 +1,9 @@
-import { ArrowDown, ArrowUp, Eye, EyeOff, Maximize2, Settings2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarCheck2, Eye, EyeOff, Maximize2, Settings2, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { fazer } from '../../app/avisos'
 import { ir } from '../../app/rota'
 import type { Base, Visao } from '../../dados/esquema'
+import { excluirPlanilhas } from '../../dados/lixeira'
 import { useMotor } from '../../dados/useMotor'
 import { useVisoes } from '../../dados/vivo'
 import { mostrar } from '../../motor/base'
@@ -21,6 +23,12 @@ export function QuadroPlanilha({ g, B, q, tela, muda, some, sobe, desce }: { g: 
   const [opcoes, poeOpcoes] = useState(false)
   const id = g.abas.some(p => p.id === aba) ? aba : abaInicial(g, B)
   const m = medidas(q, tela)
+  const nome = nomeDe(g.abas.find(p => p.id === id))
+  const [hj, poeHj] = useState(0)
+  const exclui = async (ids: string[], diz: string) => {
+    poeOpcoes(false)
+    await fazer(excluirPlanilhas(ids), diz)
+  }
   // Longe da tela, o quadro só guarda o lugar: muitas planilhas não pesam ao abrir
   const caixa = useRef<HTMLElement>(null)
   const [perto, poePerto] = useState(false)
@@ -31,9 +39,14 @@ export function QuadroPlanilha({ g, B, q, tela, muda, some, sobe, desce }: { g: 
     return () => o.disconnect()
   }, [perto])
   return (
-    <section ref={caixa} aria-label={g.nome} className="vidro mb-4 overflow-hidden md:mb-5">
+    <section ref={caixa} data-quadro={g.id} aria-label={g.nome} className="vidro mb-4 overflow-hidden md:mb-5">
       <header className="flex items-center gap-1 py-0.5 pr-1 pl-4">
         <h2 className="min-w-0 flex-1 truncate text-[15px] font-bold md:text-[17px]">{g.nome}</h2>
+        {B.get(id)?.hoje && (
+          <SoIcone rotulo={`Ir para hoje em ${g.nome}`} className="size-10! text-ink!" onClick={() => poeHj(n => n + 1)}>
+            <CalendarCheck2 size={18} aria-hidden />
+          </SoIcone>
+        )}
         <SoIcone rotulo={`Opções do quadro ${g.nome}`} className="size-10! text-ink!" onClick={() => poeOpcoes(true)}>
           <Settings2 size={18} aria-hidden />
         </SoIcone>
@@ -41,7 +54,7 @@ export function QuadroPlanilha({ g, B, q, tela, muda, some, sobe, desce }: { g: 
           <Maximize2 size={18} aria-hidden />
         </SoIcone>
       </header>
-      <div className="border-t border-linha bg-papel">{perto ? <Embutida key={id} id={id} m={m} /> : <div style={{ height: m.alt }} />}</div>
+      <div className="border-t border-linha bg-papel">{perto ? <Embutida key={id} id={id} m={m} ir={hj} /> : <div style={{ height: m.alt }} />}</div>
       {g.abas.length > 1 && (
         <div role="tablist" aria-label={`Planilhas de ${g.nome}`} className="flex gap-1 overflow-x-auto border-t border-linha p-1.5 [scrollbar-width:none]">
           {g.abas.map(p => (
@@ -89,6 +102,19 @@ export function QuadroPlanilha({ g, B, q, tela, muda, some, sobe, desce }: { g: 
                 </Botao>
               )}
             </p>
+            <div className="border-t border-linha pt-3">
+              <p className="-ml-4 flex flex-wrap">
+                <Botao jeito="risco" className="text-left wrap-anywhere" onClick={() => exclui([id], `${nome} foi para a Lixeira.`)}>
+                  <Trash2 size={18} aria-hidden className="flex-none" /> {g.abas.length > 1 ? `Excluir só ${nome}` : 'Excluir planilha'}
+                </Botao>
+                {g.abas.length > 1 && (
+                  <Botao jeito="risco" className="text-left" onClick={() => exclui(g.abas.map(p => p.id), `${g.nome} foi para a Lixeira.`)}>
+                    <Trash2 size={18} aria-hidden className="flex-none" /> Excluir {g.abas.length === 2 ? 'as duas' : `as ${g.abas.length}`} planilhas
+                  </Botao>
+                )}
+              </p>
+              <p className="text-[15px] text-ink2">Fica 30 dias na Lixeira, e de lá dá para trazer de volta.</p>
+            </div>
           </div>
         </Dialogo>
       )}
@@ -97,7 +123,9 @@ export function QuadroPlanilha({ g, B, q, tela, muda, some, sobe, desce }: { g: 
 }
 
 type Aberto = { t: 'coluna'; id: string | null } | { t: 'total' | 'linha'; id: string } | null
-function Embutida({ id, m }: { id: string; m: { alt: number; zoom: number } }) {
+function Embutida({ id, m, ir }: { id: string; m: { alt: number; zoom: number }; ir: number }) {
+  // Só os toques dados com esta aba aberta contam
+  const [antes] = useState(ir)
   const a = useMotor(id)
   const V = useVisoes(id)
   const [aberto, abreIsto] = useState<Aberto>(null)
@@ -120,7 +148,7 @@ function Embutida({ id, m }: { id: string; m: { alt: number; zoom: number } }) {
   if (!a || !visao) return <div style={{ height: m.alt }} />
   return (
     <>
-      <Grade a={a} visao={visao} L={L} colunas={colunas} filtrada={L.length < a.p.linhas.length} abrirLinha={id => abreIsto({ t: 'linha', id })} abrirColuna={id => abreIsto({ t: 'coluna', id })} abrirTotal={id => abreIsto({ t: 'total', id })} mini={{ ...m, dia: a.p.base.hoje?.data }} />
+      <Grade a={a} visao={visao} L={L} colunas={colunas} filtrada={L.length < a.p.linhas.length} abrirLinha={id => abreIsto({ t: 'linha', id })} abrirColuna={id => abreIsto({ t: 'coluna', id })} abrirTotal={id => abreIsto({ t: 'total', id })} mini={{ ...m, dia: a.p.base.hoje?.data, ir: ir - antes }} />
       {!L.length && !a.vindo && <p className="px-3 py-2 text-[14px] text-ink2">{a.p.linhas.length ? `Nenhuma das ${quantos(a.p.linhas.length, 'linha', 'linhas')} passa no filtro.` : 'Ainda sem linhas.'}</p>}
       {aberto?.t === 'coluna' && <EditarColuna key={aberto.id ?? ''} a={a} id={aberto.id} visao={visao} aoFechar={() => abreIsto(null)} />}
       {aberto?.t === 'total' && a.p.base.colunas.some(c => c.id === aberto.id) && <EditarTotal a={a} id={aberto.id} aoFechar={() => abreIsto(null)} />}

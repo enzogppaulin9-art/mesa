@@ -309,6 +309,38 @@ export const SEMENTES: Semente[] = [
     visoes: [{ nome: 'Tabela', jeito: 'tabela' }],
     linhas: [{ nome: 'Design de sobrancelhas' }, { nome: 'Lash lifting' }, { nome: 'Brow lamination' }],
   },
+  {
+    id: 'm-topicos',
+    modulo: 'psicologa',
+    nome: 'Tópicos',
+    colunas: [col('nome', 'Tópico', 'texto', { larg: 220 }), col('cor', 'Cor', 'numero')],
+    visoes: [{ nome: 'Tabela', jeito: 'tabela' }],
+  },
+  {
+    // O nome do tópico é uma linha, e não uma opção de coluna, porque o PIN cifra só as linhas
+    id: 'm-reflexoes',
+    modulo: 'psicologa',
+    nome: 'Reflexões e sessões',
+    colunas: [col('nome', 'Título', 'texto', { larg: 260 }), col('data', 'Dia', 'data'), col('tipo', 'O que é', 'escolha', ops([['reflexao', 'Reflexão', 1], ['sessao', 'Sessão', 6]])), col('hora', 'Hora', 'texto')],
+    visoes: [{ nome: 'Tabela', jeito: 'tabela' }],
+  },
+  {
+    // Um bloco de uma reflexão ou uma recordação solta: sem `reflexao`, é solta
+    id: 'm-blocos',
+    modulo: 'psicologa',
+    nome: 'Blocos e recordações',
+    colunas: [
+      col('texto', 'Texto', 'texto', { larg: 360 }),
+      col('nome', 'Título', 'texto', { larg: 180 }),
+      col('reflexao', 'Reflexão', 'relacao', { rel: 'm-reflexoes' }),
+      col('topico', 'Tópicos', 'relacao', { rel: 'm-topicos' }),
+      col('quando', 'Quando foi', 'texto'),
+      col('data', 'Escrito em', 'data'),
+      col('levar', 'Levar para a sessão', 'caixa'),
+      col('falado', 'Já falei em', 'data'),
+    ],
+    visoes: [{ nome: 'Tabela', jeito: 'tabela' }],
+  },
 ]
 const FIXAS = new Map(SEMENTES.map(s => [s.id, new Set(s.colunas.map(c => c.id))]))
 /** Coluna que uma tela de módulo usa: dá para mudar o nome, mas não o tipo nem apagar */

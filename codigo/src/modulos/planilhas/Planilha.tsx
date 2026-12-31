@@ -33,7 +33,7 @@ type Aberto = { t: 'filtro' | 'ordem' | 'opcoes' | 'visao' | 'busca' } | { t: 'c
 export default function Planilha({ p, P }: { p: Ficha; P: Todas }) {
   const a = useMotor(p.id)
   const V = useVisoes(p.id)
-  const [qual, poeQual] = useState<string | null>(() => sessionStorage.getItem('visao-' + p.id))
+  const [qual, poeQual] = useState<string | null>(() => localStorage.getItem('visao-' + p.id))
   const [aberto, abre] = useState<Aberto>(null)
   const [q, poeQ] = useState<string | null>(null)
   const busca = useDeferredValue(q ?? '')
@@ -63,7 +63,7 @@ export default function Planilha({ p, P }: { p: Ficha; P: Todas }) {
   const b = a.p.base
   const troca = (id: string) => {
     poeQual(id)
-    sessionStorage.setItem('visao-' + p.id, id)
+    localStorage.setItem('visao-' + p.id, id)
   }
   const nRegras = quantasRegras(visao.filtro)
   const criar = async (v?: Parameters<typeof novaLinha>[1]) => {
@@ -151,7 +151,7 @@ export default function Planilha({ p, P }: { p: Ficha; P: Todas }) {
           )}
         </div>
       </div>
-      {visao.jeito === 'tabela' && <Grade key={visao.id} a={a} visao={visao} L={L} colunas={colunas} filtrada={L.length < a.p.linhas.length} abrirLinha={comum.abrirLinha} abrirColuna={id => abre({ t: 'coluna', id })} abrirTotal={id => abre({ t: 'total', id })} />}
+      {visao.jeito === 'tabela' && <Grade key={visao.id} a={a} visao={visao} L={L} colunas={colunas} filtrada={L.length < a.p.linhas.length} procura={!!busca.trim()} abrirLinha={comum.abrirLinha} abrirColuna={id => abre({ t: 'coluna', id })} abrirTotal={id => abre({ t: 'total', id })} />}
       {visao.jeito === 'quadro' && <Quadro {...comum} />}
       {visao.jeito === 'calendario' && <Calendario {...comum} />}
       {visao.jeito === 'galeria' && <Galeria {...comum} />}

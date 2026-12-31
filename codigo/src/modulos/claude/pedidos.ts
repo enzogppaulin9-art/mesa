@@ -13,7 +13,7 @@ import { textoDe } from '../nucleo/modulo'
 
 /* Pedidos ao Claude, sem API paga: o pedido viaja cifrado pela sincronização, e quem chama o Claude é o caderno online,
    na conta da própria pessoa, quando ela o abre. A resposta volta pelo mesmo caminho e só é usada se ela quiser.
-   Dinheiro, clientes e atendimentos nunca entram em um pedido. */
+   Dinheiro, clientes, atendimentos e o que está em Psicóloga nunca entram em um pedido. */
 export const NOMES = { entrada: 'Organizar a Entrada', semana: 'Comentar a semana', planilha: 'Montar uma planilha' } as const
 
 export const usePedidos = () => useLiveQuery(async () => (await bd.pedidos.toArray()).filter(p => !p.lixo).sort((a, b) => b.criado - a.criado), [])

@@ -2,11 +2,11 @@ import { chacha20poly1305 } from '@noble/ciphers/chacha.js'
 import type { DBCore, DBCoreMutateRequest, DBCoreTransaction, Middleware } from 'dexie'
 import type { Linha, Valor } from './esquema'
 
-/* Com o PIN criado, cada célula de Dinheiro e de Atendimentos fica cifrada no aparelho, no backup e na cópia do servidor.
+/* Com o PIN criado, cada célula de Dinheiro, de Atendimentos e da Psicóloga fica cifrada no aparelho, no backup e na cópia do servidor.
    Quem lê e grava linhas pelo Dexie não percebe: com o cofre aberto, os valores entram fechados e saem abertos;
    com ele fechado, saem como estão guardados. A cifra é célula a célula para dois aparelhos juntarem mudanças sem abrir.
    Uma célula cifrada é um texto: \u0001 + nome da chave (6) + ":" + base64(12 bytes sorteados + valor cifrado). */
-const DE_SEMPRE = ['m-dinheiro', 'm-atendimentos', 'm-clientes', 'm-servicos']
+const DE_SEMPRE = ['m-dinheiro', 'm-atendimentos', 'm-clientes', 'm-servicos', 'm-topicos', 'm-reflexoes', 'm-blocos']
 /** As planilhas cujas células o PIN cifra: as destes módulos e as que a pessoa pôs dentro deles (app/tranca.ts) */
 export const PROTEGIDAS = new Set(DE_SEMPRE)
 /** Troca a lista das que a pessoa pôs lá dentro. Diz quais entraram e quais saíram */

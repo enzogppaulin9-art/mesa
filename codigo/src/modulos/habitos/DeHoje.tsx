@@ -1,26 +1,49 @@
-import { Check, Plus } from 'lucide-react'
+import { Check, ChevronRight, Plus, Repeat2 } from 'lucide-react'
 import { useState } from 'react'
 import { useHoje } from '../../app/aparelho'
 import { aviso } from '../../app/avisos'
 import { ir } from '../../app/rota'
 import { segunda } from '../../dados/datas'
-import { Bloco, Botao, SoIcone } from '../../ui/ui'
+import { Botao, Medida, SoIcone } from '../../ui/ui'
 import { AUTOS, aMao, bateu, deHoje, semanaDe, sequencia, type Habito } from './contas'
 import { num, paraBater, parcial, poeMarca, Quanto } from './Marcar'
 import { useHabitos } from './usar'
 
-/** Os hábitos de hoje, na tela Hoje. Some quando não há nenhum para o dia */
+/** O quadro dos hábitos no Hoje, largo: quantos já foram, a barra e cada um para marcar ali mesmo. Sem nenhum, convida a criar */
 export function HabitosDeHoje() {
   const hoje = useHoje()
   const x = useHabitos()
   const [abre, poe] = useState<Habito | null>(null)
   if (!x) return null
   const L = deHoje(x, hoje)
-  if (!L.length) return null
   const feitos = L.filter(h => bateu(h, x.R.get(h.id)!, hoje)).length
   return (
-    <Bloco titulo={feitos === L.length ? 'Hábitos, tudo feito' : `Hábitos, ${feitos} de ${L.length}`} acao={<Botao jeito="texto" onClick={() => ir('habitos')}>Ver a semana</Botao>}>
-      <ul>
+    <section aria-label="Hábitos" className="vidro @container mb-4 px-4 pt-3 pb-3.5 md:mb-5 md:px-5">
+      <header className="flex min-h-11 items-center gap-2">
+        <a href="#/habitos" className="-m-1 flex min-h-11 min-w-0 flex-1 items-center gap-2.5 rounded-full p-1 hover:bg-suave">
+          <span aria-hidden className="hidden size-9 flex-none @min-[290px]:grid place-items-center rounded-full bg-suave text-tinta">
+            <Repeat2 size={18} />
+          </span>
+          <h2 className="min-w-0 truncate text-xl font-bold">Hábitos</h2>
+          <ChevronRight size={18} aria-hidden className="hidden flex-none text-ink2 @min-[270px]:block" />
+        </a>
+        {L.length > 0 && (
+          <p className="flex-none font-tit text-2xl leading-none font-extrabold tabular-nums">
+            {feitos} <span className="font-sans text-[15px] font-semibold text-ink2">de {L.length} hoje</span>
+          </p>
+        )}
+        <SoIcone rotulo="Novo hábito" className="bg-suave text-tinta!" onClick={() => ir('habitos/novo')}>
+          <Plus size={20} aria-hidden />
+        </SoIcone>
+      </header>
+      {L.length > 0 && <Medida parte={feitos / L.length} rotulo="Hábitos feitos hoje" className="mt-2.5" />}
+      {!L.length && (
+        <div className="mt-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+          <p className="flex-[1_1_200px] text-ink2">{x.H.length ? 'Nenhum hábito para hoje.' : 'Crie um hábito e marque por aqui, todo dia.'}</p>
+          {!x.H.length && <Botao onClick={() => ir('habitos')}>Criar</Botao>}
+        </div>
+      )}
+      <ul className="mt-1 grid @min-[560px]:grid-cols-2 @min-[560px]:gap-x-6">
         {L.map(h => {
           const F = x.R.get(h.id)!
           const sim = bateu(h, F, hoje)
@@ -35,7 +58,7 @@ export function HabitosDeHoje() {
             h.auto && !sim && !mao && `marca sozinho por ${AUTOS[h.auto].nome}`,
           ].filter(Boolean)
           return (
-            <li key={h.id} className="flex min-h-14 items-center gap-3 border-b border-linha py-1.5 last:border-0">
+            <li key={h.id} className="flex min-h-13 min-w-0 items-center gap-2.5 border-b border-linha py-1 last:border-0 @min-[560px]:nth-last-2:odd:border-0">
               <button
                 type="button"
                 role="checkbox"
@@ -65,6 +88,6 @@ export function HabitosDeHoje() {
         })}
       </ul>
       {abre && <Quanto h={abre} d={hoje} hoje={hoje} x={x} aoFechar={() => poe(null)} />}
-    </Bloco>
+    </section>
   )
 }

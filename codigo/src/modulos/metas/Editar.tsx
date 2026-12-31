@@ -272,7 +272,7 @@ function DePlanilha({ cfg, muda }: { cfg: Cfg; muda: (c: Cfg) => void }) {
   const L = useMemo(
     () =>
       [...(P?.values() ?? [])]
-        .filter(p => p.tipo === 'planilha' && !p.lixo && !p.modelo && !fechado(p.modulo) && !['habitos', 'metas', 'semana'].includes(p.modulo ?? '') && B?.has(p.id))
+        .filter(p => p.tipo === 'planilha' && !p.lixo && !p.modelo && !fechado(p.modulo) && !['habitos', 'metas', 'semana', 'psicologa'].includes(p.modulo ?? '') && B?.has(p.id))
         .sort((a, b) => +!!a.modulo - +!!b.modulo || naOrdem(a, b)),
     [P, B, tranca],
   )

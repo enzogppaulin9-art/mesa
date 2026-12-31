@@ -4,7 +4,7 @@ import { ir } from '../../app/rota'
 import { tentar, useTranca } from '../../app/tranca'
 import { Botao } from '../../ui/ui'
 
-/** No alto de Dinheiro e Atendimentos: o que ainda falta para tudo ficar cifrado e legível */
+/** No alto de Dinheiro, Psicóloga e Atendimentos: o que ainda falta para tudo ficar cifrado e legível */
 export function AvisoPin() {
   const { outra, antiga, aberta, ligada } = useTranca()
   const [pin, poe] = useState('')

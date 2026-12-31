@@ -1,11 +1,13 @@
-import { Plus, Table2 } from 'lucide-react'
+import { Plus, Table2, Trash2 } from 'lucide-react'
 import { useMemo } from 'react'
+import { fazer } from '../../app/avisos'
 import { Cabeca } from '../../app/Cabeca'
 import { ir, trocar } from '../../app/rota'
 import { PROTEGIDOS, useTranca } from '../../app/tranca'
 import type { Modulo } from '../../dados/esquema'
+import { excluirPagina } from '../../dados/lixeira'
 import { useBases, usePaginas } from '../../dados/vivo'
-import { Botao, Escolha } from '../../ui/ui'
+import { Botao, Escolha, SoIcone } from '../../ui/ui'
 import { grupos } from '../painel/grupos'
 import { Quadros, useAjustePainel } from '../painel/Quadro'
 import { Planilhas } from './pecas'
@@ -54,9 +56,14 @@ export function DoModulo({ m }: { m: Modulo }) {
             <Plus size={18} aria-hidden /> Adicionar planilha
           </Botao>
           {soltas.map(p => (
-            <a key={p.id} href={'#/p/' + p.id} className="vidro mb-4 flex min-h-12 max-w-3xl items-center px-4 font-semibold">
-              {p.nome || 'Sem nome'}
-            </a>
+            <div key={p.id} className="vidro mb-4 flex max-w-3xl items-center pr-1.5 pl-4">
+              <a href={'#/p/' + p.id} className="flex min-h-12 min-w-0 flex-1 items-center font-semibold wrap-anywhere">
+                {p.nome || 'Sem nome'}
+              </a>
+              <SoIcone rotulo={`Excluir ${p.nome || 'página sem nome'}`} className="text-ink!" onClick={() => fazer(excluirPagina(p.id), `${p.nome || 'Página sem nome'} foi para a Lixeira.`)}>
+                <Trash2 size={18} aria-hidden />
+              </SoIcone>
+            </div>
           ))}
           <div className="max-w-3xl">
             <Planilhas m={m} />

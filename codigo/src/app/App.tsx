@@ -25,6 +25,7 @@ import { Avisos } from './avisos'
 import { Abas, Lateral } from './Barra'
 import { Cena } from './Cena'
 import { abrirBusca, abrirCaptura, ligaJanelas, type Janela } from './janelas'
+import { useAltura } from './rolagem'
 import { TELAS, ir, trocar, useRota, type Tela } from './rota'
 import { MARCA_PLANILHA } from '../dados/recado'
 import { PROTEGIDOS, useFechado } from './tranca'
@@ -41,6 +42,7 @@ const cedo = {
   Metas: () => import('../modulos/metas/Metas'),
   Semana: () => import('../modulos/semana/Semana'),
   Atendimentos: () => import('../modulos/atendimentos/Atendimentos'),
+  Psicologa: () => import('../modulos/psicologa/Psicologa'),
 }
 const Painel = lazy(() => cedo.Painel().then(m => ({ default: m.Painel })))
 const TelaModulo: Record<Modulo, LazyExoticComponent<ComponentType<{ arg: string }>>> = {
@@ -52,6 +54,7 @@ const TelaModulo: Record<Modulo, LazyExoticComponent<ComponentType<{ arg: string
   metas: lazy(() => cedo.Metas().then(m => ({ default: m.Metas }))),
   semana: lazy(() => cedo.Semana().then(m => ({ default: m.Semana }))),
   atendimentos: lazy(() => cedo.Atendimentos().then(m => ({ default: m.Atendimentos }))),
+  psicologa: lazy(() => cedo.Psicologa().then(m => ({ default: m.Psicologa }))),
 }
 const NOMES: Record<Tela, string> = { hoje: 'Hoje', painel: 'Painel', tarefas: 'Tarefas', entrada: 'Entrada', faculdade: 'Faculdade', paginas: 'Páginas', mais: 'Mais', p: 'Página', importar: 'Importar', receber: 'Receber', conflitos: 'Conflitos', pedidos: 'Pedidos ao Claude', ligar: 'Ligar este aparelho', ajustes: 'Ajustes', lixeira: 'Lixeira', ...NOMES_MODULO }
 
@@ -62,11 +65,13 @@ export function App() {
   const [tarefa, abreTarefa] = useState<Tarefa | null>(null)
   const principal = useRef<HTMLElement>(null)
   // Cada página conta como uma tela: trocar de uma para outra volta ao alto
-  const onde = ['p', 'treino', 'habitos', 'metas', 'semana'].includes(tela) ? tela + '/' + arg : tela
+  const onde = ['p', 'treino', 'habitos', 'metas', 'semana'].includes(tela) || (tela === 'psicologa' && /^[rt]-/.test(arg)) ? tela + '/' + arg : tela
   const antes = useRef(onde)
   const fac = tela === 'faculdade'
   const modulo = MODULOS.find(m => m === tela)
   const fechada = useFechado(modulo)
+  const altura = tela === 'painel' ? tela : arg === 'planilhas' && modulo && !fechada ? tela + '/' + arg : ''
+  useAltura(altura)
   // Durante o treino, a tela é só dele
   const fazendo = tela === 'treino' && arg.startsWith('fazer-')
 
@@ -78,8 +83,9 @@ export function App() {
     if (tela !== 'p') document.title = tela === 'hoje' ? 'Mesa' : `${NOMES[tela]}, Mesa`
     if (antes.current !== onde) {
       antes.current = onde
-      scrollTo(0, 0)
-      if (!fac) principal.current?.focus({ preventScroll: true })
+      if (!altura) scrollTo(0, 0)
+      // Uma tela que já abriu com o cursor em um campo fica com ele
+      if (!fac && !document.activeElement?.closest('main textarea, main input')) principal.current?.focus({ preventScroll: true })
     }
   }, [onde, fac])
   useEffect(() => {
@@ -122,7 +128,7 @@ export function App() {
   // Onde se escreve ou se confere muita coisa, a cena fica só turva
   // Trazer uma planilha para Dinheiro ou Músicas ainda é estar no Painel
   const menu: Tela = tela === 'importar' && arg.startsWith('no-') ? 'painel' : tela
-  const calma = ['p', 'importar', 'receber', 'conflitos'].includes(tela)
+  const calma = ['p', 'importar', 'receber', 'conflitos'].includes(tela) || (tela === 'psicologa' && arg.startsWith('r-'))
   return (
     <>
       <Cena calma={calma} />

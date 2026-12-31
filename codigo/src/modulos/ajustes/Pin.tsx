@@ -4,7 +4,7 @@ import { ir } from '../../app/rota'
 import { cifrarAgora, desligar, fechar, ligar, podeCifrar, useTranca } from '../../app/tranca'
 import { Botao, Dialogo, Rotulo } from '../../ui/ui'
 
-/** PIN de Dinheiro e Atendimentos, só neste aparelho */
+/** PIN de Dinheiro, Psicóloga e Atendimentos, só neste aparelho */
 export function Pin() {
   const t = useTranca()
   const [cria, poeCria] = useState(false)
@@ -14,7 +14,7 @@ export function Pin() {
     <>
       <p>
         {!t.ligada
-          ? 'Um PIN tranca Dinheiro e Atendimentos: os valores e os clientes ficam cifrados neste aparelho, no backup e no servidor. Eles também saem do Hoje, da busca e da lixeira.'
+          ? 'Um PIN tranca Dinheiro, Psicóloga e Atendimentos: os valores, o que você escreve e os clientes ficam cifrados neste aparelho, no backup e no servidor. Eles também saem do Hoje, da busca e da lixeira.'
           : t.aberta
             ? 'Ligado e aberto agora. Fecha sozinho quando você fica 5 minutos fora do app.'
             : 'Ligado e fechado. Para trocar ou desligar, abra Dinheiro com o PIN antes.'}

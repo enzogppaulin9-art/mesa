@@ -70,6 +70,28 @@ export async function excluirPagina(id: string): Promise<Desfazer> {
   const L = [id, ...(await descendentes(id)).filter(p => !p.lixo).map(p => p.id)]
   return gravar(L.map(i => ({ tabela: 'paginas', id: i, campos: { lixo } })))
 }
+const semNada = (p: Pagina) => !p.texto?.trim() && ((p.blocos ?? []) as { type?: string; content?: unknown[]; children?: unknown[] }[]).every(b => b.type === 'paragraph' && !b.content?.length && !b.children?.length)
+/** Planilhas de um quadro. Uma pasta de trabalho importada é uma página com as abas dentro: as anotações da aba vão com ela,
+    e a página, que só existia para juntar as abas, vai quando fica vazia. O que a pessoa escreveu ou pôs ali não é tocado */
+export async function excluirPlanilhas(ids: string[]): Promise<Desfazer> {
+  const lixo = Date.now()
+  const V = new Set<string>()
+  const vai = async (id: string) => {
+    V.add(id)
+    for (const p of await descendentes(id)) if (!p.lixo) V.add(p.id)
+  }
+  const P = (await bd.paginas.bulkGet(ids)).filter((p): p is Pagina => !!p)
+  for (const p of P) await vai(p.id)
+  for (const pai of new Set(P.map(p => p.pai))) {
+    const m = pai ? await bd.paginas.get(pai) : undefined
+    if (!m || m.lixo || m.tipo !== 'texto') continue
+    const F = (await bd.paginas.where('pai').equals(m.id).toArray()).filter(p => !p.lixo)
+    const sobra = F.some(p => p.tipo === 'planilha' && !V.has(p.id))
+    for (const p of F) if (p.tipo === 'texto' && /: notas$/.test(p.nome) && (!sobra || P.some(x => p.nome === `${x.nome}: notas`))) await vai(p.id)
+    if (semNada(m) && F.every(p => V.has(p.id))) V.add(m.id)
+  }
+  return gravar([...V].map(id => ({ tabela: 'paginas', id, campos: { lixo } })))
+}
 export async function restaurarDoLixo(x: NoLixo): Promise<Desfazer> {
   if (x.tabela !== 'paginas') return gravar([{ tabela: x.tabela, id: x.o.id, campos: { lixo: undefined } } as Mudanca])
   const D = (await descendentes(x.o.id)).filter(p => p.lixo === x.o.lixo)

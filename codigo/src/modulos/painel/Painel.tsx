@@ -10,9 +10,10 @@ import { COM_PLANILHAS, NOMES_MODULO } from '../nucleo/telas'
 import { novaAqui } from '../paginas/Nova'
 import { grupos, naTela, type DoQuadro, type Grupo } from './grupos'
 import { Quadros, useAjustePainel } from './Quadro'
-import { Dinheiro, Habitos, Musicas, Treino } from './Quadros'
+import { NoPainel as Psicologa } from '../psicologa/NoPainel'
+import { Dinheiro, Musicas, Treino } from './Quadros'
 
-/** A segunda aba: treino, músicas, dinheiro e hábitos em quadros pequenos, e as planilhas abertas logo abaixo */
+/** A segunda aba: treino, músicas, dinheiro e psicóloga em quadros pequenos, e as planilhas abertas logo abaixo */
 export function Painel() {
   const P = usePaginas()
   const B = useBases()
@@ -42,7 +43,7 @@ export function Painel() {
         <Treino B={B} />
         <Musicas B={B} />
         <Dinheiro B={B} />
-        <Habitos />
+        <Psicologa B={B} />
       </div>
       <Quadros V={V} resto={G.filter(g => !naTela(g, aj))} B={B} aj={aj} poeAj={poeAj} some />
       {!G.length ? (

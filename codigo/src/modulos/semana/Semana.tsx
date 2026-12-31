@@ -84,7 +84,7 @@ function Inicio({ x }: { x: Dados }) {
   )
 }
 
-/** O que o Claude achou da semana. Dinheiro e atendimentos não vão no pedido */
+/** O que o Claude achou da semana. Dinheiro, atendimentos e psicóloga não vão no pedido */
 function Comentario({ x, seg }: { x: Dados; seg: string }) {
   const { ligada } = useSinc()
   const L = usePedidos()
@@ -109,7 +109,7 @@ function Comentario({ x, seg }: { x: Dados; seg: string }) {
         </>
       ) : (
         <>
-          <p className="mb-3">{p?.resposta || 'Ele lê os números da semana, as metas, as tarefas atrasadas e a sua reflexão. Dinheiro e atendimentos não vão.'}</p>
+          <p className="mb-3">{p?.resposta || 'Ele lê os números da semana, as metas, as tarefas atrasadas e a sua reflexão. Dinheiro, atendimentos e o que está em Psicóloga não vão.'}</p>
           <Botao onClick={pede}>Pedir um comentário</Botao>
         </>
       )}

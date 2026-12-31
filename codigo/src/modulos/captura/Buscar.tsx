@@ -27,9 +27,11 @@ interface Item extends Achavel {
 const IC = { size: 19, 'aria-hidden': true, className: 'flex-none text-ink2' } as const
 
 /** Ctrl+K: acha tarefas, entradas, matérias, notas do Caderno e telas; e guarda o que foi digitado */
-const PALAVRAS: Record<Modulo, string> = { treino: 'exercícios corrida calistenia academia', musicas: 'repertório violão guitarra cifra', dinheiro: 'gastos despesas receitas finanças', foco: 'pomodoro cronômetro estudar', habitos: 'rotina sequência constância', metas: 'objetivos alvo ano trimestre mês', semana: 'revisão semanal gráficos números estatísticas', atendimentos: 'clientes agenda serviços horários' }
+const PALAVRAS: Record<Modulo, string> = { treino: 'exercícios corrida calistenia academia', musicas: 'repertório violão guitarra cifra', dinheiro: 'gastos despesas receitas finanças', foco: 'pomodoro cronômetro estudar', habitos: 'rotina sequência constância', metas: 'objetivos alvo ano trimestre mês', semana: 'revisão semanal gráficos números estatísticas', atendimentos: 'clientes agenda serviços horários', psicologa: 'terapia sessão reflexões recordações' }
 // Linhas que são só registro, sem um nome que alguém procuraria
 const SEM_LINHA = new Set(['m-treinos', 'm-series', 'm-corridas', 'm-praticas', 'm-focos', 'm-atendimentos', 'm-marcas', 'm-folgas', 'm-progresso', 'm-semanas'])
+// O que está em Psicóloga só se procura lá dentro, com ou sem PIN
+const SO_LA: Modulo[] = ['psicologa']
 const DIZ_LINHA: Record<string, string> = { 'm-musicas': 'Música', 'm-dinheiro': 'Dinheiro', 'm-clientes': 'Cliente', 'm-servicos': 'Serviço', 'm-exercicios': 'Exercício', 'm-habitos': 'Hábito', 'm-metas': 'Meta' }
 const NO_MODULO: Record<string, string> = { 'm-musicas': 'musicas/', 'm-dinheiro': 'dinheiro/', 'm-clientes': 'atendimentos/', 'm-habitos': 'habitos/', 'm-metas': 'metas/' }
 // Colunas que só servem para as contas da Mesa
@@ -81,7 +83,7 @@ export function Buscar({ aoFechar, abreTarefa, capturar }: { aoFechar: () => voi
       const [T, E, N, P, B, R] = await Promise.all([bd.tarefas.toArray(), bd.entrada.toArray(), lerNotas(), bd.paginas.toArray(), bd.bases.toArray(), bd.linhas.toArray()])
       if (!vale) return
       // Telas trancadas pelo PIN não deixam rastro na busca
-      const pag = new Map(P.filter(p => !p.lixo && !fechado(p.modulo) && (p.modulo !== 'atendimentos' || modulos.includes('atendimentos'))).map(p => [p.id, p]))
+      const pag = new Map(P.filter(p => !p.lixo && !fechado(p.modulo) && !(p.modulo && SO_LA.includes(p.modulo)) && (p.modulo !== 'atendimentos' || modulos.includes('atendimentos'))).map(p => [p.id, p]))
       const base = new Map(B.map(b => [b.id, { t: colTitulo(b).id, C: b.colunas.map(c => ({ id: c.id, tipo: c.tipo, op: new Map(c.opcoes?.map(o => [o.id, o.nome])) })) }]))
       const V: Item[] = [
         ...T.filter(t => !t.lixo).map(t => ({

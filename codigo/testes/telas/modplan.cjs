@@ -34,7 +34,7 @@ const link = (x, O = '') => O + '/mesa/#/importar/XLS1.' + Buffer.from(deflateSy
     await p.click('[aria-label="Mais opções"]'); await p.click('dialog >> text=Mover para outro lugar'); await p.click('dialog >> button:text-is("Páginas")'); await p.waitForTimeout(300); await vai('paginas'); ok(/Contas de janeiro \(cópia\)/.test(await texto()), 'volta para as Páginas quando ele quiser', await texto())
     await vai('p/' + P.id, 600); await p.click('[aria-label="Mais opções"]'); await p.click('dialog >> text=Excluir'); await p.waitForTimeout(400); ok(await rota() === '#/dinheiro/planilhas' && !await quadro('Contas de janeiro').count(), 'excluir volta para o Dinheiro', await rota()); await p.click('button:has-text("Desfazer")'); await quadro('Contas de janeiro').waitFor(); ok(1, 'e desfazer traz de volta')
     // As que vêm com o app continuam fixas
-    await vai('p/m-dinheiro', 600); await p.click('[aria-label="Mais opções"]'); ok(!/Excluir|Mover para/.test(await texto('dialog')), 'a planilha dos lançamentos continua fixa'); await p.keyboard.press('Escape')
+    await vai('p/m-dinheiro', 600); await p.click('[aria-label="Mais opções"]'); ok(!await p.locator('dialog button', { hasText: /Excluir|Mover para/ }).count() && /não se exclui/.test(await texto('dialog')), 'a planilha dos lançamentos continua fixa, e a tela diz por quê'); await p.keyboard.press('Escape')
     await p.keyboard.press('Control+k'); await p.fill('[role=combobox]', 'aluguel'); await p.locator('[role=option]', { hasText: 'Linha de Contas de janeiro' }).first().waitFor(); ok(1, 'a busca acha o que está nela')
   }
   if (jeito === 'link') {
