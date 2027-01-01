@@ -1,18 +1,22 @@
 import { useState } from 'react'
 import { fazer } from '../../app/avisos'
-import { centavosDe, reais } from '../../dados/dinheiro'
+import { centavosDe } from '../../dados/dinheiro'
 import type { Linha } from '../../dados/esquema'
 import { excluir, gravar } from '../../dados/gravar'
 import { Botao, Dialogo, Escolha, Rotulo } from '../../ui/ui'
 import { useOpcoes } from '../nucleo/ganchos'
-import { celulas, garantir, novaLinhaDe, numeroDe, textoDe } from '../nucleo/modulo'
+import { celulas, garantir, numeroDe, textoDe } from '../nucleo/modulo'
 import { Fichas } from '../nucleo/pecas'
 import { categoriaDe } from './contas'
+import { Destino, lancar, useDestino } from './Destino'
 
-/** Lançar o que entrou ou saiu, ou corrigir um lançamento */
-export function Lancar({ l, T, dia, aoFechar }: { l?: Linha; T: Linha[]; dia: string; aoFechar: () => void }) {
-  const categorias = useOpcoes('m-dinheiro', 'categoria')
-  const formas = useOpcoes('m-dinheiro', 'forma')
+/** Lançar o que entrou ou saiu, em Lançamentos ou em outra planilha (`em`), ou corrigir um lançamento */
+export function Lancar({ l, T = [], dia, em, aoFechar }: { l?: Linha; T?: Linha[]; dia: string; em?: string; aoFechar: () => void }) {
+  const d = useDestino(em)
+  const catL = useOpcoes('m-dinheiro', 'categoria')
+  const formaL = useOpcoes('m-dinheiro', 'forma')
+  const categorias = l ? catL : d.categorias
+  const formas = l ? formaL : d.formas
   const v0 = numeroDe(l?.v.valor)
   const [valor, poeValor] = useState(v0 === undefined ? '' : (Math.abs(v0) / 100).toFixed(2).replace('.', ','))
   const [entra, poeEntra] = useState((v0 ?? 0) > 0)
@@ -23,7 +27,10 @@ export function Lancar({ l, T, dia, aoFechar }: { l?: Linha; T: Linha[]; dia: st
   const [faltou, poeFaltou] = useState(false)
   const c = centavosDe(valor)
   // Até a pessoa escolher, a categoria acompanha a descrição
-  const categoria = mao === null ? categoriaDe(descricao, T, id => categorias.some(o => o.id === id)) : mao
+  const categoria = mao === null ? (l ? categoriaDe(descricao, T, id => categorias.some(o => o.id === id)) : d.palpiteCategoria(descricao)) : mao
+  const x = { dia: data || dia, descricao, centavos: c ?? 0, entra, categoria, forma }
+  // Cada planilha tem as categorias dela
+  const troca = (id: string) => (d.troca(id), poeMao(null), poeForma(undefined))
   return (
     <Dialogo titulo={l ? 'Lançamento' : 'Lançar'} aoFechar={aoFechar}>
       <form
@@ -31,9 +38,9 @@ export function Lancar({ l, T, dia, aoFechar }: { l?: Linha; T: Linha[]; dia: st
         onSubmit={async e => {
           e.preventDefault()
           if (!c) return poeFaltou(true)
-          const v = { data: data || dia, descricao: descricao.trim() || undefined, valor: entra ? c : -c, categoria, forma }
+          if (!l) return void ((await lancar(x, d.pedida)) && aoFechar())
           await garantir('dinheiro')
-          if (await fazer(gravar([l ? celulas(l.id, v) : novaLinhaDe('m-dinheiro', v)]), l ? undefined : `${reais(c)} ${entra ? 'recebidos' : 'gastos'}, guardado.`)) aoFechar()
+          if (await fazer(gravar([celulas(l.id, { data: x.dia, descricao: descricao.trim() || undefined, valor: entra ? c : -c, categoria, forma })]))) aoFechar()
         }}
       >
         <Escolha rotulo="Entrou ou saiu" valor={entra ? 'entrou' : 'saiu'} opcoes={[['saiu', 'Gastei'], ['entrou', 'Recebi']]} muda={x => poeEntra(x === 'entrou')} />
@@ -49,8 +56,9 @@ export function Lancar({ l, T, dia, aoFechar }: { l?: Linha; T: Linha[]; dia: st
         <Rotulo t="Descrição">
           <input className="campo" maxLength={300} value={descricao} onChange={e => poeDescricao(e.target.value)} />
         </Rotulo>
-        <Fichas rotulo="Categoria" valor={categoria} opcoes={categorias} muda={poeMao} />
-        <Fichas rotulo="Forma" valor={forma} opcoes={formas} muda={poeForma} />
+        {!l && <Destino d={{ ...d, troca }} x={x} />}
+        {categorias.length > 0 && <Fichas rotulo="Categoria" valor={categoria} opcoes={categorias} muda={poeMao} />}
+        {formas.length > 0 && <Fichas rotulo="Forma" valor={forma} opcoes={formas} muda={poeForma} />}
         <footer className="flex items-center justify-between gap-3">
           {l ? (
             <Botao jeito="risco" onClick={() => (aoFechar(), fazer(excluir('linhas', l.id), 'Foi para a lixeira.'))}>

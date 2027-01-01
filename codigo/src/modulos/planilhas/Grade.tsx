@@ -192,6 +192,27 @@ export function Grade({ a, visao, L, colunas: C, filtrada, procura, abrirLinha, 
       if (C[c]?.tipo === 'texto') comeca({ l, c })
     })
   }, [espera, m])
+  // Um gasto entrou nesta planilha vindo de fora: a linha dele fica à vista e marcada
+  const [veio, poeVeio] = useState<string | null>(null)
+  useEffect(() => {
+    const f = (e: Event) => {
+      const x = (e as CustomEvent<{ base: string; linha: string }>).detail
+      if (x.base === p.id) poeVeio(x.linha), poeFechados(new Set())
+    }
+    addEventListener('mesa-entrou', f)
+    return () => removeEventListener('mesa-entrou', f)
+  }, [p.id])
+  useEffect(() => {
+    const i = veio ? m.posicao(p.id, veio) : undefined
+    if (i === undefined) return
+    poeVeio(null)
+    const l = itens.findIndex(x => 'i' in x && x.i === i)
+    // Um filtro pode esconder a linha: ela fica guardada, e a tela não se mexe
+    if (l < 0) return
+    poeSel({ l, c: 0 })
+    poeAncora({ l, c: C.length - 1 })
+    requestAnimationFrame(() => caixa.current && mostra({ l, c: 0 }))
+  }, [veio, itens])
 
   const colar = async (t: string) => {
     if (!sel) return

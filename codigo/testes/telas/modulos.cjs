@@ -68,7 +68,7 @@ const [parte = 'treino', pc] = process.argv.slice(2)
 
   if (parte === 'dinheiro') {
     await vai('dinheiro'); await p.waitForSelector('text=Lance o primeiro gasto')
-    await captura('almoço 32,50 pix'); ok(await p.locator('dialog select').first().inputValue() === 'alimentacao', 'categoria sugerida'); await b('Guardar', 'dialog').click(); await fechou()
+    await captura('almoço 32,50 pix'); ok(await p.locator('dialog').getByLabel('Categoria').inputValue() === 'alimentacao', 'categoria sugerida'); await b('Guardar', 'dialog').click(); await fechou()
     await captura('recebi freela 200'); await b('Guardar', 'dialog').click(); await fechou()
     let D = await linhas('m-dinheiro'); ok(D.map(l => l.v.valor).sort().join() === '-3250,20000', 'gasto negativo, entrada positiva', D.map(l => l.v))
     ok(/R\$ 200,00/.test(await texto()) && /R\$ 32,50/.test(await texto()) && /R\$ 167,50/.test(await texto()), 'somas do mês')
@@ -124,7 +124,7 @@ const [parte = 'treino', pc] = process.argv.slice(2)
     // Fechado durante o foco: ao voltar, conta o combinado
     await b('Começar 25 min').click(); await p.waitForSelector('text=Pausar'); await p.close()
     const q = await a.nova('/mesa/', x => x.clock.install({ time: new Date('2026-12-30T13:00:00-03:00') })); await q.waitForTimeout(700)
-    const n = await q.evaluate(() => new Promise(r => { const q = indexedDB.open('mesa'); q.onsuccess = () => { q.result.transaction('linhas').objectStore('linhas').getAll().onsuccess = e => { r(e.target.result.filter(l => l.base === 'm-focos').map(l => l.v.min)); q.result.close() } } }))
+    let n = []; for (let v = 0; v < 12 && n.length < 2; v++) { await q.waitForTimeout(v ? 250 : 0); n = await q.evaluate(() => new Promise(r => { const q = indexedDB.open('mesa'); q.onsuccess = () => { q.result.transaction('linhas').objectStore('linhas').getAll().onsuccess = e => { r(e.target.result.filter(l => l.base === 'm-focos').map(l => l.v.min)); q.result.close() } } })) }
     ok(n.join() === '25,25', 'app fechado durante o foco: conta os 25, não as horas', n)
   }
 

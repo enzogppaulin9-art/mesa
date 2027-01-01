@@ -101,6 +101,16 @@ Ele pediu as tarefas e uma agenda parecida com a do Google na primeira aba e, na
 - Privacidade da Psicóloga: entra no PIN (cifrada no aparelho, no backup e no servidor), nunca vai em pedido ao Claude, não aparece na busca geral, nem na lista de planilhas das metas, e o quadro do Painel só mostra datas e quantidades.
 - Testes: `testes/psicologa.test.ts`, `psi.cjs <escrever|topicos|sessoes|pin> [pc]`, `psiver.cjs <mini|a|cel|tab|deitado|pc>`, `rola.cjs <altura|apaga> [pc]`.
 
+## Escolher a planilha de um gasto ou recebimento: pronto
+Ele pediu para anotar "gasto de 30 reais uber", escolher qualquer planilha e a linha já entrar escrita, negativa no gasto e positiva no recebimento.
+- **Regras** (`dinheiro/destino.ts`, sem tela e sem banco): `palpite` acha as colunas pelo nome e pelo tipo; `colunasDe` põe por cima o que a pessoa mudou; `celulasPara` monta a linha (cria a coluna Valor, ou uma opção, quando falta); `comSinal` decide o sinal de menos; `ondeEntra` escolhe a altura: depois da última linha preenchida, no alto quando as mais novas ficam em cima, ou junto do mesmo dia, mês ou assunto na planilha separada por títulos. Uma linha vazia nunca é reaproveitada, porque outro aparelho pode estar escrevendo nela.
+- **Guardar** (`dinheiro/lancarEm.ts`): um `gravar` só, com a linha, a coluna nova e, se ela pediu, a cópia em Lançamentos. Uma planilha pedida que sumiu dá erro; a "de sempre" que sumiu volta a ser Lançamentos.
+- **Tela** (`dinheiro/Destino.tsx`): `useDestino` e `Destino` servem ao `Lancar` e à captura; `lancar` mostra o aviso com "Ver" e "Desfazer" (`ver`, em `app/avisos.tsx`). O evento `mesa-entrou` faz a grade que estiver na tela rolar até a linha.
+- Entradas: Lançar em Dinheiro e no Painel, a captura, o pé dos quadros de Dinheiro, as opções de qualquer outro quadro e o menu da tela cheia (`em` já traz a planilha).
+- Fica em `ajustes.lancar`: `{padrao, P: {[planilha]: {c: colunas, mais, junto}}}`. Por padrão o valor entra só na planilha escolhida; `junto` conta também em Lançamentos, que é de onde saem o mês, a semana e as metas.
+- Com o PIN fechado, a captura não mostra nome nem colunas de planilha de Dinheiro, e o aviso só diz "Dinheiro".
+- Testes: `testes/destino.test.ts` e `testes/telas/lanca.cjs <escolhe|outras|frase|pin> [pc|320]`.
+
 ## Visual: pronto
 Ele pediu um visual parecido com o de um app de nutrição que mandou em um print: fundo ilustrado que some em verde escuro, cartões de vidro, um número grande no alto com a barra, botões redondos e menu flutuante. A imagem do print é de outro app e serviu só de referência; a cena daqui é própria (`arte-fonte/`).
 - Cena em `src/arte` (manhã no tema claro, tarde no escuro; em pé, deitada e turva), posta por `app/Cena.tsx`. A versão nítida some ao rolar a tela; nas telas de escrever e nas planilhas fica só a turva (`calma`). Com mais contraste pedido no aparelho, não há imagem.

@@ -1,5 +1,6 @@
-import { ArrowDownUp, CalendarDays, ChartColumn, Columns3, Eye, EyeOff, FileDown, FileUp, Filter, LayoutGrid, Plus, Search, SquareKanban, Sun, Table2, Trash2, X } from 'lucide-react'
+import { ArrowDownUp, CalendarDays, ChartColumn, Columns3, Eye, EyeOff, FileDown, FileUp, Filter, LayoutGrid, Plus, Receipt, Search, SquareKanban, Sun, Table2, Trash2, X } from 'lucide-react'
 import { useDeferredValue, useEffect, useMemo, useState } from 'react'
+import { useHoje } from '../../app/aparelho'
 import { aviso, fazer } from '../../app/avisos'
 import { useJa } from '../../app/ja'
 import { ir } from '../../app/rota'
@@ -11,7 +12,8 @@ import { useVisoes, type Ficha } from '../../dados/vivo'
 import { feitio, escolher, quantasRegras } from '../../motor/filtro'
 import { quantos } from '../../motor/texto'
 import { Botao, Dialogo, Rotulo, SoIcone } from '../../ui/ui'
-import type { Todas } from '../paginas/arvore'
+import { Lancar } from '../dinheiro/Lancar'
+import { deFabrica, type Todas } from '../paginas/arvore'
 import { ItemMenu, Topo } from '../paginas/Topo'
 import { anotar, novaLinha } from './acoes'
 import { EditarColuna, EditarTotal } from './Colunas'
@@ -28,7 +30,7 @@ export const JEITO: Record<Jeito, [string, typeof Table2]> = {
   galeria: ['Galeria', LayoutGrid],
   grafico: ['Gráfico', ChartColumn],
 }
-type Aberto = { t: 'filtro' | 'ordem' | 'opcoes' | 'visao' | 'busca' } | { t: 'coluna'; id: string | null } | { t: 'total' | 'linha'; id: string } | null
+type Aberto = { t: 'filtro' | 'ordem' | 'opcoes' | 'visao' | 'busca' | 'lanca' } | { t: 'coluna'; id: string | null } | { t: 'total' | 'linha'; id: string } | null
 
 export default function Planilha({ p, P }: { p: Ficha; P: Todas }) {
   const a = useMotor(p.id)
@@ -37,6 +39,7 @@ export default function Planilha({ p, P }: { p: Ficha; P: Todas }) {
   const [aberto, abre] = useState<Aberto>(null)
   const [q, poeQ] = useState<string | null>(null)
   const busca = useDeferredValue(q ?? '')
+  const hoje = useHoje()
   // Veio da busca geral: já abre a linha achada
   useEffect(() => {
     const vai = () => {
@@ -83,6 +86,11 @@ export default function Planilha({ p, P }: { p: Ficha; P: Todas }) {
         P={P}
         mais={fechar => (
           <>
+            {!p.modelo && !deFabrica(p.id) && (
+              <ItemMenu icone={<Receipt size={20} aria-hidden />} faz={() => (fechar(), abre({ t: 'lanca' }))}>
+                Anotar gasto ou recebimento aqui
+              </ItemMenu>
+            )}
             <ItemMenu icone={<FileUp size={20} aria-hidden />} faz={() => (fechar(), ir('importar/para-' + p.id))}>
               Trazer linhas de um arquivo
             </ItemMenu>
@@ -167,6 +175,7 @@ export default function Planilha({ p, P }: { p: Ficha; P: Todas }) {
       {aberto?.t === 'coluna' && <EditarColuna key={aberto.id ?? ''} a={a} id={aberto.id} visao={visao} aoFechar={() => abre(null)} />}
       {aberto?.t === 'total' && b.colunas.some(c => c.id === aberto.id) && <EditarTotal a={a} id={aberto.id} aoFechar={() => abre(null)} />}
       {aberto?.t === 'linha' && <FichaLinha a={a} id={aberto.id} aoFechar={() => abre(null)} />}
+      {aberto?.t === 'lanca' && <Lancar em={p.id} dia={hoje} aoFechar={() => abre(null)} />}
     </>
   )
 }

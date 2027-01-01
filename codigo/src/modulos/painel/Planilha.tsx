@@ -1,5 +1,6 @@
-import { ArrowDown, ArrowUp, CalendarCheck2, Eye, EyeOff, Maximize2, Settings2, Trash2 } from 'lucide-react'
+import { ArrowDown, ArrowUp, CalendarCheck2, Eye, EyeOff, Maximize2, Plus, Settings2, Trash2 } from 'lucide-react'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { useHoje } from '../../app/aparelho'
 import { fazer } from '../../app/avisos'
 import { ir } from '../../app/rota'
 import type { Base, Visao } from '../../dados/esquema'
@@ -10,6 +11,7 @@ import { mostrar } from '../../motor/base'
 import { escolher } from '../../motor/filtro'
 import { quantos } from '../../motor/texto'
 import { Botao, Dialogo, Escolha, SoIcone } from '../../ui/ui'
+import { Lancar } from '../dinheiro/Lancar'
 import { abre, nomeDe } from '../paginas/arvore'
 import { EditarColuna, EditarTotal } from '../planilhas/Colunas'
 import { Ficha as FichaLinha } from '../planilhas/Ficha'
@@ -21,6 +23,8 @@ export function QuadroPlanilha({ g, B, q, tela, muda, some, sobe, desce }: { g: 
   const chave = 'painel-aba-' + g.id
   const [aba, poeAba] = useState(() => localStorage.getItem(chave) ?? '')
   const [opcoes, poeOpcoes] = useState(false)
+  const [lanca, poeLanca] = useState(false)
+  const hoje = useHoje()
   const id = g.abas.some(p => p.id === aba) ? aba : abaInicial(g, B)
   const m = medidas(q, tela)
   const nome = nomeDe(g.abas.find(p => p.id === id))
@@ -74,6 +78,12 @@ export function QuadroPlanilha({ g, B, q, tela, muda, some, sobe, desce }: { g: 
           ))}
         </div>
       )}
+      {g.m === 'dinheiro' && (
+        <button type="button" onClick={() => poeLanca(true)} className="flex min-h-11 w-full items-center justify-center gap-2 border-t border-linha px-4 font-semibold text-tinta hover:bg-suave">
+          <Plus size={18} aria-hidden /> Anotar gasto ou recebimento
+        </button>
+      )}
+      {lanca && <Lancar em={id} dia={hoje} aoFechar={() => poeLanca(false)} />}
       {opcoes && (
         <Dialogo titulo={g.nome} aoFechar={() => poeOpcoes(false)}>
           <div className="grid gap-4">
@@ -85,6 +95,11 @@ export function QuadroPlanilha({ g, B, q, tela, muda, some, sobe, desce }: { g: 
               <h3 className="mb-1.5 font-sans text-[15px] font-semibold">Tamanho da letra</h3>
               <Escolha rotulo="Tamanho da letra" valor={q?.letra ?? 'normal'} opcoes={[['menor', 'Menor'], ['normal', 'Normal'], ['maior', 'Maior']]} muda={letra => muda({ ...q, letra })} />
             </div>
+            {g.m !== 'dinheiro' && (
+              <Botao className="justify-self-start" onClick={() => (poeOpcoes(false), poeLanca(true))}>
+                <Plus size={18} aria-hidden /> Anotar gasto ou recebimento aqui
+              </Botao>
+            )}
             <p className="flex flex-wrap gap-2">
               <Botao disabled={!sobe} onClick={sobe}>
                 <ArrowUp size={18} aria-hidden /> Subir

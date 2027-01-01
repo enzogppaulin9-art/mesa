@@ -171,7 +171,8 @@ export function entende(texto: string, agora = new Date(), mats: { id: string; n
   }
   t = (t + T.slice(i)).replace(/\s+/g, ' ').replace(/ ([,.;:!?])/g, '$1').trim()
   t = t.replace(/^[,;:.\-– ]+/, '').replace(/(?:[,;:\-– ]+|\s(?:até|para|pra|na|no|em|às|as|dia|de|com))+$/iu, '').trim()
-  if (tipo === 'despesa') t = t.replace(/^(?:de|do|da|no|na|com|em)\s+/i, '')
+  // "Gasto de 30 reais uber" fala do Uber: a palavra só diz o que a linha é
+  if (tipo === 'despesa') t = t.replace(/^(?:gasto|recebimento)\s+(?=\S)/i, '').replace(/^(?:de|do|da|no|na|com|em)\s+/i, '')
   t ||= T
   o.titulo = t.charAt(0).toUpperCase() + t.slice(1)
   return o

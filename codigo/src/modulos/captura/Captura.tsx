@@ -2,17 +2,16 @@ import { useMemo, useState } from 'react'
 import { fazer } from '../../app/avisos'
 import { useHoje } from '../../app/aparelho'
 import { ir } from '../../app/rota'
-import { diaRelativo, horaFalada } from '../../dados/datas'
-import { centavosDe, reais } from '../../dados/dinheiro'
-import { FORMAS } from '../../dados/esquema'
+import { diaRelativo, hojeISO, horaFalada } from '../../dados/datas'
+import { centavosDe } from '../../dados/dinheiro'
 import { criar, gravar } from '../../dados/gravar'
 import { useCaderno } from '../../elo/caderno'
 import { entende, type Palpite, type TipoCaptura } from '../../motor/entende'
 import { repeteFalado } from '../../motor/repete'
 import { Botao, Dialogo, Escolha, Rotulo } from '../../ui/ui'
-import { categoriaDe, lancaPalpite } from '../dinheiro/contas'
+import { FORMA_ID } from '../dinheiro/contas'
+import { Destino, lancar, useDestino } from '../dinheiro/Destino'
 import { doDia, estadoDe, gravaCorrida, kmFalado, tempo, tipoDe } from '../treino/plano'
-import { useLinhas, useOpcoes } from '../nucleo/ganchos'
 import { garantir, linhasDe } from '../nucleo/modulo'
 import { CamposTarefa } from '../tarefas/Editar'
 
@@ -24,7 +23,7 @@ const TIPOS: [TipoCaptura, string][] = [
 ]
 
 /** Guarda um palpite no lugar certo e diz onde ficou */
-export function guardar(p: Palpite, texto: string, categoria?: string) {
+export function guardar(p: Palpite, texto: string, no: { planilha?: string; categoria?: string; forma?: string } = {}) {
   if (p.tipo === 'tarefa') {
     const { titulo, vence, mat } = p
     // Hora e repetição só valem com um dia
@@ -42,11 +41,7 @@ export function guardar(p: Palpite, texto: string, categoria?: string) {
       }),
       `Corrida guardada: ${tempo(p.min! / p.km!)} por km.`,
     )
-  if (p.tipo === 'despesa')
-    return fazer(
-      garantir('dinheiro').then(() => gravar([lancaPalpite(p, categoria)])),
-      `${reais(p.centavos ?? 0)} ${p.recebido ? 'recebidos' : 'gastos'}, guardado em Dinheiro.`,
-    )
+  if (p.tipo === 'despesa') return lancar({ dia: p.dia ?? hojeISO(), descricao: p.titulo, centavos: p.centavos ?? 0, entra: !!p.recebido, categoria: no.categoria, forma: no.forma ?? p.forma }, no.planilha)
   return fazer(criar('entrada', { tipo: p.tipo, texto: texto.trim().replace(/^(nota|ideia)\s*:\s*/i, '') || p.titulo }), p.tipo === 'ideia' ? 'Ideia guardada na Entrada.' : 'Nota guardada na Entrada.')
 }
 let ultimoHoje = ''
@@ -63,9 +58,11 @@ export function Captura({ inicial = '', aoFechar }: { inicial?: string; aoFechar
   const [mao, poeMao] = useState<Partial<Palpite>>({})
   const [valor, poeValor] = useState<string | null>(null)
   const [ajusta, poeAjusta] = useState(false)
-  const categorias = useOpcoes('m-dinheiro', 'categoria')
-  const lancados = useLinhas('m-dinheiro')
+  const d = useDestino()
   const [cat, poeCat] = useState<string | null>(null)
+  const [fm, poeFm] = useState<string | null>(null)
+  // Cada planilha tem as categorias e as formas dela
+  const troca = (id: string) => (d.troca(id), poeCat(null), poeFm(null))
 
   const p = useMemo(() => {
     const livre = entende(texto, new Date(), mats)
@@ -74,11 +71,12 @@ export function Captura({ inicial = '', aoFechar }: { inicial?: string; aoFechar
     return { ...q, ...mao } as Palpite
   }, [texto, tipo, mao, mats, hoje])
   const centavos = valor === null ? p.centavos : (centavosDe(valor) ?? undefined)
-  const categoria = cat === null ? categoriaDe(p.titulo, lancados ?? [], id => categorias.some(c => c.id === id)) : cat || undefined
+  const categoria = cat === null ? d.palpiteCategoria(p.titulo) : cat || undefined
+  const forma = fm === null ? (d.b ? d.palpiteForma(p.forma) : p.forma && FORMA_ID[p.forma]) : fm
   const falta = !texto.trim() || (p.tipo === 'despesa' && !centavos) || (p.tipo === 'corrida' && !(p.km && p.min))
   const salva = async () => {
     if (falta) return
-    if (await guardar({ ...p, centavos }, texto, categoria)) aoFechar()
+    if (await guardar({ ...p, centavos }, texto, { planilha: d.pedida, categoria, forma })) aoFechar()
   }
   const lido = [p.vence && diaRelativo(p.vence, hoje), p.vence && p.hora && horaFalada(p.hora), p.vence && p.repete && repeteFalado(p.repete), mats?.find(m => m.id === p.mat)?.nome].filter(Boolean)
 
@@ -155,26 +153,35 @@ export function Captura({ inicial = '', aoFechar }: { inicial?: string; aoFechar
               ]}
               muda={v => poeMao(a => ({ ...a, recebido: v === 'entrou' || undefined }))}
             />
-            <div className="grid grid-cols-2 gap-3">
-              <Rotulo t="Categoria">
-                <select className="campo" value={categoria ?? ''} onChange={e => poeCat(e.target.value)}>
-                  <option value="">Sem categoria</option>
-                  {categorias.map(c => (
-                    <option key={c.id} value={c.id}>
-                      {c.nome}
-                    </option>
-                  ))}
-                </select>
-              </Rotulo>
-              <Rotulo t="Forma">
-                <select className="campo" value={p.forma ?? ''} onChange={e => poeMao(a => ({ ...a, forma: (e.target.value || undefined) as Palpite['forma'] }))}>
-                  <option value="">Não informar</option>
-                  {FORMAS.map(f => (
-                    <option key={f}>{f}</option>
-                  ))}
-                </select>
-              </Rotulo>
-            </div>
+            <Destino d={{ ...d, troca }} x={{ dia: p.dia ?? hoje, descricao: p.titulo, centavos: centavos ?? 0, entra: !!p.recebido, categoria, forma }} />
+            {(d.categorias.length > 0 || d.formas.length > 0) && (
+              <div className="grid grid-cols-2 gap-3">
+                {d.categorias.length > 0 && (
+                  <Rotulo t="Categoria">
+                    <select className="campo" value={categoria ?? ''} onChange={e => poeCat(e.target.value)}>
+                      <option value="">Sem categoria</option>
+                      {d.categorias.map(c => (
+                        <option key={c.id} value={c.id}>
+                          {c.nome}
+                        </option>
+                      ))}
+                    </select>
+                  </Rotulo>
+                )}
+                {d.formas.length > 0 && (
+                  <Rotulo t="Forma">
+                    <select className="campo" value={forma ?? ''} onChange={e => poeFm(e.target.value)}>
+                      <option value="">Não informar</option>
+                      {d.formas.map(f => (
+                        <option key={f.id} value={f.id}>
+                          {f.nome}
+                        </option>
+                      ))}
+                    </select>
+                  </Rotulo>
+                )}
+              </div>
+            )}
           </div>
         )}
         <footer className="flex items-center justify-between gap-3">

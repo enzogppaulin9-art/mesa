@@ -1,6 +1,5 @@
 import type { Entrada, Linha, Valor } from '../../dados/esquema'
 import type { Mudanca } from '../../dados/gravar'
-import type { Palpite } from '../../motor/entende'
 import { plano } from '../../motor/texto'
 import { novaLinhaDe, numeroDe, textoDe } from '../nucleo/modulo'
 
@@ -18,24 +17,24 @@ const PISTAS: [RegExp, string][] = [
   [/\b(roupa|tenis|camisa|shopee|amazon|presente|celular)\b/, 'compras'],
   [/\b(salario|bolsa|estagio|freela)\b/, 'trabalho'],
 ]
-/** A categoria que ele deu da última vez para a mesma descrição; se não houver, uma pista pela palavra */
-export function categoriaDe(descricao: string, L: Linha[], existe: (id: string) => boolean = () => true): string | undefined {
+/** A categoria que ele deu da última vez para a mesma descrição; se não houver, uma pista pela palavra.
+    `K` diz em que colunas ler, quando a planilha é outra, e `pista` passa a pista para as opções dela */
+export function categoriaDe(descricao: string, L: Linha[], existe: (id: string) => boolean = () => true, K = { descricao: 'descricao', categoria: 'categoria' }, pista: (id: string) => string | undefined = id => id): string | undefined {
   const d = plano(descricao).replace(/\s+/g, ' ').trim()
   if (!d) return undefined
   let igual: Linha | undefined
   let parecida: Linha | undefined
   const p1 = d.split(' ')[0]!
   for (const l of L) {
-    if (!textoDe(l.v.categoria)) continue
-    const x = plano(textoDe(l.v.descricao)).trim()
+    if (!textoDe(l.v[K.categoria])) continue
+    const x = plano(textoDe(l.v[K.descricao])).trim()
     if (x === d && (!igual || l.mod > igual.mod)) igual = l
     else if (p1.length > 3 && x.split(' ')[0] === p1 && (!parecida || l.mod > parecida.mod)) parecida = l
   }
-  const c = textoDe((igual ?? parecida)?.v.categoria) || PISTAS.find(([re]) => re.test(d))?.[1]
+  const dica = PISTAS.find(([re]) => re.test(d))?.[1]
+  const c = textoDe((igual ?? parecida)?.v[K.categoria]) || (dica && pista(dica))
   return c && existe(c) ? c : undefined
 }
-export const lancaPalpite = (p: Palpite, categoria?: string): Mudanca =>
-  novaLinhaDe('m-dinheiro', { data: p.dia, descricao: p.titulo.slice(0, 300), valor: (p.recebido ? 1 : -1) * (p.centavos ?? 0), categoria, forma: p.forma && FORMA_ID[p.forma] })
 /** Gastos capturados antes de o Dinheiro existir. O id fixo evita repetir se vierem de dois aparelhos */
 export const daEntrada = (E: Entrada[], L: Linha[]): Mudanca[] =>
   E.flatMap(e => [

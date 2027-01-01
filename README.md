@@ -28,4 +28,5 @@ Os testes de tela ficam em `codigo/testes/telas` e usam o Playwright. Eles esper
 - `src/planilha`: ler e escrever .xlsx e .csv, e entender o que há em cada aba.
 - `src/elo`: a ligação com o Caderno. A Mesa só lê o resumo que ele deixa; nunca escreve no banco dele.
 - `src/modulos`: as telas. Treino, músicas, dinheiro, foco, hábitos, metas, semana, psicóloga e atendimentos são planilhas prontas (`nucleo/sementes.ts`) com uma tela própria por cima.
+- `src/modulos/dinheiro/destino.ts`: as regras para um gasto ou recebimento entrar em qualquer planilha (colunas, sinal e altura).
 - `src/app`: a casca (navegação, tema, instalação, atualização).

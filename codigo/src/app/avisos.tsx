@@ -6,16 +6,18 @@ interface Aviso {
   texto: string
   botao?: string
   faz?: () => unknown
+  /** Um caminho até o que mudou, antes do botão de desfazer */
+  ver?: () => unknown
 }
 let ouvir: (a: Aviso | null) => void = () => {}
 let n = 0
-export const aviso = (texto: string, botao?: string, faz?: () => unknown) => ouvir({ n: ++n, texto, botao, faz })
+export const aviso = (texto: string, botao?: string, faz?: () => unknown, ver?: () => unknown) => ouvir({ n: ++n, texto, botao, faz, ver })
 
 /** Roda uma gravação e conta o resultado. Se falhar, diz que falhou */
-export async function fazer(p: Promise<(() => unknown) | unknown>, texto?: string): Promise<boolean> {
+export async function fazer(p: Promise<(() => unknown) | unknown>, texto?: string, ver?: () => unknown): Promise<boolean> {
   try {
     const volta = await p
-    if (texto) aviso(texto, typeof volta === 'function' ? 'Desfazer' : undefined, typeof volta === 'function' ? () => fazer((volta as () => Promise<unknown>)()) : undefined)
+    if (texto) aviso(texto, typeof volta === 'function' ? 'Desfazer' : undefined, typeof volta === 'function' ? () => fazer((volta as () => Promise<unknown>)()) : undefined, ver)
     return true
   } catch (e) {
     console.error(e)
@@ -40,17 +42,26 @@ export function Avisos({ alto }: { alto: boolean }) {
       {a && (
         <div key={a.n} className="pointer-events-auto flex max-w-lg items-center gap-2 rounded-3xl bg-ink py-1.5 pr-2 pl-5 text-papel shadow-lg">
           <span className="py-1.5">{a.texto}</span>
-          {a.botao && (
-            <button
-              type="button"
-              className="min-h-10 rounded-lg px-3 font-bold underline underline-offset-4"
-              onClick={() => {
-                poe(null)
-                a.faz?.()
-              }}
-            >
-              {a.botao}
-            </button>
+          {(
+            [
+              ['Ver', a.ver],
+              [a.botao, a.botao && (() => a.faz?.())],
+            ] as const
+          ).map(
+            ([t, f]) =>
+              f && (
+                <button
+                  key={t}
+                  type="button"
+                  className="min-h-10 rounded-lg px-3 font-bold underline underline-offset-4"
+                  onClick={() => {
+                    poe(null)
+                    f()
+                  }}
+                >
+                  {t}
+                </button>
+              ),
           )}
         </div>
       )}
